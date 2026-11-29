@@ -38,7 +38,7 @@ static const type_pair type_pairs[] = {
 
 static wm_size_hints size_limits(const xcb_size_hints_t *size_hints);
 static wm_size_hints size_steps_and_ratios(wm_size_hints hints, const xcb_size_hints_t *size_hints);
-static uint32_t current_states(const struct wlr_xwayland_surface *xsurface);
+static uint32_t current_states(const xwayland_view *xv);
 static const char *startup_id_of(const xwayland_view *xv);
 static cairo_surface_t *old_style_icon(const xwayland_view *xv);
 static wm_window *group_window(const xwayland_view *xv);
@@ -64,7 +64,7 @@ wm_window_desc xwayland_view_describe(const xwayland_view *xv)
     return (wm_window_desc){
         .type = xwayland_view_type(xv),
         .capabilities = xwayland_view_capabilities(xv),
-        .states = current_states(xs),
+        .states = current_states(xv),
         .geometry = {position.x, position.y, geometry.width, geometry.height},
         .has_position = positioned,
         .gravity_offset = offset,
@@ -269,8 +269,22 @@ void xwayland_view_send_states(void *self, const wm_window_view *state)
     x11_window_props_publish(&xv->published, &target, state);
 }
 
-static uint32_t current_states(const struct wlr_xwayland_surface *xs)
+bool xwayland_view_skips_taskbar(const xwayland_view *xv)
 {
+    const struct wlr_xwayland_surface *xs = xv->xsurface;
+    if (!xs->skip_taskbar) {
+        return false;
+    }
+    const struct wlr_xwayland_surface *owner = xs->parent;
+    wm_window_type type = xwayland_view_type(xv);
+    return owner == NULL || owner->surface == NULL || owner->override_redirect || xs->skip_pager
+           || (type != WM_TYPE_NORMAL && type != WM_TYPE_UNSPECIFIED)
+           || xwayland_view_parent_window(xv) != NULL;
+}
+
+static uint32_t current_states(const xwayland_view *xv)
+{
+    const struct wlr_xwayland_surface *xs = xv->xsurface;
     uint32_t states = 0;
     states |= xs->maximized_horz ? WM_STATE_MAXIMIZED_HORZ : 0;
     states |= xs->maximized_vert ? WM_STATE_MAXIMIZED_VERT : 0;
@@ -280,7 +294,7 @@ static uint32_t current_states(const struct wlr_xwayland_surface *xs)
     states |= xs->sticky ? WM_STATE_STICKY : 0;
     states |= xs->above ? WM_STATE_ABOVE : 0;
     states |= xs->below ? WM_STATE_BELOW : 0;
-    states |= xs->skip_taskbar ? WM_STATE_SKIP_TASKBAR : 0;
+    states |= xwayland_view_skips_taskbar(xv) ? WM_STATE_SKIP_TASKBAR : 0;
     states |= xs->skip_pager ? WM_STATE_SKIP_PAGER : 0;
     states |= xs->modal ? WM_STATE_MODAL : 0;
     states |= surface_is_urgent(xs) ? WM_STATE_URGENT : 0;

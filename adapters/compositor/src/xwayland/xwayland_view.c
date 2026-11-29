@@ -22,6 +22,9 @@ static void detach_surface(xwayland_view *view);
 static void map_any(xwayland_view *view);
 static void map_managed(xwayland_view *view);
 static void adopt_children(const xwayland_view *view);
+static void refresh_children(const xwayland_view *view);
+static void schedule_children_refresh(xwayland_view *view);
+static void handle_children_refresh(void *data);
 static void unmap_any(xwayland_view *view);
 static struct wlr_surface *impl_surface(void *self);
 static void impl_configure(void *self, const wm_rect *client);
@@ -136,6 +139,9 @@ static void handle_destroy(struct wl_listener *listener, void *data)
     listener_disconnect(&xv->associate);
     listener_disconnect(&xv->dissociate);
     listener_disconnect(&xv->override_redirect);
+    if (xv->children_refresh != NULL) {
+        wl_event_source_remove(xv->children_refresh);
+    }
     wl_list_remove(&xv->link);
     xv->xsurface->data = NULL;
     icon_slot_destroy(xv->icon);
@@ -164,6 +170,7 @@ static void handle_override_redirect(struct wl_listener *listener, void *data)
 {
     (void) data;
     xwayland_view *xv = wl_container_of(listener, xv, override_redirect);
+    schedule_children_refresh(xv);
     struct wlr_surface *surface = xv->xsurface->surface;
     if (surface == NULL || !surface->mapped) {
         return;
@@ -237,6 +244,7 @@ static void map_managed(xwayland_view *xv)
     xv->surface_tree = xwayland_surface_tree(xv->server, view_content_tree(xv->view), xs->surface);
     xwayland_view_read_properties(xv);
     wm_window_desc desc = xwayland_view_describe(xv);
+    xv->skip_taskbar_sent = (desc.states & WM_STATE_SKIP_TASKBAR) != 0;
     char *remote_title = xwayland_view_remote_title(xv);
     if (remote_title != NULL) {
         desc.title = remote_title;
@@ -244,6 +252,7 @@ static void map_managed(xwayland_view *xv)
     view_map(xv->view, &desc);
     free(remote_title);
     adopt_children(xv);
+    refresh_children(xv);
     xwayland_view_fetch_icon(xv);
     if (xwayland_view_has_strut(xv)) {
         outputs_schedule_arrange(xv->server->outputs);
@@ -263,8 +272,34 @@ static void adopt_children(const xwayland_view *xv)
     }
 }
 
+static void schedule_children_refresh(xwayland_view *xv)
+{
+    if (xv->children_refresh == NULL && !wl_list_empty(&xv->xsurface->children)) {
+        xv->children_refresh =
+            wl_event_loop_add_idle(xv->server->loop, handle_children_refresh, xv);
+    }
+}
+
+static void handle_children_refresh(void *data)
+{
+    xwayland_view *xv = data;
+    xv->children_refresh = NULL;
+    refresh_children(xv);
+}
+
+static void refresh_children(const xwayland_view *xv)
+{
+    struct wlr_xwayland_surface *child;
+    wl_list_for_each(child, &xv->xsurface->children, parent_link) {
+        if (child->data != NULL) {
+            xwayland_view_refresh_skip_taskbar(child->data);
+        }
+    }
+}
+
 static void unmap_any(xwayland_view *xv)
 {
+    schedule_children_refresh(xv);
     if (xv->unmanaged != NULL) {
         unmanaged_destroy(xv->unmanaged);
         xv->unmanaged = NULL;

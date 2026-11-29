@@ -24,6 +24,7 @@ static void handle_skip_pager(struct wl_listener *listener, void *data);
 static void handle_demands_attention(struct wl_listener *listener, void *data);
 static void request_flag(xwayland_view *view, flag_request request);
 static void request_state(xwayland_view *view, const wm_state_change *change);
+static void sync_skip_taskbar(xwayland_view *view);
 
 void xwayland_requests_connect(xwayland_view *xv)
 {
@@ -173,7 +174,7 @@ static void handle_skip_taskbar(struct wl_listener *listener, void *data)
 {
     (void) data;
     xwayland_view *xv = wl_container_of(listener, xv, requests.skip_taskbar);
-    request_flag(xv, (flag_request){WM_STATE_SKIP_TASKBAR, xv->xsurface->skip_taskbar});
+    sync_skip_taskbar(xv);
 }
 
 static void handle_skip_pager(struct wl_listener *listener, void *data)
@@ -181,6 +182,7 @@ static void handle_skip_pager(struct wl_listener *listener, void *data)
     (void) data;
     xwayland_view *xv = wl_container_of(listener, xv, requests.skip_pager);
     request_flag(xv, (flag_request){WM_STATE_SKIP_PAGER, xv->xsurface->skip_pager});
+    xwayland_view_refresh_skip_taskbar(xv);
 }
 
 static void handle_demands_attention(struct wl_listener *listener, void *data)
@@ -200,5 +202,18 @@ static void request_state(xwayland_view *xv, const wm_state_change *change)
 {
     if (xv->view != NULL) {
         view_request_state(xv->view, change);
+    }
+}
+
+static void sync_skip_taskbar(xwayland_view *xv)
+{
+    xv->skip_taskbar_sent = xwayland_view_skips_taskbar(xv);
+    request_flag(xv, (flag_request){WM_STATE_SKIP_TASKBAR, xv->skip_taskbar_sent});
+}
+
+void xwayland_view_refresh_skip_taskbar(xwayland_view *xv)
+{
+    if (xv->view != NULL && xwayland_view_skips_taskbar(xv) != xv->skip_taskbar_sent) {
+        sync_skip_taskbar(xv);
     }
 }

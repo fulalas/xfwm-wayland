@@ -60,6 +60,7 @@ struct xwayland_view {
     struct wl_listener destroy;
     struct wl_listener associate;
     struct wl_listener dissociate;
+    struct wl_event_source *children_refresh;
     struct wl_listener override_redirect;
     struct wl_listener map;
     struct wl_listener unmap;
@@ -73,6 +74,7 @@ struct xwayland_view {
     uint32_t user_time;
     bool opacity_locked;
     bool transient_for_group;
+    bool skip_taskbar_sent;
     bool has_old_strut;
     xcb_ewmh_wm_strut_partial_t old_strut;
     char remote_host[REMOTE_HOST_MAX];
@@ -94,6 +96,8 @@ bool xwayland_view_has_strut(const xwayland_view *view);
 wm_window_type xwayland_view_type(const xwayland_view *view);
 wm_size_hints xwayland_view_size_hints(const xwayland_view *view);
 wm_window *xwayland_view_parent_window(const xwayland_view *view);
+bool xwayland_view_skips_taskbar(const xwayland_view *view);
+void xwayland_view_refresh_skip_taskbar(xwayland_view *view);
 bool xwayland_view_is_urgent(const xwayland_view *view);
 void xwayland_view_report_urgency(xwayland_view *view);
 void xwayland_view_fetch_icon(xwayland_view *view);

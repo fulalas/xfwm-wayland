@@ -86,6 +86,7 @@ static void handle_parent(struct wl_listener *listener, void *data)
     if (window != NULL) {
         wm_window_set_parent(xv->server->desktop, window, xwayland_view_parent_window(xv));
     }
+    xwayland_view_refresh_skip_taskbar(xv);
 }
 
 static void handle_window_type(struct wl_listener *listener, void *data)
@@ -96,6 +97,7 @@ static void handle_window_type(struct wl_listener *listener, void *data)
     if (window != NULL) {
         wm_window_set_type(xv->server->desktop, window, xwayland_view_type(xv));
     }
+    xwayland_view_refresh_skip_taskbar(xv);
 }
 
 static void handle_hints(struct wl_listener *listener, void *data)
