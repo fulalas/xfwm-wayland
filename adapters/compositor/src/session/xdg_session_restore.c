@@ -23,7 +23,7 @@ void xdg_sessions_apply_restore(xdg_sessions *sessions, const struct wlr_xdg_top
         return;
     }
     tracked->restore_pending = false;
-    if (tracked->session->reason == XDG_SESSION_MANAGER_V1_REASON_LAUNCH) {
+    if (tracked->session->reason == SESSION_CLIENT_LAUNCH) {
         session_apply_launch(&tracked->restore, desc);
     } else {
         session_apply_recovery(&tracked->restore, desc);

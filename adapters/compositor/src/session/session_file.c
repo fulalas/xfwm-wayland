@@ -102,12 +102,15 @@ static char *session_directory(void)
 
 static char *session_path(const char *id)
 {
-    if (!session_id_is_valid(id)) {
+    if (id == NULL || id[0] == '\0') {
         return NULL;
     }
+    char *hashed =
+        session_id_is_valid(id) ? NULL : g_compute_checksum_for_string(G_CHECKSUM_MD5, id, -1);
     char *directory = session_directory();
-    char *path = g_build_filename(directory, id, NULL);
+    char *path = g_build_filename(directory, hashed != NULL ? hashed : id, NULL);
     g_free(directory);
+    g_free(hashed);
     return path;
 }
 

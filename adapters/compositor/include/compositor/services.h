@@ -2,6 +2,7 @@
 #define COMPOSITOR_SERVICES_H
 
 #include <stdbool.h>
+#include <stdint.h>
 #include <cairo.h>
 
 #include "compositor/displays.h"
@@ -115,6 +116,32 @@ typedef struct terminate_request {
     void *context;
 } terminate_request;
 
+typedef enum session_client_status {
+    SESSION_CLIENT_UNMANAGED,
+    SESSION_CLIENT_CREATED,
+    SESSION_CLIENT_RESTORED,
+} session_client_status;
+
+typedef enum session_client_reason {
+    SESSION_CLIENT_LAUNCH,
+    SESSION_CLIENT_RECOVER,
+    SESSION_CLIENT_SESSION_RESTORE,
+} session_client_reason;
+
+typedef enum session_client_end {
+    SESSION_CLIENT_FORGOTTEN,
+    SESSION_CLIENT_DISCONNECTED,
+    SESSION_CLIENT_REMOVED,
+} session_client_end;
+
+typedef struct session_client_request {
+    const char *id;
+    uint32_t pid;
+    session_client_reason reason;
+    void (*done)(void *context, session_client_status status, session_client_reason reason);
+    void *context;
+} session_client_request;
+
 typedef struct compositor_services {
     void *self;
     keyboard_prefs (*keyboard_prefs)(void *self);
@@ -130,6 +157,8 @@ typedef struct compositor_services {
     void (*x11_settings)(void *self, const x11_setting_sink *sink);
     uint32_t (*display_off_ms)(void *self);
     bool (*idle_inhibited)(void *self);
+    void (*register_session_client)(void *self, const session_client_request *request);
+    void (*release_session_client)(void *self, void *context, session_client_end end);
 } compositor_services;
 
 #endif

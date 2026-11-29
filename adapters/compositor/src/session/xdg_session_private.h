@@ -21,7 +21,10 @@ typedef struct session_data {
     xdg_sessions *owner;
     struct wl_resource *resource;
     char *id;
-    uint32_t reason;
+    session_client_reason reason;
+    bool loaded;
+    bool announced;
+    bool removed;
     session_book book;
     struct wl_list toplevels;
     struct wl_event_source *save_timer;

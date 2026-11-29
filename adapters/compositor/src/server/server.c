@@ -19,6 +19,7 @@
 #include "input/seat.h"
 #include "server_modules.h"
 #include "decor/shadow_cache.h"
+#include "session/xdg_session.h"
 #include "shell/view.h"
 #include "xwayland/xwayland.h"
 
@@ -63,6 +64,9 @@ compositor *compositor_create(const compositor_options *options)
 
 void compositor_destroy(compositor *c)
 {
+    if (c->xdg_sessions != NULL) {
+        xdg_sessions_forget(c->xdg_sessions);
+    }
     if (c->display != NULL) {
         wl_display_destroy_clients(c->display);
     }
@@ -210,7 +214,8 @@ static bool services_are_complete(const compositor_services *s)
     return s->keyboard_prefs != NULL && s->pointer_prefs != NULL && s->cursor_prefs != NULL &&
            s->accessibility_prefs != NULL &&
            s->lookup_icon != NULL && s->cancel_icon_lookups != NULL && s->ask_terminate != NULL &&
-           s->cancel_terminate != NULL &&
+           s->cancel_terminate != NULL && s->register_session_client != NULL &&
+           s->release_session_client != NULL &&
            s->load_displays != NULL && s->save_displays != NULL &&
            s->x11_settings != NULL;
 }

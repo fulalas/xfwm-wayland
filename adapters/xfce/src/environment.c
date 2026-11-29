@@ -13,6 +13,7 @@
 #include "logout.h"
 #include "power_source.h"
 #include "screensaver_service.h"
+#include "session_delegate.h"
 #include "session_export.h"
 #include "session_launch.h"
 #include "settings.h"
@@ -33,6 +34,7 @@ struct xfce_environment {
     screensaver_service *screensaver;
     gtk_bridge *bridge;
     session_launch *session;
+    session_delegate *delegate;
     char *theme_name;
     char *title_font;
     char **startup_environment;
@@ -69,6 +71,8 @@ static void cancel_terminate(void *self, void *context);
 static void x11_settings_of(void *self, const x11_setting_sink *sink);
 static display_plan load_displays(void *self, const display_set *connected);
 static void save_displays(void *self, const display_set *current);
+static void register_session_client(void *self, const session_client_request *request);
+static void release_session_client(void *self, void *context, session_client_end end);
 
 xfce_environment *xfce_environment_create(const xfce_listener *listener)
 {
@@ -99,6 +103,7 @@ xfce_environment *xfce_environment_create(const xfce_listener *listener)
 void xfce_environment_destroy(xfce_environment *environment)
 {
     session_launch_destroy(environment->session);
+    session_delegate_destroy(environment->delegate);
     shortcuts_portal_destroy(environment->portal);
     power_source_destroy(environment->power);
     screensaver_service_destroy(environment->screensaver);
@@ -184,6 +189,8 @@ compositor_services xfce_environment_services(xfce_environment *environment)
         .x11_settings = x11_settings_of,
         .display_off_ms = display_off_ms_of,
         .idle_inhibited = idle_inhibited_of,
+        .register_session_client = register_session_client,
+        .release_session_client = release_session_client,
     };
 }
 
@@ -240,6 +247,9 @@ void xfce_environment_start_session(xfce_environment *environment,
     session_export(display);
     session_launch_destroy(environment->session);
     environment->session = session_launch_start(command, &listener);
+    if (!environment->delegate) {
+        environment->delegate = session_delegate_create();
+    }
 }
 
 static void refresh_settings(xfce_environment *environment)
@@ -451,6 +461,26 @@ static void save_displays(void *self, const display_set *current)
     xfce_environment *environment = self;
 
     display_store_save(channels_get(environment->channels, CHANNEL_DISPLAYS), current);
+}
+
+static void register_session_client(void *self, const session_client_request *request)
+{
+    xfce_environment *environment = self;
+
+    if (!environment->delegate) {
+        request->done(request->context, SESSION_CLIENT_UNMANAGED, request->reason);
+        return;
+    }
+    session_delegate_register(environment->delegate, request);
+}
+
+static void release_session_client(void *self, void *context, session_client_end end)
+{
+    xfce_environment *environment = self;
+
+    if (environment->delegate) {
+        session_delegate_release(environment->delegate, context, end);
+    }
 }
 
 static void x11_settings_of(void *self, const x11_setting_sink *sink)

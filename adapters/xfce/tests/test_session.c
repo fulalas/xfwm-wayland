@@ -3,6 +3,7 @@
 
 #include "check.h"
 #include "logout_policy.h"
+#include "session_manager.h"
 #include "session_vars.h"
 
 static const char *only_display(void *self, const char *name)
@@ -86,16 +87,24 @@ static void test_defaults_describe_an_xfce_session(void)
 
 static void test_logout_falls_back_when_manager_missing(void)
 {
-    CHECK(logout_manager_unavailable("org.freedesktop.DBus.Error.ServiceUnknown"));
-    CHECK(logout_manager_unavailable("org.freedesktop.DBus.Error.NameHasNoOwner"));
-    CHECK(logout_manager_unavailable("org.freedesktop.DBus.Error.UnknownMethod"));
+    CHECK(session_manager_unavailable("org.freedesktop.DBus.Error.ServiceUnknown"));
+    CHECK(session_manager_unavailable("org.freedesktop.DBus.Error.NameHasNoOwner"));
+    CHECK(session_manager_unavailable("org.freedesktop.DBus.Error.UnknownMethod"));
 }
 
 static void test_logout_keeps_other_errors(void)
 {
-    CHECK(!logout_manager_unavailable("org.xfce.SessionManager.Error.Failed"));
-    CHECK(!logout_manager_unavailable("org.freedesktop.DBus.Error.NoReply"));
-    CHECK(!logout_manager_unavailable(NULL));
+    CHECK(!session_manager_unavailable("org.xfce.SessionManager.Error.Failed"));
+    CHECK(!session_manager_unavailable("org.freedesktop.DBus.Error.NoReply"));
+    CHECK(!session_manager_unavailable(NULL));
+}
+
+static void test_delegate_stops_only_when_refused(void)
+{
+    CHECK(session_manager_refused("org.xfce.SessionManager.Error.Unauthorized"));
+    CHECK(!session_manager_refused("org.xfce.SessionManager.Error.Failed"));
+    CHECK(!session_manager_refused("org.freedesktop.DBus.Error.NoReply"));
+    CHECK(!session_manager_refused(NULL));
 }
 
 static void test_logout_waits_only_during_startup(void)
@@ -115,6 +124,7 @@ int main(void)
         { "defaults_describe_an_xfce_session", test_defaults_describe_an_xfce_session },
         { "logout_falls_back_when_manager_missing", test_logout_falls_back_when_manager_missing },
         { "logout_keeps_other_errors", test_logout_keeps_other_errors },
+        { "delegate_stops_only_when_refused", test_delegate_stops_only_when_refused },
         { "logout_waits_only_during_startup", test_logout_waits_only_during_startup },
     };
 

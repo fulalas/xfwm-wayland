@@ -25,11 +25,15 @@ static bool reject_in_use(struct wl_resource *manager, const session_data *exist
 static struct wl_resource *create_session_resource(struct wl_client *client,
                                                    struct wl_resource *manager, uint32_t id);
 static session_data *session_find(const xdg_sessions *sessions, const char *id);
-static session_data *session_open(xdg_sessions *sessions, struct wl_resource *resource,
-                                  const char *wanted_id);
-static bool session_load(session_data *session, const char *wanted_id);
+static void session_open(xdg_sessions *sessions, struct wl_resource *resource, uint32_t reason,
+                         const char *wanted_id);
+static void session_load(session_data *session, const char *wanted_id);
+static void session_register(session_data *session);
+static void handle_registered(void *context, session_client_status status,
+                              session_client_reason reason);
+static session_client_reason client_reason_of(uint32_t reason);
 static void session_take_over(session_data *session);
-static void session_close(session_data *session);
+static void session_close(session_data *session, session_client_end end);
 static int handle_save_timer(void *data);
 static void save_now(session_data *session);
 static void handle_view_changed(struct wl_listener *listener, void *data);
@@ -79,19 +83,27 @@ xdg_sessions *xdg_sessions_create(compositor *server)
 
 void xdg_sessions_destroy(xdg_sessions *sessions)
 {
-    session_data *session;
-    session_data *tmp;
-    wl_list_for_each_safe(session, tmp, &sessions->sessions, link) {
-        wl_resource_set_user_data(session->resource, NULL);
-        session_close(session);
-    }
+    xdg_sessions_forget(sessions);
     listener_disconnect(&sessions->view_changed);
     wl_global_destroy(sessions->global);
     free(sessions);
 }
 
+void xdg_sessions_forget(xdg_sessions *sessions)
+{
+    session_data *session;
+    session_data *tmp;
+    wl_list_for_each_safe(session, tmp, &sessions->sessions, link) {
+        wl_resource_set_user_data(session->resource, NULL);
+        session_close(session, SESSION_CLIENT_FORGOTTEN);
+    }
+}
+
 void session_data_changed(session_data *session)
 {
+    if (!session->announced && !session->loaded) {
+        return;
+    }
     if (session->save_timer == NULL) {
         struct wl_event_loop *loop = session->owner->server->loop;
         session->save_timer = wl_event_loop_add_timer(loop, handle_save_timer, session);
@@ -125,10 +137,7 @@ static void manager_get_session(struct wl_client *client, struct wl_resource *re
     if (existing != NULL) {
         session_take_over(existing);
     }
-    session_data *session = session_open(sessions, session_resource, session_id);
-    if (session != NULL) {
-        session->reason = reason;
-    }
+    session_open(sessions, session_resource, reason, session_id);
 }
 
 static bool reject_in_use(struct wl_resource *manager, const session_data *existing,
@@ -181,49 +190,93 @@ static session_data *session_find(const xdg_sessions *sessions, const char *id)
     return NULL;
 }
 
-static session_data *session_open(xdg_sessions *sessions, struct wl_resource *resource,
-                                  const char *wanted_id)
+static void session_open(xdg_sessions *sessions, struct wl_resource *resource, uint32_t reason,
+                         const char *wanted_id)
 {
     session_data *session = calloc(1, sizeof(*session));
     if (session == NULL) {
         wl_resource_post_no_memory(resource);
-        return NULL;
+        return;
     }
     session->owner = sessions;
     session->resource = resource;
+    session->reason = client_reason_of(reason);
     wl_list_init(&session->toplevels);
     wl_resource_set_implementation(resource, &session_impl, session,
                                    session_handle_resource_destroy);
     wl_list_insert(&sessions->sessions, &session->link);
-    if (session_load(session, wanted_id)) {
-        xdg_session_v1_send_restored(resource);
-    } else {
-        xdg_session_v1_send_created(resource, session->id);
-    }
-    session_data_changed(session);
-    return session;
+    session_load(session, wanted_id);
+    session_register(session);
 }
 
-static bool session_load(session_data *session, const char *wanted_id)
+static void session_load(session_data *session, const char *wanted_id)
 {
-    if (wanted_id != NULL && session_file_load(wanted_id, &session->book)) {
-        session->id = g_strdup(wanted_id);
-        return true;
+    bool wanted = wanted_id != NULL && wanted_id[0] != '\0';
+    session->loaded = wanted && session_file_load(wanted_id, &session->book);
+    if (!session->loaded) {
+        session_book_finish(&session->book);
     }
-    session_book_finish(&session->book);
-    session->id = session_file_new_id();
-    return false;
+    session->id = wanted ? g_strdup(wanted_id) : session_file_new_id();
+}
+
+static void session_register(session_data *session)
+{
+    const compositor_services *services = session->owner->server->services;
+    pid_t pid = 0;
+    wl_client_get_credentials(wl_resource_get_client(session->resource), &pid, NULL, NULL);
+    session_client_request request = {
+        .id = session->id,
+        .pid = pid > 0 ? (uint32_t) pid : 0,
+        .reason = session->reason,
+        .done = handle_registered,
+        .context = session,
+    };
+    services->register_session_client(services->self, &request);
+}
+
+static void handle_registered(void *context, session_client_status status,
+                              session_client_reason reason)
+{
+    session_data *session = context;
+    if (status != SESSION_CLIENT_UNMANAGED) {
+        session->reason = reason;
+    }
+    if (status == SESSION_CLIENT_UNMANAGED && !session->loaded) {
+        g_free(session->id);
+        session->id = session_file_new_id();
+    }
+    if (session->loaded || status == SESSION_CLIENT_RESTORED) {
+        xdg_session_v1_send_restored(session->resource);
+    } else {
+        xdg_session_v1_send_created(session->resource, session->id);
+    }
+    session->announced = true;
+    session_data_changed(session);
+}
+
+static session_client_reason client_reason_of(uint32_t reason)
+{
+    switch (reason) {
+    case XDG_SESSION_MANAGER_V1_REASON_RECOVER:
+        return SESSION_CLIENT_RECOVER;
+    case XDG_SESSION_MANAGER_V1_REASON_SESSION_RESTORE:
+        return SESSION_CLIENT_SESSION_RESTORE;
+    default:
+        return SESSION_CLIENT_LAUNCH;
+    }
 }
 
 static void session_take_over(session_data *session)
 {
     xdg_session_v1_send_replaced(session->resource);
     wl_resource_set_user_data(session->resource, NULL);
-    session_close(session);
+    session_close(session, SESSION_CLIENT_FORGOTTEN);
 }
 
-static void session_close(session_data *session)
+static void session_close(session_data *session, session_client_end end)
 {
+    const compositor_services *services = session->owner->server->services;
+    services->release_session_client(services->self, session, end);
     session_toplevel *toplevel;
     session_toplevel *tmp;
     wl_list_for_each_safe(toplevel, tmp, &session->toplevels, link) {
@@ -269,7 +322,8 @@ static void session_handle_resource_destroy(struct wl_resource *resource)
 {
     session_data *session = wl_resource_get_user_data(resource);
     if (session != NULL) {
-        session_close(session);
+        session_close(session, session->removed ? SESSION_CLIENT_REMOVED
+                                                : SESSION_CLIENT_DISCONNECTED);
     }
 }
 
@@ -278,6 +332,7 @@ static void session_handle_remove(struct wl_client *client, struct wl_resource *
     (void) client;
     session_data *session = wl_resource_get_user_data(resource);
     if (session != NULL) {
+        session->removed = true;
         session_file_remove(session->id);
         session_book_finish(&session->book);
         if (session->save_timer != NULL) {

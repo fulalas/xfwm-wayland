@@ -156,6 +156,9 @@ Windows
 * Sessions use the Wayland protocol instead of the X11 session manager:
   programs that support it get their size, position, state and workspace
   back. They're kept 90 days in `~/.local/state/xfwm-wayland/sessions`.
+* Programs are registered with xfce4-session, so it starts autostart
+  programs without an 8 second wait. This needs xfce4-session started directly
+  by `xfwm-wayland` (the default), not through a script.
 * SVG theme images scale sharply, like `xfwm4-gl`, and win over a bitmap of
   the same name. Other themes are drawn pixel for pixel, like X11.
 

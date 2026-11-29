@@ -3,10 +3,9 @@
 #include <gio/gio.h>
 
 #include "logout_policy.h"
+#include "session_manager.h"
 #include "spawn.h"
 
-static const char manager_name[] = "org.xfce.SessionManager";
-static const char manager_path[] = "/org/xfce/SessionManager";
 static const char manager_interface[] = "org.xfce.Session.Manager";
 static const char fallback_command[] = "xfce4-session-logout";
 
@@ -50,12 +49,12 @@ static void on_bus_ready(GObject *source, GAsyncResult *result, gpointer data)
     }
     if (state_watch == 0) {
         state_watch = g_dbus_connection_signal_subscribe(
-            bus, manager_name, manager_interface, "StateChanged", manager_path, NULL,
+            bus, session_manager_name, manager_interface, "StateChanged", session_manager_path, NULL,
             G_DBUS_SIGNAL_FLAGS_NONE, on_state_changed, g_object_ref(bus), g_object_unref);
         state_timeout = g_timeout_add_seconds_full(G_PRIORITY_DEFAULT, state_wait_seconds,
                                                    on_state_timeout, g_object_ref(bus),
                                                    g_object_unref);
-        g_dbus_connection_call(bus, manager_name, manager_path, manager_interface, "GetState",
+        g_dbus_connection_call(bus, session_manager_name, session_manager_path, manager_interface, "GetState",
                                NULL, G_VARIANT_TYPE("(u)"), G_DBUS_CALL_FLAGS_NO_AUTO_START, -1,
                                NULL, on_state_replied, NULL);
     }
@@ -138,7 +137,7 @@ static void stop_waiting(GDBusConnection *bus)
 
 static void send_logout(GDBusConnection *bus)
 {
-    g_dbus_connection_call(bus, manager_name, manager_path, manager_interface, "Logout",
+    g_dbus_connection_call(bus, session_manager_name, session_manager_path, manager_interface, "Logout",
                            g_variant_new("(bb)", TRUE, TRUE), NULL,
                            G_DBUS_CALL_FLAGS_NO_AUTO_START, -1, NULL, on_logout_replied, NULL);
 }
@@ -161,7 +160,7 @@ static void handle_call_error(GError *error)
 {
     gchar *remote = g_dbus_error_get_remote_error(error);
 
-    if (logout_manager_unavailable(remote)) {
+    if (session_manager_unavailable(remote)) {
         spawn_command(fallback_command);
     } else {
         g_warning("The session manager refused to log out: %s", error->message);
