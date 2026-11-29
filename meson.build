@@ -19,6 +19,12 @@ add_project_arguments('-D_GNU_SOURCE', language: 'c')
 core_inc = include_directories('core/include')
 compositor_api_inc = include_directories('adapters/compositor/include')
 
+xfwm_config_dir = get_option('prefix') / get_option('sysconfdir')
+if get_option('prefix') == '/usr' and not get_option('sysconfdir').startswith('/')
+  xfwm_config_dir = '/' / get_option('sysconfdir')
+endif
+xfwm_config_dir = xfwm_config_dir / 'xdg' / 'xfwm-wayland'
+
 subdir('core')
 subdir('adapters/appearance')
 subdir('adapters/compositor')

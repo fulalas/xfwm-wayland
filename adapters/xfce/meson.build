@@ -84,7 +84,8 @@ xfce_lib = static_library(
     'src/xfconf_source.c',
   ),
   include_directories: xfce_inc,
-  c_args: ['-DXFCE_HELPER_INSTALL_PATH="@0@"'.format(xfce_helper_install_path)],
+  c_args: ['-DXFCE_HELPER_INSTALL_PATH="@0@"'.format(xfce_helper_install_path),
+            '-DXFCE_AUTOSTART_PATH="@0@"'.format(xfwm_config_dir / 'autostart')],
   dependencies: [
     wm_core_dep,
     xfce_glib_dep,

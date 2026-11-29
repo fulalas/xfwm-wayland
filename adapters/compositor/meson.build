@@ -157,11 +157,7 @@ foreach kind : [['server-header', '-protocol.h'], ['private-code', '-protocol.c'
 endforeach
 
 compositor_c_args = ['-DWLR_USE_UNSTABLE']
-compositor_sysconfdir = get_option('prefix') / get_option('sysconfdir')
-if get_option('prefix') == '/usr' and not get_option('sysconfdir').startswith('/')
-  compositor_sysconfdir = '/' / get_option('sysconfdir')
-endif
-xwayland_startup_dir = compositor_sysconfdir / 'xdg' / 'xfwm-wayland' / 'xwayland-startup.d'
+xwayland_startup_dir = xfwm_config_dir / 'xwayland-startup.d'
 compositor_c_args += '-DXWAYLAND_STARTUP_DIR="' + xwayland_startup_dir + '"'
 wlroots_has_hold = meson.get_compiler('c').has_function('wlr_xwayland_hold_clients',
   prefix: '#define WLR_USE_UNSTABLE\n#include <wlr/xwayland/xwayland.h>',

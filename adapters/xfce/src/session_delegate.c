@@ -206,9 +206,11 @@ static void report_error(session_delegate *delegate, GError *error)
     if (session_manager_unavailable(remote)) {
         g_debug("No Xfce session manager delegate: %s", error->message);
     } else if (session_manager_refused(remote)) {
+        if (!delegate->refused) {
+            g_warning("The Xfce session manager refused session clients, it must be started "
+                      "directly by xfwm-wayland: %s", error->message);
+        }
         delegate->refused = true;
-        g_warning("The Xfce session manager refused session clients, it must be started "
-                  "directly by xfwm-wayland: %s", error->message);
     } else {
         g_warning("Cannot register a session client with the Xfce session manager: %s",
                   error->message);

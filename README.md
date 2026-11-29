@@ -159,6 +159,9 @@ Windows
 * Programs are registered with xfce4-session, so it starts autostart
   programs without an 8 second wait. This needs xfce4-session started directly
   by `xfwm-wayland` (the default), not through a script.
+* Before the session starts, `sh` runs `~/.config/xfwm-wayland/autostart`, or
+  `/etc/xdg/xfwm-wayland/autostart` if the user has none. `xfwm-wayland` doesn't
+  wait for it, so put `&` after long commands.
 * SVG theme images scale sharply, like `xfwm4-gl`, and win over a bitmap of
   the same name. Other themes are drawn pixel for pixel, like X11.
 

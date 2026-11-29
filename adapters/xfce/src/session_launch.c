@@ -23,6 +23,7 @@ static void start_watch(session_launch *launch, GSource *source, GSourceFunc cal
 static void forget_watch(session_launch *launch);
 static void stop_timeout(session_launch *launch);
 static gboolean on_start(gpointer data);
+static void run_autostart(void);
 static void run_activation_update(session_launch *launch);
 static void on_activation_updated(GPid pid, gint status, gpointer data);
 static gboolean on_activation_timeout(gpointer data);
@@ -87,6 +88,22 @@ static gboolean on_start(gpointer data)
     return G_SOURCE_REMOVE;
 }
 
+static void run_autostart(void)
+{
+    char *user = g_build_filename(g_get_user_config_dir(), "xfwm-wayland", "autostart", NULL);
+    const char *path = g_file_test(user, G_FILE_TEST_IS_REGULAR) ? user : XFCE_AUTOSTART_PATH;
+
+    char *argv[] = { "sh", (char *) path, NULL };
+    GError *error = NULL;
+
+    if (g_file_test(path, G_FILE_TEST_IS_REGULAR) &&
+        !g_spawn_async(NULL, argv, NULL, G_SPAWN_SEARCH_PATH, NULL, NULL, NULL, &error)) {
+        g_warning("Cannot run %s: %s", path, error->message);
+        g_error_free(error);
+    }
+    g_free(user);
+}
+
 static void run_activation_update(session_launch *launch)
 {
     char **argv = session_export_activation_argv();
@@ -137,6 +154,7 @@ static void run_session(session_launch *launch)
     GError *error = NULL;
     char **argv = NULL;
 
+    run_autostart();
     if (!g_shell_parse_argv(launch->command, NULL, &argv, &error)) {
         g_warning("Cannot parse the session command \"%s\": %s", launch->command, error->message);
         g_error_free(error);
