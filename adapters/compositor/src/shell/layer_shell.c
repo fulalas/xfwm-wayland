@@ -26,7 +26,7 @@ typedef struct arrange_pass {
 } arrange_pass;
 
 static void handle_new_surface(struct wl_listener *listener, void *data);
-static output *output_for_new_surface(const layer_shell *shell);
+static output *fallback_output(const layer_shell *shell);
 static wm_rect arrange_layer(layer_shell *shell, const arrange_pass *pass, layer_area area);
 static void show_on_output(layer_shell *shell, const output *output, bool shown);
 static bool takes_exclusive_focus(const layer_surface *surface);
@@ -94,11 +94,32 @@ void layer_shell_output_destroyed(layer_shell *shell, output *o)
     layer_surface *surface;
     layer_surface *tmp;
     wl_list_for_each_safe(surface, tmp, &shell->surfaces, link) {
-        if (surface->output == o) {
-            surface->output = NULL;
-            surface->wlr->output = NULL;
+        if (layer_surface_output(surface) != o) {
+            continue;
+        }
+        surface->wlr->output = NULL;
+        if (surface->wlr->surface->mapped) {
             wlr_layer_surface_v1_destroy(surface->wlr);
         }
+    }
+}
+
+void layer_shell_rehome_surfaces(layer_shell *shell)
+{
+    output *fallback = NULL;
+    layer_surface *surface;
+    wl_list_for_each(surface, &shell->surfaces, link) {
+        if (layer_surface_output(surface) != NULL) {
+            continue;
+        }
+        if (fallback == NULL) {
+            fallback = fallback_output(shell);
+            if (fallback == NULL) {
+                return;
+            }
+        }
+        surface->wlr->output = output_wlr(fallback);
+        output_announce_scale(fallback, surface->wlr->surface);
     }
 }
 
@@ -117,22 +138,17 @@ static void handle_new_surface(struct wl_listener *listener, void *data)
 {
     layer_shell *shell = wl_container_of(listener, shell, new_surface);
     struct wlr_layer_surface_v1 *wlr = data;
-    if (wlr->output == NULL) {
-        output *o = output_for_new_surface(shell);
-        if (o == NULL) {
-            wlr_layer_surface_v1_destroy(wlr);
-            return;
-        }
-        wlr->output = output_wlr(o);
+    output *o = output_from_wlr(wlr->output);
+    if (o != NULL) {
+        output_announce_scale(o, wlr->surface);
     }
-    output_announce_scale(output_from_wlr(wlr->output), wlr->surface);
     if (layer_surface_create(shell, wlr) == NULL) {
         wlr_log(WLR_ERROR, "cannot create layer surface %s", wlr->namespace);
         wlr_layer_surface_v1_destroy(wlr);
     }
 }
 
-static output *output_for_new_surface(const layer_shell *shell)
+static output *fallback_output(const layer_shell *shell)
 {
     compositor *server = shell->server;
     return outputs_near_point(server->outputs, seat_pointer_position(server->seat));
@@ -143,7 +159,7 @@ static wm_rect arrange_layer(layer_shell *shell, const arrange_pass *pass, layer
     layer_surface *surface;
     wl_list_for_each(surface, &shell->surfaces, link) {
         const struct wlr_layer_surface_v1_state *state = &surface->wlr->current;
-        if (surface->output != pass->output || !surface->wlr->initialized ||
+        if (layer_surface_output(surface) != pass->output || !surface->wlr->initialized ||
             state->layer != pass->layer || (state->exclusive_zone > 0) != pass->exclusive) {
             continue;
         }
@@ -156,7 +172,7 @@ static void show_on_output(layer_shell *shell, const output *o, bool shown)
 {
     layer_surface *surface;
     wl_list_for_each(surface, &shell->surfaces, link) {
-        if (surface->output == o) {
+        if (layer_surface_output(surface) == o) {
             layer_surface_set_shown(surface, shown);
         }
     }

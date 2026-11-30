@@ -15,6 +15,9 @@ void outputs_arrange(outputs *outs)
     compositor *server = outs->server;
     bool changed = outs->changed;
     outs->changed = false;
+    if (server->layer_shell != NULL) {
+        layer_shell_rehome_surfaces(server->layer_shell);
+    }
     output *o;
     wl_list_for_each(o, &outs->list, link) {
         changed |= output_update_usable(o);

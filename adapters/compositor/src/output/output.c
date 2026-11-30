@@ -66,7 +66,7 @@ output *outputs_at_point(const outputs *outs, wm_point point)
 {
     struct wlr_output *wlr_output =
         wlr_output_layout_output_at(outs->server->layout, point.x, point.y);
-    return wlr_output != NULL ? output_from_wlr(wlr_output) : NULL;
+    return output_from_wlr(wlr_output);
 }
 
 output *outputs_near_point(const outputs *outs, wm_point point)
@@ -168,7 +168,7 @@ void output_announce_scale(const output *o, struct wlr_surface *surface)
 
 output *output_from_wlr(struct wlr_output *wlr_output)
 {
-    return wlr_output->data;
+    return wlr_output != NULL ? wlr_output->data : NULL;
 }
 
 void output_damage_whole(output *o)

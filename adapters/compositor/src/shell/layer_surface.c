@@ -30,7 +30,6 @@ layer_surface *layer_surface_create(layer_shell *shell, struct wlr_layer_surface
     }
     ls->shell = shell;
     ls->wlr = wlr;
-    ls->output = output_from_wlr(wlr->output);
     ls->layer = layer_mapping_from_shell(wlr->pending.layer);
     if (!build_scene(ls)) {
         free_scene(ls);
@@ -44,6 +43,11 @@ layer_surface *layer_surface_create(layer_shell *shell, struct wlr_layer_surface
     connect_listeners(ls);
     wl_list_insert(&shell->surfaces, &ls->link);
     return ls;
+}
+
+output *layer_surface_output(const layer_surface *ls)
+{
+    return output_from_wlr(ls->wlr->output);
 }
 
 wm_rect layer_surface_configure(layer_surface *ls, const layer_area *area)
@@ -194,10 +198,11 @@ static bool wants_shadow(const layer_surface *ls)
 static wm_rect popup_constraint(void *root)
 {
     layer_surface *ls = root;
-    if (ls->output == NULL) {
+    output *o = layer_surface_output(ls);
+    if (o == NULL) {
         return (wm_rect){0, 0, 0, 0};
     }
-    wm_rect full = output_full(ls->output);
+    wm_rect full = output_full(o);
     struct wlr_scene_node *node = &ls->scene->tree->node;
     return (wm_rect){full.x - node->x, full.y - node->y, full.width, full.height};
 }

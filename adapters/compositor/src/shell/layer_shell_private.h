@@ -22,7 +22,6 @@ struct layer_shell {
 struct layer_surface {
     layer_shell *shell;
     struct wlr_layer_surface_v1 *wlr;
-    output *output;
     struct wlr_scene_tree *tree;
     struct wlr_scene_layer_surface_v1 *scene;
     struct wlr_scene_tree *popups;
@@ -39,6 +38,7 @@ struct layer_surface {
 };
 
 layer_surface *layer_surface_create(layer_shell *shell, struct wlr_layer_surface_v1 *wlr);
+output *layer_surface_output(const layer_surface *surface);
 typedef struct layer_area {
     wm_rect full;
     wm_rect usable;

@@ -129,8 +129,7 @@ static void handle_focus_change(struct wl_listener *listener, void *data)
 
 static output *output_of_resource(struct wl_resource *wl_output)
 {
-    struct wlr_output *wlr_output = wlr_output_from_resource(wl_output);
-    return wlr_output != NULL ? output_from_wlr(wlr_output) : NULL;
+    return output_from_wlr(wlr_output_from_resource(wl_output));
 }
 
 static void update_pointer(xfce_outputs *xo)
