@@ -34,7 +34,7 @@ than `xfwl4`, while delivering more features in a more reliable way:
 |                                      |  xfwl4             |  xfwm-wayland            |
 |--------------------------------------|--------------------|--------------------------|
 | Language                             | Rust, on `Smithay` | C, on `wlroots`          |
-| Dependencies                         | 273                | 24                       |
+| Dependencies                         | 248                | 24                       |
 | Build time (release)                 | 70 s               | 5 s                      |
 | Program size                         | 26.4 MB            | 0.7 MB                   |
 | Memory consumption                   | 196.2 MB           | 33.4 MB                  |
@@ -42,7 +42,8 @@ than `xfwl4`, while delivering more features in a more reliable way:
 | Power with a fullscreen window       | 9.0 W              | 6.6 W                    |
 | Compositor CPU time                  | 11.0 s             | 6.1 s                    |
 | Frame to screen delay                | 19.5 ms            | 16.8 ms                  |
-| Unit tests                           | 49                 | 882                      |
+| Unit tests                           | 49                 | 900                      |
+| Official Wayland protocols           | 73%                | 87%                      |
 | HDR                                  | no                 | yes                      |
 | Variable refresh rate                | no                 | yes                      |
 | Tearing (optional)                   | no                 | yes                      |
@@ -53,7 +54,8 @@ than `xfwl4`, while delivering more features in a more reliable way:
 
 Power, CPU time and delay come from [wmbench](https://github.com/fulalas/wmbench) on an AMD Ryzen 7 7840HS at
 3840x2160, 60 Hz. Memory is the compositor's total resident memory at scale 1,
-right after login.
+right after login. Wayland protocols are the official ones, not counting experimental
+ones, listed by [wayland-protocols-table](https://absurdlysuspicious.github.io/wayland-protocols-table/).
 
 ## Build
 
