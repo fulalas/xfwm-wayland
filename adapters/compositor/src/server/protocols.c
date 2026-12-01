@@ -9,6 +9,7 @@
 #include <wlr/types/wlr_data_device.h>
 #include <wlr/types/wlr_export_dmabuf_v1.h>
 #include <wlr/types/wlr_ext_data_control_v1.h>
+#include <wlr/types/wlr_fixes.h>
 #include <wlr/types/wlr_fractional_scale_v1.h>
 #include <wlr/types/wlr_gamma_control_v1.h>
 #include <wlr/types/wlr_linux_dmabuf_v1.h>
@@ -29,6 +30,7 @@
 #include <wlr/types/wlr_xdg_foreign_v2.h>
 #include <wlr/types/wlr_xdg_system_bell_v1.h>
 #include <wlr/types/wlr_xdg_toplevel_icon_v1.h>
+#include <wlr/types/wlr_xdg_toplevel_tag_v1.h>
 #include <wlr/util/log.h>
 
 #include "output/xdg_output.h"
@@ -38,6 +40,7 @@
 
 enum {
     COMPOSITOR_VERSION = 6,
+    FIXES_VERSION = 1,
     LINUX_DMABUF_VERSION = 4,
     PRESENTATION_VERSION = 2,
     STAGING_VERSION = 1,
@@ -121,6 +124,7 @@ static bool create_core(compositor *server)
         wlr_compositor_create(display, COMPOSITOR_VERSION, server->renderer);
     bool shm = wlr_renderer_init_wl_shm(server->renderer, display);
     wlr_subcompositor_create(display);
+    wlr_fixes_create(display, FIXES_VERSION);
     wlr_data_device_manager_create(display);
     wlr_viewporter_create(display);
     wlr_single_pixel_buffer_manager_v1_create(display);
@@ -184,6 +188,7 @@ static void create_shell_extras(compositor *server)
     globals->tearing = wlr_tearing_control_manager_v1_create(display, STAGING_VERSION);
     globals->security_context = wlr_security_context_manager_v1_create(display);
     wlr_xdg_system_bell_v1_create(display, STAGING_VERSION);
+    wlr_xdg_toplevel_tag_manager_v1_create(display, STAGING_VERSION);
 }
 
 static void create_foreign(compositor *server)

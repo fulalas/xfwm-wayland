@@ -18,6 +18,7 @@
 #include "render/render_sync.h"
 #include "input/seat.h"
 #include "server_modules.h"
+#include "shell/toplevel_drag.h"
 #include "toplevel/toplevel_capture.h"
 #include "toplevel/toplevel_icons.h"
 #include "output/xfce_output_heads.h"
@@ -86,6 +87,7 @@ static bool create_desktop_modules(compositor *c)
     bool ready = true;
     c->foreign_toplevels = require(&ready, foreign_toplevels_create(c));
     c->toplevel_capture = require(&ready, toplevel_capture_create(c));
+    c->toplevel_drags = require(&ready, toplevel_drags_create(c));
     c->workspaces = require(&ready, workspace_protocol_create(c));
     c->activation = require(&ready, activation_create(c));
     c->output_config = require(&ready, output_config_create(c));
@@ -136,6 +138,7 @@ static void destroy_desktop_modules(compositor *c)
     DESTROY_AND_CLEAR(c->accessibility, accessibility_destroy);
     DESTROY_AND_CLEAR(c->activation, activation_destroy);
     DESTROY_AND_CLEAR(c->workspaces, workspace_protocol_destroy);
+    DESTROY_AND_CLEAR(c->toplevel_drags, toplevel_drags_destroy);
     DESTROY_AND_CLEAR(c->toplevel_capture, toplevel_capture_destroy);
     DESTROY_AND_CLEAR(c->foreign_toplevels, foreign_toplevels_destroy);
 }

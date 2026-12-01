@@ -47,6 +47,7 @@ static void free_device(input_device *device);
 static void configure_pointer(input_device *device);
 static bool takes_pointer_prefs(const struct wlr_input_device *device);
 static void update_capabilities(seat *seat);
+static void schedule_warp_motion(seat *seat);
 static void handle_warp_motion(void *data);
 static void handle_repick(void *data);
 static wm_point core_position(const seat *seat);
@@ -175,10 +176,16 @@ void seat_repick_pointer(seat *s)
 void seat_warp(seat *s, wm_point point)
 {
     wlr_cursor_warp_closest(s->cursor, NULL, point.x, point.y);
-    if (s->warp_motion == NULL) {
-        s->warp_motion = wl_event_loop_add_idle(s->server->loop, handle_warp_motion, s);
-    }
+    schedule_warp_motion(s);
 }
+
+void seat_warp_on_surface(seat *s, double x, double y, double sx, double sy)
+{
+    wlr_cursor_warp_closest(s->cursor, NULL, x, y);
+    wlr_seat_pointer_warp(s->wlr_seat, sx, sy);
+    schedule_warp_motion(s);
+}
+
 
 void seat_release_pointer_grab(seat *s)
 {
@@ -465,6 +472,13 @@ static void handle_repick(void *data)
     seat *s = data;
     s->repick = NULL;
     pointer_input_repick(s->pointer, (uint32_t) clock_now_ms());
+}
+
+static void schedule_warp_motion(seat *s)
+{
+    if (s->warp_motion == NULL) {
+        s->warp_motion = wl_event_loop_add_idle(s->server->loop, handle_warp_motion, s);
+    }
 }
 
 static void handle_warp_motion(void *data)

@@ -31,6 +31,7 @@ typedef struct xfce_output_heads xfce_output_heads;
 typedef struct accessibility accessibility;
 typedef struct device_list device_list;
 typedef struct drm_lease drm_lease;
+typedef struct toplevel_drags toplevel_drags;
 typedef struct xdg_sessions xdg_sessions;
 typedef struct present_sync present_sync;
 typedef struct memory_trim memory_trim;
@@ -127,6 +128,7 @@ struct compositor {
     accessibility *accessibility;
     device_list *device_list;
     drm_lease *drm_lease;
+    toplevel_drags *toplevel_drags;
     xdg_sessions *xdg_sessions;
     present_sync *present_sync;
     memory_trim *memory_trim;

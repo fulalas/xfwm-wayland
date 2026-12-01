@@ -104,6 +104,8 @@ foreach protocol : [
   ['fifo', 'fifo-v1'],
   ['commit-timing', 'commit-timing-v1'],
   ['xdg-activation', 'xdg-activation-v1'],
+  ['pointer-warp', 'pointer-warp-v1'],
+  ['xdg-toplevel-drag', 'xdg-toplevel-drag-v1'],
 ]
   foreach kind : [['server-header', '-protocol.h'], ['private-code', '-protocol.c']]
     present_protocol_files += custom_target(
@@ -272,6 +274,7 @@ compositor_sources = files(
   'src/input/pointer.c',
   'src/input/pointer_prefs_compare.c',
   'src/input/pointer_target.c',
+  'src/input/pointer_warp.c',
   'src/shell/popup.c',
   'src/render/present_rules.c',
   'src/render/present_sync.c',
@@ -314,6 +317,7 @@ compositor_sources = files(
   'src/input/tablet_tool.c',
   'src/render/timing_surface.c',
   'src/toplevel/toplevel_capture.c',
+  'src/shell/toplevel_drag.c',
   'src/toplevel/toplevel_icons.c',
   'src/input/touch.c',
   'src/server/trim_rule.c',

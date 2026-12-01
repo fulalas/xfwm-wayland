@@ -196,6 +196,11 @@ static void hold_window(wm_window *window, const move_session *session)
     window_mark_dirty(window);
 }
 
+bool moveresize_can_move(const wm_desktop *desktop, const wm_window *window)
+{
+    return can_begin(desktop, window, SESSION_MOVE);
+}
+
 static bool can_begin(const wm_desktop *desktop, const wm_window *window, session_kind kind)
 {
     if (moveresize_is_active(desktop) || window_is_fullscreen(window)) {

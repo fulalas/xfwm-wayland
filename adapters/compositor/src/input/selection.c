@@ -10,6 +10,7 @@
 #include "util/listener.h"
 #include "render/scene_layers.h"
 #include "seat_private.h"
+#include "shell/toplevel_drag.h"
 
 struct selection {
     seat *seat;
@@ -89,11 +90,12 @@ void selection_destroy(selection *sel)
 void selection_drag_moved(selection *sel)
 {
     show_drag_cursor(sel);
+    layout_point position = drag_position(sel);
+    toplevel_drags_moved(sel->seat->server->toplevel_drags, position.x, position.y);
     struct wlr_scene_tree *tree = drag_tree(sel);
     if (wl_list_empty(&tree->children)) {
         return;
     }
-    layout_point position = drag_position(sel);
     wlr_scene_node_set_position(&tree->node, (int) position.x, (int) position.y);
 }
 

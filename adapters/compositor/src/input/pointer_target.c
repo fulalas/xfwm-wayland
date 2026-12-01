@@ -5,6 +5,7 @@
 #include "pointer_target.h"
 #include "render/scene_layers.h"
 #include "seat.h"
+#include "shell/toplevel_drag.h"
 #include "shell/view.h"
 
 typedef struct scene_hit {
@@ -41,7 +42,16 @@ static scene_hit node_at(compositor *server, layout_point point)
         struct wlr_scene_node *lock = &scene_layers_tree(server->layers, SCENE_LAYER_LOCK)->node;
         return scene_hit_in(lock, point);
     }
-    return node_below_drag_icons(server, point);
+    struct wlr_scene_node *window = toplevel_drags_node(server->toplevel_drags);
+    bool hide = window != NULL && window->enabled;
+    if (hide) {
+        window->enabled = false;
+    }
+    scene_hit hit = node_below_drag_icons(server, point);
+    if (hide) {
+        window->enabled = true;
+    }
+    return hit;
 }
 
 static scene_hit node_below_drag_icons(compositor *server, layout_point point)

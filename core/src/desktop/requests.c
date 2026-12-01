@@ -1,4 +1,5 @@
 #include "desktop_state.h"
+#include "maximize.h"
 #include "menu.h"
 #include "monitors.h"
 #include "moveresize.h"
@@ -17,6 +18,29 @@ void wm_request_move(wm_desktop *desktop, wm_window *window)
 {
     session_start start = {window, WM_PART_NONE, monitors_pointer(desktop), 0};
     moveresize_begin_pointer_move(desktop, &start);
+    present_flush(desktop);
+}
+
+void wm_request_drag_move(wm_desktop *desktop, wm_window *window, wm_point pointer,
+                          wm_point *offset)
+{
+    if (!moveresize_can_move(desktop, window)) {
+        return;
+    }
+    if (window->restore_size_pos) {
+        wm_size before = {window->client.width, window->client.height};
+        maximize_toggle_in_place(desktop, window, window->states & WM_STATE_MAXIMIZED);
+        maximize_restore_geometry(window);
+        window->tile = TILE_NONE;
+        if (before.width > 0 && before.height > 0) {
+            offset->x = offset->x * window->client.width / before.width;
+            offset->y = offset->y * window->client.height / before.height;
+        }
+    }
+    window->client.x = pointer.x - offset->x;
+    window->client.y = pointer.y - offset->y;
+    window_placed(window);
+    window_mark_dirty(window);
     present_flush(desktop);
 }
 

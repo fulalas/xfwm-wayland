@@ -1,6 +1,11 @@
 #include "output/output.h"
 #include "view_private.h"
 
+struct wlr_scene_tree *view_tree(const view *v)
+{
+    return v->tree;
+}
+
 struct wlr_scene_tree *view_content_tree(const view *v)
 {
     return v->content;

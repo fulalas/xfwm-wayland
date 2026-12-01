@@ -205,6 +205,8 @@ void wm_window_not_responding(wm_desktop *desktop, wm_window *window);
 void wm_window_icon_changed(wm_desktop *desktop, wm_window *window);
 
 void wm_request_move(wm_desktop *desktop, wm_window *window);
+void wm_request_drag_move(wm_desktop *desktop, wm_window *window, wm_point pointer,
+                          wm_point *offset);
 void wm_request_resize(wm_desktop *desktop, wm_window *window, uint32_t edges);
 void wm_window_set_fullscreen_area(wm_desktop *desktop, wm_window *window, const wm_rect *area);
 void wm_window_set_fullscreen_area_once(wm_desktop *desktop, wm_window *window,

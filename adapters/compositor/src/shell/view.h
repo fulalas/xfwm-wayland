@@ -30,6 +30,7 @@ view *view_create(compositor *server, const view_impl *impl, void *self);
 void view_destroy(view *view);
 void view_map(view *view, const wm_window_desc *desc);
 
+struct wlr_scene_tree *view_tree(const view *view);
 struct wlr_scene_tree *view_content_tree(const view *view);
 struct wlr_scene_tree *view_popup_tree(const view *view);
 struct wlr_scene_tree *view_menu_tree(const view *view);
