@@ -399,6 +399,150 @@ static void test_minimize_ends_keyboard_move(void)
     wm_desktop_destroy(desktop);
 }
 
+static fake_click client_point(wm_window *window, wm_point point)
+{
+    return (fake_click) {WM_TARGET_CLIENT, window, point, WM_MOUSE_LEFT, 0, -1};
+}
+
+static wm_desktop *start_unwrapped(fake_world *world)
+{
+    wm_config config = fake_config();
+    config.move.wrap_windows = false;
+    return fake_desktop_start(world, &config);
+}
+
+static fake_click drag_move(fake_world *world, wm_window *window, wm_point pointer,
+                            wm_point offset)
+{
+    world->pointer = pointer;
+    wm_request_drag_move(world->desktop, window, offset);
+    return client_point(window, pointer);
+}
+
+static void test_drag_move_places_window_under_pointer(void)
+{
+    fake_world world;
+    wm_desktop *desktop = start_unwrapped(&world);
+    wm_window *window = fake_map(desktop, 1, small);
+    fake_click click = drag_move(&world, window, (wm_point) {500, 600}, (wm_point) {10, 20});
+    CHECK_RECT_EQ(((wm_rect) {490, 580, 400, 300}), fake_client_of(window));
+    drag_to(&world, &click, (wm_point) {600, 650});
+    CHECK_RECT_EQ(((wm_rect) {590, 630, 400, 300}), fake_client_of(window));
+    wm_desktop_destroy(desktop);
+}
+
+static void test_drag_move_skips_screen_limits(void)
+{
+    fake_world world;
+    wm_desktop *desktop = start_unwrapped(&world);
+    wm_window *window = fake_map(desktop, 1, small);
+    drag_move(&world, window, (wm_point) {500, 5}, (wm_point) {10, 20});
+    CHECK_INT_EQ(-15, fake_client_of(window).y);
+    wm_desktop_destroy(desktop);
+}
+
+static void test_drag_move_tiles_and_ends_on_release(void)
+{
+    fake_world world;
+    wm_desktop *desktop = start_unwrapped(&world);
+    wm_window *window = fake_map(desktop, 1, small);
+    fake_click click = drag_move(&world, window, (wm_point) {800, 420}, (wm_point) {40, 22});
+    drag_to(&world, &click, (wm_point) {1, 540});
+    fake_release(&world, desktop, &click);
+    CHECK_RECT_EQ(((wm_rect) {4, 20, 952, 1056}), fake_client_of(window));
+    CHECK(!wm_window_current_view(window).moving);
+    drag_to(&world, &click, (wm_point) {600, 540});
+    CHECK_RECT_EQ(((wm_rect) {4, 20, 952, 1056}), fake_client_of(window));
+    wm_desktop_destroy(desktop);
+}
+
+static void test_drag_move_restores_maximized_window(void)
+{
+    fake_world world;
+    wm_desktop *desktop = start_unwrapped(&world);
+    wm_window *window = fake_map(desktop, 1, small);
+    wm_request_state(desktop, window, &(wm_state_change) {WM_STATE_MAXIMIZED, 0});
+    fake_click click = drag_move(&world, window, (wm_point) {960, 10}, (wm_point) {960, 10});
+    drag_to(&world, &click, (wm_point) {900, 300});
+    fake_release(&world, desktop, &click);
+    CHECK(!wm_window_current_view(window).maximized);
+    CHECK_INT_EQ(400, fake_client_of(window).width);
+    CHECK_INT_EQ(300, fake_client_of(window).height);
+    wm_desktop_destroy(desktop);
+}
+
+static void test_drag_move_ignores_unmovable_window(void)
+{
+    fake_world world;
+    wm_desktop *desktop = start_unwrapped(&world);
+    wm_window_desc desc = fake_desc(1, small);
+    desc.capabilities = WM_CAP_ALL & ~(uint32_t) WM_CAP_MOVE;
+    wm_window *window = wm_window_map(desktop, &desc);
+    wm_rect before = fake_client_of(window);
+    drag_move(&world, window, (wm_point) {500, 600}, (wm_point) {10, 20});
+    CHECK_RECT_EQ(before, fake_client_of(window));
+    CHECK(!wm_window_current_view(window).moving);
+    wm_desktop_destroy(desktop);
+}
+
+static void test_drag_move_ignores_fullscreen_window(void)
+{
+    fake_world world;
+    wm_desktop *desktop = start_unwrapped(&world);
+    wm_window *window = fake_map(desktop, 1, small);
+    wm_request_state(desktop, window, &(wm_state_change) {WM_STATE_FULLSCREEN, 0});
+    wm_rect before = fake_client_of(window);
+    drag_move(&world, window, (wm_point) {500, 600}, (wm_point) {10, 20});
+    CHECK_RECT_EQ(before, fake_client_of(window));
+    CHECK(!wm_window_current_view(window).moving);
+    wm_desktop_destroy(desktop);
+}
+
+static void test_drag_move_waits_for_keyboard_move(void)
+{
+    fake_world world;
+    wm_desktop *desktop = start_unwrapped(&world);
+    wm_window *window = fake_map(desktop, 1, small);
+    wm_window *other = fake_map(desktop, 2, small);
+    wm_request_keyboard_move(desktop, other);
+    wm_rect before = fake_client_of(window);
+    drag_move(&world, window, (wm_point) {500, 600}, (wm_point) {10, 20});
+    CHECK_RECT_EQ(before, fake_client_of(window));
+    CHECK(!wm_window_current_view(window).moving);
+    wm_desktop_destroy(desktop);
+}
+
+static void test_drag_move_leaves_keys_to_client(void)
+{
+    fake_world world;
+    wm_desktop *desktop = start_unwrapped(&world);
+    wm_window *window = fake_map(desktop, 1, small);
+    drag_move(&world, window, (wm_point) {500, 600}, (wm_point) {10, 20});
+    CHECK_INT_EQ(WM_FORWARD, fake_key(desktop, WM_KEYSYM_ESCAPE, 0));
+    CHECK(wm_window_current_view(window).moving);
+    CHECK_RECT_EQ(((wm_rect) {490, 580, 400, 300}), fake_client_of(window));
+    wm_desktop_destroy(desktop);
+}
+
+static void test_dragged_window_stays_after_output_returns(void)
+{
+    fake_world world;
+    wm_desktop *desktop = start_unwrapped(&world);
+    wm_rect second = {FAKE_SCREEN_WIDTH, 0, 1280, 1024};
+    fake_world_add_output(&world, second, second);
+    wm_desktop_outputs_changed(desktop);
+    wm_window *window = fake_map_at(desktop, 1, (wm_rect) {2200, 200, 400, 300});
+    world.output_count = 1;
+    wm_desktop_outputs_changed(desktop);
+    fake_click click = drag_move(&world, window, (wm_point) {500, 600}, (wm_point) {10, 20});
+    fake_release(&world, desktop, &click);
+    wm_rect dropped = fake_client_of(window);
+    world.output_count = 2;
+    wm_desktop_outputs_changed(desktop);
+    CHECK_RECT_EQ(dropped, fake_client_of(window));
+    wm_desktop_destroy(desktop);
+}
+
 static const check_case CASES[] = {
     {"keyboard_move_and_cancel", test_keyboard_move_and_cancel},
     {"held_move_key_only_repeats_arrows", test_held_move_key_only_repeats_arrows},
@@ -408,6 +552,15 @@ static const check_case CASES[] = {
     {"drag_snaps_to_screen_border", test_drag_snaps_to_screen_border},
     {"tile_left_key_toggles", test_tile_left_key_toggles},
     {"drag_to_left_edge_tiles", test_drag_to_left_edge_tiles},
+    {"drag_move_places_window_under_pointer", test_drag_move_places_window_under_pointer},
+    {"drag_move_skips_screen_limits", test_drag_move_skips_screen_limits},
+    {"drag_move_tiles_and_ends_on_release", test_drag_move_tiles_and_ends_on_release},
+    {"drag_move_restores_maximized_window", test_drag_move_restores_maximized_window},
+    {"drag_move_ignores_unmovable_window", test_drag_move_ignores_unmovable_window},
+    {"drag_move_ignores_fullscreen_window", test_drag_move_ignores_fullscreen_window},
+    {"drag_move_waits_for_keyboard_move", test_drag_move_waits_for_keyboard_move},
+    {"drag_move_leaves_keys_to_client", test_drag_move_leaves_keys_to_client},
+    {"dragged_window_stays_after_output_returns", test_dragged_window_stays_after_output_returns},
     {"drag_maximized_restores_size", test_drag_maximized_restores_size},
     {"box_move_shows_outline", test_box_move_shows_outline},
     {"resize_from_right_edge", test_resize_from_right_edge},

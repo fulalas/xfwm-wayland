@@ -40,6 +40,22 @@ void moveresize_begin_pointer_move(wm_desktop *desktop, const session_start *sta
     }
 }
 
+void moveresize_begin_foreign_move(wm_desktop *desktop, const session_start *start,
+                                   wm_point offset)
+{
+    wm_window *window = start->window;
+    if (!begin(desktop, window, SESSION_MOVE)) {
+        return;
+    }
+    desktop->session.foreign = true;
+    if (!window->restore_size_pos) {
+        window->client.x = start->origin.x - offset.x;
+        window->client.y = start->origin.y - offset.y;
+        window_mark_dirty(window);
+    }
+    track_origin(desktop, start->origin, start->button);
+}
+
 void moveresize_begin_key_move(wm_desktop *desktop, wm_window *window)
 {
     if (begin(desktop, window, SESSION_MOVE)) {
@@ -77,6 +93,11 @@ void moveresize_begin_key_resize(wm_desktop *desktop, wm_window *window)
 bool moveresize_is_active(const wm_desktop *desktop)
 {
     return desktop->session.kind != SESSION_NONE;
+}
+
+bool moveresize_takes_keys(const wm_desktop *desktop)
+{
+    return moveresize_is_active(desktop) && !desktop->session.foreign;
 }
 
 bool moveresize_grabs_pointer(const wm_desktop *desktop)
@@ -194,11 +215,6 @@ static void hold_window(wm_window *window, const move_session *session)
     window->frozen = session->box;
     window->frozen_client = window->client;
     window_mark_dirty(window);
-}
-
-bool moveresize_can_move(const wm_desktop *desktop, const wm_window *window)
-{
-    return can_begin(desktop, window, SESSION_MOVE);
 }
 
 static bool can_begin(const wm_desktop *desktop, const wm_window *window, session_kind kind)

@@ -11,6 +11,7 @@
 #include "xwayland/xwayland.h"
 #include "pointer_target.h"
 #include "seat_private.h"
+#include "shell/toplevel_drag.h"
 
 enum {
     FORWARDED_BUTTONS_MAX = 16,
@@ -132,8 +133,10 @@ void pointer_input_motion(pointer_input *p, uint32_t time_ms)
         return;
     }
     pointer_hit hit = seat_hit_at_cursor(p->seat);
+    bool window_drag = seat_input_route(s) == INPUT_ROUTE_DRAG &&
+                       toplevel_drags_moving(s->server->toplevel_drags);
     wm_dispatch result = WM_FORWARD;
-    if (core_receives_pointer(p)) {
+    if (core_receives_pointer(p) || window_drag) {
         wm_pointer_event event = seat_core_event(p->seat, &hit, time_ms);
         result = wm_pointer_motion(s->server->desktop, &event);
     } else {
@@ -141,7 +144,7 @@ void pointer_input_motion(pointer_input *p, uint32_t time_ms)
     }
     p->last_hit = hit;
     p->has_last_hit = true;
-    apply_hit(p, &hit, result, time_ms);
+    apply_hit(p, &hit, window_drag ? WM_FORWARD : result, time_ms);
 }
 
 void pointer_input_forget_hit(pointer_input *p)

@@ -89,13 +89,15 @@ void selection_destroy(selection *sel)
 
 void selection_drag_moved(selection *sel)
 {
+    if (sel->seat->wlr_seat->drag == NULL) {
+        return;
+    }
     show_drag_cursor(sel);
-    layout_point position = drag_position(sel);
-    toplevel_drags_moved(sel->seat->server->toplevel_drags, position.x, position.y);
     struct wlr_scene_tree *tree = drag_tree(sel);
     if (wl_list_empty(&tree->children)) {
         return;
     }
+    layout_point position = drag_position(sel);
     wlr_scene_node_set_position(&tree->node, (int) position.x, (int) position.y);
 }
 
@@ -168,6 +170,7 @@ static void handle_start_drag(struct wl_listener *listener, void *data)
         wl_event_source_timer_update(sel->drag_cursor_tick, DRAG_CURSOR_TICK_MS);
     }
     selection_drag_moved(sel);
+    toplevel_drags_started(sel->seat->server->toplevel_drags);
 }
 
 static void handle_drag_drop(struct wl_listener *listener, void *data)

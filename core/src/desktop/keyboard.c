@@ -26,7 +26,7 @@ bool wm_key_repeats(const wm_desktop *desktop, const wm_key_event *event)
     if (cycle_is_active(desktop)) {
         return cycle_key_repeats(desktop, event);
     }
-    if (moveresize_is_active(desktop)) {
+    if (moveresize_takes_keys(desktop)) {
         return moveresize_key_repeats(desktop, event);
     }
     return actions_key_repeats(desktop, event);
@@ -63,7 +63,7 @@ void wm_modifiers_changed(wm_desktop *desktop, uint32_t modifiers)
 
 static bool is_grabbed(const wm_desktop *desktop)
 {
-    return menu_is_active(desktop) || cycle_is_active(desktop) || moveresize_is_active(desktop);
+    return menu_is_active(desktop) || cycle_is_active(desktop) || moveresize_takes_keys(desktop);
 }
 
 static wm_dispatch dispatch_key(wm_desktop *desktop, const wm_key_event *event)
@@ -74,7 +74,7 @@ static wm_dispatch dispatch_key(wm_desktop *desktop, const wm_key_event *event)
     if (cycle_is_active(desktop)) {
         return cycle_key(desktop, event);
     }
-    if (moveresize_is_active(desktop)) {
+    if (moveresize_takes_keys(desktop)) {
         return moveresize_key(desktop, event);
     }
     return actions_handle_key(desktop, event);

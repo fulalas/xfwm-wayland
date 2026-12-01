@@ -7,7 +7,8 @@ struct wlr_scene_node;
 
 toplevel_drags *toplevel_drags_create(compositor *server);
 void toplevel_drags_destroy(toplevel_drags *drags);
-void toplevel_drags_moved(toplevel_drags *drags, double x, double y);
+void toplevel_drags_started(toplevel_drags *drags);
+bool toplevel_drags_moving(const toplevel_drags *drags);
 struct wlr_scene_node *toplevel_drags_node(const toplevel_drags *drags);
 
 #endif

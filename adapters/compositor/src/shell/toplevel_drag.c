@@ -1,6 +1,5 @@
 #include "toplevel_drag.h"
 
-#include <math.h>
 #include <stdlib.h>
 #include <wlr/types/wlr_data_device.h>
 #include <wlr/types/wlr_scene.h>
@@ -21,8 +20,6 @@ struct toplevel_drags {
     compositor *server;
     struct wl_global *global;
     struct wl_list drags;
-    double x;
-    double y;
 };
 
 typedef struct toplevel_drag {
@@ -55,7 +52,7 @@ static const struct wlr_data_source *dragged_source(const toplevel_drags *drags)
 static bool source_taken(const toplevel_drags *drags, const struct wlr_data_source *source);
 static toplevel_drag *active_drag(const toplevel_drags *drags);
 static view *drag_view(const toplevel_drag *drag);
-static void move_view(toplevel_drags *drags);
+static void start_move(toplevel_drags *drags);
 
 static const struct xdg_toplevel_drag_manager_v1_interface manager_impl = {
     .destroy = resource_handle_destroy,
@@ -97,11 +94,15 @@ void toplevel_drags_destroy(toplevel_drags *drags)
     free(drags);
 }
 
-void toplevel_drags_moved(toplevel_drags *drags, double x, double y)
+void toplevel_drags_started(toplevel_drags *drags)
 {
-    drags->x = x;
-    drags->y = y;
-    move_view(drags);
+    start_move(drags);
+}
+
+bool toplevel_drags_moving(const toplevel_drags *drags)
+{
+    view *v = drag_view(active_drag(drags));
+    return v != NULL && view_state(v)->moving;
 }
 
 struct wlr_scene_node *toplevel_drags_node(const toplevel_drags *drags)
@@ -170,7 +171,7 @@ static void attach(struct wl_client *client, struct wl_resource *resource,
     listener_connect(&drag->unmap, &surface->events.unmap, handle_unmap);
     listener_connect(&drag->toplevel_destroy, &drag->toplevel->events.destroy,
                      handle_toplevel_destroy);
-    move_view(drag->drags);
+    start_move(drag->drags);
 }
 
 static void destroy_drag(struct wl_client *client, struct wl_resource *resource)
@@ -202,7 +203,7 @@ static void handle_map(struct wl_listener *listener, void *data)
 {
     (void) data;
     toplevel_drag *drag = wl_container_of(listener, drag, map);
-    move_view(drag->drags);
+    start_move(drag->drags);
 }
 
 static void handle_unmap(struct wl_listener *listener, void *data)
@@ -276,18 +277,14 @@ static view *drag_view(const toplevel_drag *drag)
     return xv != NULL ? xv->view : NULL;
 }
 
-static void move_view(toplevel_drags *drags)
+static void start_move(toplevel_drags *drags)
 {
-    toplevel_drag *drag = active_drag(drags);
+    const toplevel_drag *drag = active_drag(drags);
     view *v = drag_view(drag);
     wm_window *window = v != NULL ? view_window(v) : NULL;
-    if (window == NULL) {
+    const struct wlr_drag *wlr_drag = seat_wlr(drags->server->seat)->drag;
+    if (window == NULL || wlr_drag->grab_type == WLR_DRAG_GRAB_KEYBOARD_TOUCH) {
         return;
     }
-    wm_point pointer = {(int) floor(drags->x), (int) floor(drags->y)};
-    wm_rect client = view_client_rect(v);
-    if (client.x == pointer.x - drag->offset.x && client.y == pointer.y - drag->offset.y) {
-        return;
-    }
-    wm_request_drag_move(drags->server->desktop, window, pointer, &drag->offset);
+    wm_request_drag_move(drags->server->desktop, window, drag->offset);
 }

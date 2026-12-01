@@ -16,6 +16,7 @@ typedef struct move_session {
     session_kind kind;
     wm_window *window;
     bool use_keys;
+    bool foreign;
     uint32_t button;
     bool waiting_release;
     wm_rect cancel_client;
@@ -42,10 +43,12 @@ typedef struct session_start {
 
 void moveresize_begin_pointer_move(wm_desktop *desktop, const session_start *start);
 void moveresize_begin_key_move(wm_desktop *desktop, wm_window *window);
+void moveresize_begin_foreign_move(wm_desktop *desktop, const session_start *start,
+                                   wm_point offset);
 void moveresize_begin_pointer_resize(wm_desktop *desktop, const session_start *start);
 void moveresize_begin_key_resize(wm_desktop *desktop, wm_window *window);
 bool moveresize_is_active(const wm_desktop *desktop);
-bool moveresize_can_move(const wm_desktop *desktop, const wm_window *window);
+bool moveresize_takes_keys(const wm_desktop *desktop);
 bool moveresize_grabs_pointer(const wm_desktop *desktop);
 wm_dispatch moveresize_motion(wm_desktop *desktop, const wm_pointer_event *event);
 wm_dispatch moveresize_button(wm_desktop *desktop, const wm_button_event *event);
