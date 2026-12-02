@@ -268,7 +268,7 @@ Remove with `xfconf-query -c xfwm4 -p /window-rules/0 -r -R`.
 * commit-timing-v1
 * content-type-v1
 * cursor-shape-v1
-* drm-lease-v1
+* drm-lease-v1 (only on the DRM backend)
 * ext-data-control-v1
 * ext-foreign-toplevel-list-v1
 * ext-idle-notify-v1
@@ -282,8 +282,8 @@ Remove with `xfconf-query -c xfwm4 -p /window-rules/0 -r -R`.
 * input-method-unstable-v2
 * kde-server-decoration
 * keyboard-shortcuts-inhibit-unstable-v1
-* linux-dmabuf-v1
-* linux-drm-syncobj-v1
+* linux-dmabuf-v1 (only with renderers that support dmabuf)
+* linux-drm-syncobj-v1 (only when renderer and backend support explicit sync)
 * pointer-constraints-unstable-v1
 * pointer-gestures-unstable-v1
 * pointer-warp-v1
