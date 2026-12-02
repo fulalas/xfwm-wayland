@@ -257,7 +257,7 @@ shortcuts; with a `margin` they only move it.
 
 Remove with `xfconf-query -c xfwm4 -p /window-rules/0 -r -R`.
 
-## Wayland protocols implemented so far
+## Wayland protocols supported
 
 <details>
 <summary>All supported Wayland protocols</summary>
