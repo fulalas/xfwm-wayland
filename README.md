@@ -257,6 +257,77 @@ shortcuts; with a `margin` they only move it.
 
 Remove with `xfconf-query -c xfwm4 -p /window-rules/0 -r -R`.
 
+## Wayland protocols implemented so far
+
+<details>
+<summary>All supported Wayland protocols</summary>
+
+* wayland (core)
+* alpha-modifier-v1
+* color-management-v1 (only with renderers that support it, such as Vulkan)
+* commit-timing-v1
+* content-type-v1
+* cursor-shape-v1
+* drm-lease-v1
+* ext-data-control-v1
+* ext-foreign-toplevel-list-v1
+* ext-idle-notify-v1
+* ext-image-capture-source-v1
+* ext-image-copy-capture-v1
+* ext-session-lock-v1
+* ext-workspace-v1
+* fifo-v1
+* fractional-scale-v1
+* idle-inhibit-unstable-v1
+* input-method-unstable-v2
+* kde-server-decoration
+* keyboard-shortcuts-inhibit-unstable-v1
+* linux-dmabuf-v1
+* linux-drm-syncobj-v1
+* pointer-constraints-unstable-v1
+* pointer-gestures-unstable-v1
+* pointer-warp-v1
+* presentation-time
+* primary-selection-unstable-v1
+* relative-pointer-unstable-v1
+* security-context-v1
+* single-pixel-buffer-v1
+* tablet-v2
+* tearing-control-v1
+* text-input-unstable-v3
+* viewporter
+* virtual-keyboard-unstable-v1
+* wlr-data-control-unstable-v1
+* wlr-export-dmabuf-unstable-v1
+* wlr-foreign-toplevel-management-unstable-v1
+* wlr-gamma-control-unstable-v1
+* wlr-layer-shell-unstable-v1
+* wlr-output-management-unstable-v1
+* wlr-output-power-management-unstable-v1
+* wlr-screencopy-unstable-v1
+* wlr-virtual-pointer-unstable-v1
+* xdg-activation-v1
+* xdg-decoration-unstable-v1
+* xdg-dialog-v1
+* xdg-foreign-unstable-v1
+* xdg-foreign-unstable-v2
+* xdg-output-unstable-v1
+* xdg-session-management-v1
+* xdg-shell
+* xdg-system-bell-v1
+* xdg-toplevel-drag-v1
+* xdg-toplevel-icon-v1
+* xdg-toplevel-tag-v1
+* xfce-accessibility-private-v1
+* xfce-foreign-toplevel-management-private-v1
+* xfce-input-device-list-private-v1
+* xfce-output-management-private-v1
+* xfce-output-private-v1
+* xwayland-keyboard-grab-unstable-v1
+* xwayland-shell-v1
+
+</details>
+
 ## License
 
 Same as `xfwm4`: GNU General Public License, version 2 or later. See
