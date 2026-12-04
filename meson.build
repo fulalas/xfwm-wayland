@@ -19,11 +19,12 @@ add_project_arguments('-D_GNU_SOURCE', language: 'c')
 core_inc = include_directories('core/include')
 compositor_api_inc = include_directories('adapters/compositor/include')
 
-xfwm_config_dir = get_option('prefix') / get_option('sysconfdir')
+xdg_config_dir = get_option('prefix') / get_option('sysconfdir')
 if get_option('prefix') == '/usr' and not get_option('sysconfdir').startswith('/')
-  xfwm_config_dir = '/' / get_option('sysconfdir')
+  xdg_config_dir = '/' / get_option('sysconfdir')
 endif
-xfwm_config_dir = xfwm_config_dir / 'xdg' / 'xfwm-wayland'
+xdg_config_dir = xdg_config_dir / 'xdg'
+xfwm_config_dir = xdg_config_dir / 'xfwm-wayland'
 
 subdir('core')
 subdir('adapters/appearance')
@@ -31,6 +32,7 @@ subdir('adapters/compositor')
 subdir('adapters/xfce')
 subdir('helper')
 subdir('realtime')
+subdir('screencast')
 subdir('app')
 i18n = import('i18n')
 subdir('po')

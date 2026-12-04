@@ -42,7 +42,7 @@ than `xfwl4`, while delivering more features in a more reliable way:
 | Power with a fullscreen window       | 9.0 W              | 6.6 W                    |
 | Compositor CPU time                  | 11.0 s             | 6.1 s                    |
 | Frame to screen delay                | 19.5 ms            | 16.8 ms                  |
-| Unit tests                           | 49                 | 900                      |
+| Unit tests                           | 49                 | 907                      |
 | Official Wayland protocols           | 73%                | 87%                      |
 | HDR                                  | no                 | yes                      |
 | Variable refresh rate                | no                 | yes                      |
@@ -174,6 +174,13 @@ Other
   run as root (`-Dsetcap=false` skips it).
 * `--compositor on|off|auto` and `--vblank` override the settings until they
   change or the next login, like `xfwm4`. `--replace` is ignored.
+* Screen sharing shares the monitor of the focused window, without asking. To
+  share another monitor, create or edit `~/.config/xdg-desktop-portal-wlr/config`:
+  ```ini
+  [screencast]
+  chooser_type=none
+  output_name=<monitor>
+  ```
 
 ## Scaling
 
