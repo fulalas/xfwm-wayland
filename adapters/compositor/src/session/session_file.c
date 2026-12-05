@@ -55,17 +55,23 @@ bool session_file_save(const char *id, const session_book *book)
     char *directory = session_directory();
     char *path = session_path(id);
     GString *text = format_book(book);
+    char *temporary = path != NULL ? g_strconcat(path, ".tmp", NULL) : NULL;
     GError *error = NULL;
     bool saved = path != NULL && g_mkdir_with_parents(directory, DIRECTORY_MODE) == 0 &&
-                 g_file_set_contents_full(path, text->str, (gssize) text->len,
-                                          G_FILE_SET_CONTENTS_CONSISTENT, 0600, &error);
+                 g_file_set_contents_full(temporary, text->str, (gssize) text->len,
+                                          G_FILE_SET_CONTENTS_NONE, 0600, &error) &&
+                 g_rename(temporary, path) == 0;
     if (!saved) {
         const char *reason = error != NULL ? error->message : g_strerror(errno);
         wlr_log(WLR_ERROR, "cannot save window session %s: %s", id,
                 path == NULL ? "invalid session id" : reason);
+        if (temporary != NULL) {
+            g_unlink(temporary);
+        }
     }
     g_clear_error(&error);
     g_string_free(text, TRUE);
+    g_free(temporary);
     g_free(path);
     g_free(directory);
     return saved;

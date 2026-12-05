@@ -102,7 +102,7 @@ static void fill_states(const wm_window *window, wm_window_view *view)
 
 static wm_rect restore_client_of(const wm_window *window)
 {
-    bool maximized_saved = window_is_maximized(window) && window->restore_size_pos;
+    bool maximized_saved = window_has_state(window, WM_STATE_MAXIMIZED) && window->restore_size_pos;
     if (maximized_saved) {
         return window->saved;
     }

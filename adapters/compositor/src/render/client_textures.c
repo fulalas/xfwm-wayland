@@ -1,7 +1,6 @@
 #include "client_textures.h"
 
 #include <drm_fourcc.h>
-#include <pixman.h>
 #include <stdlib.h>
 #include <wayland-server-core.h>
 #include <wlr/render/wlr_renderer.h>
@@ -10,6 +9,7 @@
 #include <wlr/types/wlr_compositor.h>
 
 #include "client_surfaces.h"
+#include "surface_opacity.h"
 
 enum {
     COPY_BYTES_PER_PIXEL = 4,
@@ -20,7 +20,6 @@ static struct wlr_texture *texture_for(struct wlr_surface *surface,
                                        struct wlr_renderer *renderer);
 static struct wlr_texture *copy_texture(struct wlr_texture *texture,
                                         struct wlr_renderer *renderer, bool opaque);
-static bool is_opaque(struct wlr_surface *surface);
 static void adopt_texture(struct wlr_client_buffer *buffer, struct wlr_texture *texture);
 
 void client_textures_move(struct wl_display *display, struct wlr_renderer *renderer)
@@ -54,7 +53,7 @@ static struct wlr_texture *texture_for(struct wlr_surface *surface,
     if (buffer->texture == NULL) {
         return NULL;
     }
-    return copy_texture(buffer->texture, renderer, is_opaque(surface));
+    return copy_texture(buffer->texture, renderer, surface_is_opaque(surface));
 }
 
 static struct wlr_texture *copy_texture(struct wlr_texture *texture,
@@ -78,12 +77,6 @@ static struct wlr_texture *copy_texture(struct wlr_texture *texture,
     }
     free(pixels);
     return copy;
-}
-
-static bool is_opaque(struct wlr_surface *surface)
-{
-    pixman_box32_t whole = {0, 0, surface->current.width, surface->current.height};
-    return pixman_region32_contains_rectangle(&surface->opaque_region, &whole) == PIXMAN_REGION_IN;
 }
 
 static void adopt_texture(struct wlr_client_buffer *buffer, struct wlr_texture *texture)

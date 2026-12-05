@@ -5,7 +5,6 @@
 #include <json-glib/json-glib.h>
 #include <librsvg/rsvg.h>
 #include <math.h>
-#include <stdlib.h>
 #include <wlr/types/wlr_buffer.h>
 #include <wlr/util/log.h>
 

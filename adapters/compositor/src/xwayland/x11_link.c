@@ -176,9 +176,12 @@ static void change_property(const x11_link *link, const property_change *change)
 
 void x11_link_read(const x11_link *link, x11_read *reads, size_t count)
 {
+    if (count > X11_READS_MAX) {
+        x11_link_read(link, reads + X11_READS_MAX, count - X11_READS_MAX);
+        count = X11_READS_MAX;
+    }
     xcb_connection_t *connection = x11_link_connection(link);
     xcb_get_property_cookie_t cookies[X11_READS_MAX];
-    count = count < X11_READS_MAX ? count : X11_READS_MAX;
     for (size_t i = 0; i < count; i++) {
         reads[i].count = 0;
         if (connection != NULL) {

@@ -42,7 +42,8 @@ static size_t scan_mappings(memory_trim *trim, scan_mode mode);
 static size_t scan_mapping(memory_trim *trim, const mapping *mapping, int pagemap,
                            scan_mode mode);
 static size_t scan_file_pages(const mapping *mapping, int pagemap, scan_mode mode);
-static void release_runs(uintptr_t base, const uint64_t *entries, size_t count);
+static void release_runs(int pagemap, uintptr_t base, const uint64_t *entries, size_t count);
+static bool run_still_file_backed(int pagemap, uintptr_t start, size_t count);
 static size_t page_size(void);
 
 memory_trim *memory_trim_create(struct wl_event_loop *loop)
@@ -189,19 +190,34 @@ static size_t scan_file_pages(const mapping *mapping, int pagemap, scan_mode mod
         size_t read = (size_t) got / sizeof(entries[0]);
         file_pages += page_runs_file_pages(entries, read);
         if (mode == SCAN_RELEASE) {
-            release_runs(base, entries, read);
+            release_runs(pagemap, base, entries, read);
         }
     }
     return file_pages;
 }
 
-static void release_runs(uintptr_t base, const uint64_t *entries, size_t count)
+static void release_runs(int pagemap, uintptr_t base, const uint64_t *entries, size_t count)
 {
     size_t page = page_size();
     page_run run = {0};
     while (page_runs_next(entries, count, &run)) {
-        madvise((void *) (base + run.first * page), run.count * page, MADV_DONTNEED);
+        uintptr_t start = base + run.first * page;
+        if (run_still_file_backed(pagemap, start, run.count)) {
+            madvise((void *) start, run.count * page, MADV_DONTNEED);
+        }
     }
+}
+
+static bool run_still_file_backed(int pagemap, uintptr_t start, size_t count)
+{
+    uint64_t entries[PAGEMAP_CHUNK];
+    off_t offset = (off_t) (start / page_size() * sizeof(entries[0]));
+    ssize_t want = (ssize_t) (count * sizeof(entries[0]));
+    page_run run = {0};
+    if (count > PAGEMAP_CHUNK || pread(pagemap, entries, (size_t) want, offset) != want) {
+        return false;
+    }
+    return page_runs_next(entries, count, &run) && run.first == 0 && run.count == count;
 }
 
 static size_t page_size(void)

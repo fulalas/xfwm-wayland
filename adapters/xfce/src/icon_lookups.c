@@ -1,9 +1,11 @@
 #include "icon_lookups.h"
 
-#include <glib.h>
+#include <gio/gio.h>
+#include <string.h>
 
 #include "dispatcher.h"
 #include "icon_cache.h"
+#include "icon_surface.h"
 
 enum {
     ANSWERS_READY = 1,
@@ -17,11 +19,19 @@ typedef struct icon_pending {
     void *context;
     char *key;
     char *known_path;
+    char *decode_path;
 } icon_pending;
+
+typedef struct decode_job {
+    char *path;
+    int size;
+} decode_job;
 
 struct icon_lookups {
     GQueue pending;
     GQueue answered;
+    GQueue decoding;
+    GCancellable *cancel;
     unsigned next_id;
     icon_cache *cache;
     GHashTable *paths;
@@ -37,6 +47,14 @@ static void cancel_in(GQueue *queue, void *context);
 static icon_pending *take_pending(icon_lookups *lookups, unsigned id);
 static void on_answers_ready(void *self, unsigned flags);
 static void complete(icon_lookups *lookups, icon_pending *pending, const char *path);
+static void finish(icon_pending *pending, cairo_surface_t *icon);
+static bool decoding(const icon_lookups *lookups, const char *path, int size);
+static void start_decode(icon_lookups *lookups, const char *path, int size);
+static void decode_in_thread(GTask *task, void *source, void *data, GCancellable *cancel);
+static void on_decoded(GObject *source, GAsyncResult *result, void *data);
+static icon_pending *take_decoded(icon_lookups *lookups, const decode_job *job);
+static void free_job(void *data);
+static void destroy_surface(void *surface);
 
 icon_lookups *icon_lookups_create(void)
 {
@@ -45,6 +63,8 @@ icon_lookups *icon_lookups_create(void)
 
     g_queue_init(&lookups->pending);
     g_queue_init(&lookups->answered);
+    g_queue_init(&lookups->decoding);
+    lookups->cancel = g_cancellable_new();
     lookups->cache = icon_cache_create();
     lookups->paths = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, g_free);
     lookups->answers = dispatcher_create(&target);
@@ -54,8 +74,11 @@ icon_lookups *icon_lookups_create(void)
 void icon_lookups_destroy(icon_lookups *lookups)
 {
     dispatcher_destroy(lookups->answers);
+    g_cancellable_cancel(lookups->cancel);
+    g_object_unref(lookups->cancel);
     g_queue_clear_full(&lookups->pending, free_pending);
     g_queue_clear_full(&lookups->answered, free_pending);
+    g_queue_clear_full(&lookups->decoding, free_pending);
     g_hash_table_destroy(lookups->paths);
     icon_cache_destroy(lookups->cache);
     g_free(lookups);
@@ -80,6 +103,7 @@ void icon_lookups_cancel(icon_lookups *lookups, void *context)
 {
     cancel_in(&lookups->pending, context);
     cancel_in(&lookups->answered, context);
+    cancel_in(&lookups->decoding, context);
 }
 
 bool icon_lookups_pending(const icon_lookups *lookups, unsigned id)
@@ -131,6 +155,7 @@ static void free_pending(void *data)
 
     g_free(pending->key);
     g_free(pending->known_path);
+    g_free(pending->decode_path);
     g_free(pending);
 }
 
@@ -200,14 +225,109 @@ static void on_answers_ready(void *self, unsigned flags)
 
 static void complete(icon_lookups *lookups, icon_pending *pending, const char *path)
 {
-    cairo_surface_t *icon = NULL;
+    cairo_surface_t *icon;
+    bool started;
 
-    if (path && *path && pending->size > 0) {
-        icon = icon_cache_load(lookups->cache, path, pending->size);
+    if (!path || !*path || pending->size <= 0) {
+        finish(pending, NULL);
+        return;
     }
-    pending->done(pending->context, icon);
+    icon = icon_cache_lookup(lookups->cache, path, pending->size);
     if (icon) {
+        finish(pending, icon);
         cairo_surface_destroy(icon);
+        return;
     }
+    started = decoding(lookups, path, pending->size);
+    pending->decode_path = g_strdup(path);
+    g_queue_push_tail(&lookups->decoding, pending);
+    if (!started) {
+        start_decode(lookups, path, pending->size);
+    }
+}
+
+static void finish(icon_pending *pending, cairo_surface_t *icon)
+{
+    pending->done(pending->context, icon);
     free_pending(pending);
+}
+
+static bool decoding(const icon_lookups *lookups, const char *path, int size)
+{
+    for (GList *link = lookups->decoding.head; link; link = link->next) {
+        const icon_pending *pending = link->data;
+        if (pending->size == size && strcmp(pending->decode_path, path) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void start_decode(icon_lookups *lookups, const char *path, int size)
+{
+    decode_job *job = g_new(decode_job, 1);
+    GTask *task = g_task_new(NULL, lookups->cancel, on_decoded, lookups);
+
+    *job = (decode_job) { g_strdup(path), size };
+    g_task_set_task_data(task, job, free_job);
+    g_task_run_in_thread(task, decode_in_thread);
+    g_object_unref(task);
+}
+
+static void decode_in_thread(GTask *task, void *source, void *data, GCancellable *cancel)
+{
+    const decode_job *job = data;
+
+    (void) source;
+    (void) cancel;
+    g_task_return_pointer(task, icon_surface_load(job->path, job->size), destroy_surface);
+}
+
+static void on_decoded(GObject *source, GAsyncResult *result, void *data)
+{
+    GTask *task = G_TASK(result);
+    icon_lookups *lookups = data;
+    const decode_job *job = g_task_get_task_data(task);
+    cairo_surface_t *icon;
+    icon_pending *pending;
+
+    (void) source;
+    if (g_cancellable_is_cancelled(g_task_get_cancellable(task))) {
+        return;
+    }
+    icon = g_task_propagate_pointer(task, NULL);
+    if (icon) {
+        icon_cache_store(lookups->cache, job->path, job->size, icon);
+    }
+    while ((pending = take_decoded(lookups, job))) {
+        finish(pending, icon);
+    }
+    destroy_surface(icon);
+}
+
+static icon_pending *take_decoded(icon_lookups *lookups, const decode_job *job)
+{
+    for (GList *link = lookups->decoding.head; link; link = link->next) {
+        icon_pending *pending = link->data;
+        if (pending->size == job->size && strcmp(pending->decode_path, job->path) == 0) {
+            g_queue_delete_link(&lookups->decoding, link);
+            return pending;
+        }
+    }
+    return NULL;
+}
+
+static void free_job(void *data)
+{
+    decode_job *job = data;
+
+    g_free(job->path);
+    g_free(job);
+}
+
+static void destroy_surface(void *surface)
+{
+    if (surface) {
+        cairo_surface_destroy(surface);
+    }
 }

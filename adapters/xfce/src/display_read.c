@@ -17,6 +17,7 @@ static const char edid_suffix[] = "/EDID";
 static char *entry_name(const display_lookup *lookup);
 static char *entry_with_edid(const display_lookup *lookup);
 static char *output_of_edid_key(const char *key, const char *profile);
+static bool is_duplicate(GHashTable *table, const char *profile, const char *name);
 static display_setting read_setting(GHashTable *table, const char *profile, const char *name);
 static display_mode read_mode(GHashTable *table, display_key *key);
 static display_transform read_transform(GHashTable *table, display_key *key);
@@ -62,11 +63,19 @@ static char *entry_with_edid(const display_lookup *lookup)
     while (g_hash_table_iter_next(&iter, &key, &value)) {
         bool known = g_strv_contains((const char *const *) lookup->hashes, value);
         char *name = known ? output_of_edid_key(key, lookup->profile) : NULL;
-        if (name) {
+        if (name && !is_duplicate(lookup->table, lookup->profile, name)) {
             return name;
         }
+        g_free(name);
     }
     return NULL;
+}
+
+static bool is_duplicate(GHashTable *table, const char *profile, const char *name)
+{
+    display_key key = { .profile = profile, .connector = name, .leaf = "DuplicateEDID" };
+
+    return display_table_bool(table, &key);
 }
 
 static char *output_of_edid_key(const char *key, const char *profile)

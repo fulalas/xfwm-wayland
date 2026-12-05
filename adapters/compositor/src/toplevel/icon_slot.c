@@ -8,8 +8,6 @@ enum {
     SIZED_ICON_MAX = 4,
 };
 
-static const char *const DEFAULT_ICON_NAME = "xfwm4-default";
-
 typedef struct sized_icon {
     icon_slot *slot;
     int pixels;
@@ -97,7 +95,7 @@ void icon_slot_set_app(icon_slot *slot, const app_icon *icon)
 void icon_slot_lookup_app(icon_slot *slot, const char *app_id)
 {
     if (!slot->pinned) {
-        request_icon(slot, app_id != NULL ? app_id : "", DEFAULT_ICON_NAME);
+        request_icon(slot, app_id != NULL ? app_id : "", "");
     }
 }
 

@@ -42,7 +42,7 @@ than `xfwl4`, while delivering more features in a more reliable way:
 | Power with a fullscreen window       | 9.0 W              | 6.6 W                    |
 | Compositor CPU time                  | 11.0 s             | 6.1 s                    |
 | Frame to screen delay                | 19.5 ms            | 16.8 ms                  |
-| Unit tests                           | 49                 | 907                      |
+| Unit tests                           | 49                 | 929                      |
 | Official Wayland protocols           | 73%                | 87%                      |
 | HDR                                  | no                 | yes                      |
 | Variable refresh rate                | no                 | yes                      |
@@ -65,17 +65,24 @@ ones, listed by [wayland-protocols-table](https://absurdlysuspicious.github.io/w
 
 Installing as root lets `xfwm-wayland-realtime` raise the compositor's
 priority, so the screen stays smooth when the system is busy. To skip
-this, add `-Dsetcap=false` to `meson setup`.
+this, add `-Dsetcap=false` to `meson setup`. The helper only checks which
+program asks, so any local user can use it to run their own code at
+realtime priority (for example with `LD_PRELOAD`). Skip it on shared
+machines.
 
 Needs:    
+- meson >= 1.0
 - xfconf
-- wlroots
+- wlroots >= 0.20, built with Xwayland
 - wayland
-- wayland-protocols
+- wayland-protocols >= 1.48
 - Xwayland
-- librsvg
+- librsvg >= 2.52
 - json-glib
-- xcb-util-wm
+- GTK 3
+- cairo, pango, gdk-pixbuf
+- libinput, libxkbcommon, pixman, libdrm, EGL
+- libxcb, xcb-util-wm
 
 ## Usage
 
@@ -181,6 +188,10 @@ Other
   chooser_type=none
   output_name=<monitor>
   ```
+  With a prefix other than `/usr`, copy
+  `<sysconfdir>/xdg/xdg-desktop-portal-wlr/XFCE` to
+  `/etc/xdg/xdg-desktop-portal-wlr/`, since `xdg-desktop-portal-wlr` only
+  looks there and in `~/.config`.
 
 ## Scaling
 

@@ -34,6 +34,7 @@ bool output_is_active(const output *output);
 bool output_place(output *output, wm_point position);
 void output_remove_from_layout(output *output);
 struct wlr_scene_output *output_scene(output *output);
+void output_drop_detached_scene(output *output);
 wm_rect output_full(const output *output);
 wm_rect output_usable(const output *output);
 struct wlr_output *output_wlr(const output *output);

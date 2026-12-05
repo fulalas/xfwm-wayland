@@ -1,8 +1,9 @@
 #include "text.h"
 
 static int measure_line_height(const text_font *font);
+static void place_glyphs_freely(PangoContext *context);
 
-text_font appearance_text_font_create(const char *description)
+text_font appearance_text_font_create(const char *description, bool subpixel)
 {
     PangoFontMap *map = pango_cairo_font_map_get_default();
     text_font font = {
@@ -10,6 +11,9 @@ text_font appearance_text_font_create(const char *description)
         .description = pango_font_description_from_string(description),
     };
 
+    if (subpixel) {
+        place_glyphs_freely(font.context);
+    }
     font.line_height = measure_line_height(&font);
     return font;
 }
@@ -46,6 +50,16 @@ int appearance_text_line_height(const text_font *font)
 void appearance_text_set_color(cairo_t *cr, const ui_color *color)
 {
     cairo_set_source_rgba(cr, color->red, color->green, color->blue, color->alpha);
+}
+
+static void place_glyphs_freely(PangoContext *context)
+{
+    cairo_font_options_t *options = cairo_font_options_create();
+
+    cairo_font_options_set_hint_metrics(options, CAIRO_HINT_METRICS_OFF);
+    pango_cairo_context_set_font_options(context, options);
+    cairo_font_options_destroy(options);
+    pango_context_set_round_glyph_positions(context, FALSE);
 }
 
 static int measure_line_height(const text_font *font)

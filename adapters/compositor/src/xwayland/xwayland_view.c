@@ -172,6 +172,7 @@ static void handle_associate(struct wl_listener *listener, void *data)
     listener_connect(&xv->map, &surface->events.map, handle_map);
     listener_connect(&xv->unmap, &surface->events.unmap, handle_unmap);
     listener_connect(&xv->commit, &surface->events.commit, handle_commit);
+    refresh_children(xv);
 }
 
 static void handle_dissociate(struct wl_listener *listener, void *data)

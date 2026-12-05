@@ -107,6 +107,13 @@ struct wlr_scene_output *output_scene(output *o)
     return o->scene_output;
 }
 
+void output_drop_detached_scene(output *o)
+{
+    if (o->scene_output != NULL && !output_is_active(o)) {
+        wlr_scene_output_destroy(o->scene_output);
+    }
+}
+
 static bool connect_scene(output *o, struct wlr_output_layout_output *layout_output)
 {
     struct wlr_scene_output *scene_output = output_scene(o);

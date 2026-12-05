@@ -1,4 +1,3 @@
-#include <math.h>
 #include <wlr/types/wlr_output.h>
 #include <wlr/types/wlr_scene.h>
 

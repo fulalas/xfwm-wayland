@@ -1,6 +1,7 @@
 #include "helper_session.h"
 
 #include <gio/gio.h>
+#include <stdbool.h>
 #include <string.h>
 
 typedef struct pending_write {

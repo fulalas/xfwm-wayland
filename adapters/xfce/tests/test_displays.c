@@ -142,6 +142,28 @@ static void test_choose_default_when_two_profiles_match(void)
     g_free(profile);
 }
 
+static const entry twin_profile[] = {
+    { "/Twin", "Twin" }, { "/Twin/DP-1", "x" }, { "/Twin/DP-1/EDID", "aaa" },
+    { "/Twin/DP-2", "x" }, { "/Twin/DP-2/EDID", "aaa" },
+    { NULL, NULL },
+};
+
+static void test_choose_default_when_one_display_fills_two_outputs(void)
+{
+    char *profile = choose(twin_profile, "aaa", "bbb");
+
+    CHECK(strcmp(profile, "Default") == 0);
+    g_free(profile);
+}
+
+static void test_choose_profile_with_two_identical_displays(void)
+{
+    char *profile = choose(twin_profile, "aaa", "aaa");
+
+    CHECK(strcmp(profile, "Twin") == 0);
+    g_free(profile);
+}
+
 static const entry saved_outputs[] = {
     { "/Default/DP-1", "Big" }, { "/Default/DP-1/EDID", "bbb" },
     { "/Default/DP-1/Active", "true" }, { "/Default/DP-1/Resolution", "2560x1440" },
@@ -191,7 +213,7 @@ static void test_read_duplicate_edid_matches_by_name(void)
     CHECK_DOUBLE_NEAR(1.0, by_name.setting.scale, 1e-9);
     CHECK_INT_EQ(0, by_name.setting.mode.width);
     CHECK_INT_EQ(DISPLAY_TRANSFORM_NORMAL, by_name.setting.transform);
-    CHECK(by_edid.is_known);
+    CHECK(!by_edid.is_known);
     g_hash_table_destroy(table);
 }
 
@@ -359,6 +381,10 @@ static const check_case cases[] = {
       test_choose_default_without_matching_profile },
     { "choose_default_when_auto_enable_is_off", test_choose_default_when_auto_enable_is_off },
     { "choose_default_when_two_profiles_match", test_choose_default_when_two_profiles_match },
+    { "choose_default_when_one_display_fills_two_outputs",
+      test_choose_default_when_one_display_fills_two_outputs },
+    { "choose_profile_with_two_identical_displays",
+      test_choose_profile_with_two_identical_displays },
     { "read_matches_edid_under_another_connector",
       test_read_matches_edid_under_another_connector },
     { "read_inactive_output", test_read_inactive_output },

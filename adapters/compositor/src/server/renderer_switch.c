@@ -19,6 +19,7 @@
 enum {
     RECOVER_ATTEMPTS = 5,
     RECOVER_DELAY_MS = 1000,
+    RECOVER_SLOW_DELAY_MS = 5000,
 };
 
 typedef struct render_pair {
@@ -272,11 +273,15 @@ static void recover_from_reset(void *data)
     if (replace_renderer(c, c->render.current)) {
         return;
     }
-    if (++c->render.recover_attempts >= RECOVER_ATTEMPTS) {
-        wlr_log(WLR_ERROR, "cannot recover from the GPU reset");
+    if (++c->render.recover_attempts >= RECOVER_ATTEMPTS && renderer_fall_back(c)) {
         return;
     }
-    wl_event_source_timer_update(c->render.retry, RECOVER_DELAY_MS);
+    if (c->render.recover_attempts == RECOVER_ATTEMPTS) {
+        wlr_log(WLR_ERROR, "cannot recover from the GPU reset yet, still trying");
+    }
+    wl_event_source_timer_update(c->render.retry, c->render.recover_attempts < RECOVER_ATTEMPTS
+                                                      ? RECOVER_DELAY_MS
+                                                      : RECOVER_SLOW_DELAY_MS);
 }
 
 static int retry_recovery(void *data)

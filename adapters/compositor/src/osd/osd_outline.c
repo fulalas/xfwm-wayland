@@ -16,6 +16,7 @@ static const uint32_t OUTLINE_COLOR = 0xffffffff;
 struct osd_outline {
     struct wlr_scene_tree *tree;
     struct wlr_scene_buffer *sides[OUTLINE_SIDES];
+    struct wlr_buffer *color;
 };
 
 static void create_sides(osd_outline *outline);
@@ -47,6 +48,7 @@ static void create_sides(osd_outline *outline)
         }
     }
     if (color != NULL) {
+        outline->color = wlr_buffer_lock(color);
         wlr_buffer_drop(color);
     }
 }
@@ -54,6 +56,9 @@ static void create_sides(osd_outline *outline)
 void osd_outline_destroy(osd_outline *outline)
 {
     wlr_scene_node_destroy(&outline->tree->node);
+    if (outline->color != NULL) {
+        wlr_buffer_unlock(outline->color);
+    }
     free(outline);
 }
 

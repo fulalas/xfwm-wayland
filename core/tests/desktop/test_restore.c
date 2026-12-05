@@ -73,6 +73,20 @@ static void test_saved_maximized_window_restores_to_saved_geometry(void)
     wm_desktop_destroy(desktop);
 }
 
+static void test_saved_half_maximized_window_reports_saved_geometry(void)
+{
+    fake_world world;
+    wm_config config = fake_config();
+    wm_desktop *desktop = fake_desktop_start(&world, &config);
+    wm_window_desc desc = fake_desc_at(1, (wm_rect) {120, 140, 400, 300});
+    desc.states = WM_STATE_MAXIMIZED_HORZ;
+    wm_window *window = wm_window_map(desktop, &desc);
+    wm_window_view view = wm_window_current_view(window);
+    CHECK(view.maximized_horizontally);
+    CHECK_RECT_EQ(((wm_rect) {120, 140, 400, 300}), view.restore_client);
+    wm_desktop_destroy(desktop);
+}
+
 static void test_fullscreen_window_reports_geometry_before_fullscreen(void)
 {
     fake_world world;
@@ -95,6 +109,8 @@ static const check_case CASES[] = {
     {"saved_geometry_is_kept", test_saved_geometry_is_kept},
     {"saved_maximized_window_restores_to_saved_geometry",
      test_saved_maximized_window_restores_to_saved_geometry},
+    {"saved_half_maximized_window_reports_saved_geometry",
+     test_saved_half_maximized_window_reports_saved_geometry},
     {"fullscreen_window_reports_geometry_before_fullscreen",
      test_fullscreen_window_reports_geometry_before_fullscreen},
 };

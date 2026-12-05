@@ -1,6 +1,7 @@
 #include <math.h>
 #include <stdlib.h>
 #include <wlr/types/wlr_cursor.h>
+#include <wlr/types/wlr_data_device.h>
 #include <wlr/types/wlr_scene.h>
 #include <wlr/types/wlr_seat.h>
 #include <wlr/types/wlr_touch.h>
@@ -40,6 +41,7 @@ static void handle_motion(struct wl_listener *listener, void *data);
 static void handle_cancel(struct wl_listener *listener, void *data);
 static void handle_frame(struct wl_listener *listener, void *data);
 static void handle_node_destroy(struct wl_listener *listener, void *data);
+static bool drag_motion(touch_input *touch, const touch_point *point, uint32_t time_ms);
 static layout_point to_layout(const touch_input *touch, struct wlr_touch *device, double x,
                               double y);
 static void tap(touch_input *touch, const pointer_hit *hit, layout_point point,
@@ -48,6 +50,7 @@ static touch_point *point_find(touch_input *touch, int32_t id);
 static touch_point *point_claim(touch_input *touch, int32_t id, struct wlr_scene_node *node,
                                 layout_point position);
 static void point_release(touch_point *point);
+static void end_drag(touch_input *touch, const int32_t *touch_id);
 
 touch_input *touch_input_create(seat *s)
 {
@@ -83,6 +86,7 @@ void touch_input_destroy(touch_input *touch)
 void touch_input_cancel_all(touch_input *touch)
 {
     struct wlr_seat *wlr_seat = touch->seat->wlr_seat;
+    end_drag(touch, NULL);
     int points = wlr_seat_touch_num_points(wlr_seat);
     for (int i = 0; i < points && !wl_list_empty(&wlr_seat->touch_state.touch_points); i++) {
         struct wlr_touch_point *point =
@@ -117,8 +121,9 @@ static void handle_down(struct wl_listener *listener, void *data)
         return;
     }
     if (point_claim(touch, event->touch_id, hit.node, point) != NULL) {
-        wlr_seat_touch_notify_down(s->wlr_seat, hit.surface, event->time_msec, event->touch_id,
-                                   hit.sx, hit.sy);
+        seat_note_input_serial(s, wlr_seat_touch_notify_down(s->wlr_seat, hit.surface,
+                                                             event->time_msec, event->touch_id,
+                                                             hit.sx, hit.sy));
     }
 }
 
@@ -126,11 +131,14 @@ static void handle_up(struct wl_listener *listener, void *data)
 {
     touch_input *touch = wl_container_of(listener, touch, up);
     const struct wlr_touch_up_event *event = data;
+    seat_notify_activity(touch->seat);
     touch_point *point = point_find(touch, event->touch_id);
     if (point == NULL) {
         return;
     }
-    wlr_seat_touch_notify_up(touch->seat->wlr_seat, event->time_msec, event->touch_id);
+    seat_note_input_serial(touch->seat, wlr_seat_touch_notify_up(touch->seat->wlr_seat,
+                                                                 event->time_msec,
+                                                                 event->touch_id));
     point_release(point);
 }
 
@@ -138,13 +146,14 @@ static void handle_motion(struct wl_listener *listener, void *data)
 {
     touch_input *touch = wl_container_of(listener, touch, motion);
     const struct wlr_touch_motion_event *event = data;
+    seat_notify_activity(touch->seat);
     touch_point *point = point_find(touch, event->touch_id);
     if (point == NULL) {
         return;
     }
     point->position = to_layout(touch, event->touch, event->x, event->y);
     selection_drag_moved(touch->seat->selection);
-    if (point->node == NULL) {
+    if (drag_motion(touch, point, event->time_msec) || point->node == NULL) {
         return;
     }
     double sx = 0.0;
@@ -162,6 +171,7 @@ static void handle_cancel(struct wl_listener *listener, void *data)
     if (point == NULL) {
         return;
     }
+    end_drag(touch, &event->touch_id);
     struct wlr_touch_point *seat_point =
         wlr_seat_touch_get_point(touch->seat->wlr_seat, event->touch_id);
     if (seat_point != NULL) {
@@ -183,6 +193,36 @@ static void handle_node_destroy(struct wl_listener *listener, void *data)
     touch_point *point = wl_container_of(listener, point, node_destroy);
     listener_disconnect(&point->node_destroy);
     point->node = NULL;
+}
+
+static void end_drag(touch_input *touch, const int32_t *touch_id)
+{
+    struct wlr_seat *wlr_seat = touch->seat->wlr_seat;
+    const struct wlr_drag *drag = wlr_seat->drag;
+    if (drag == NULL || drag->grab_type != WLR_DRAG_GRAB_KEYBOARD_TOUCH
+        || (touch_id != NULL && drag->touch_id != *touch_id)) {
+        return;
+    }
+    wlr_seat_touch_end_grab(wlr_seat);
+}
+
+static bool drag_motion(touch_input *touch, const touch_point *point, uint32_t time_ms)
+{
+    struct wlr_seat *wlr_seat = touch->seat->wlr_seat;
+    struct wlr_drag *drag = wlr_seat->drag;
+    if (drag == NULL || drag->grab_type != WLR_DRAG_GRAB_KEYBOARD_TOUCH
+        || drag->touch_id != point->id) {
+        return false;
+    }
+    pointer_hit hit = pointer_target_at(touch->seat->server, point->position);
+    if (hit.surface == NULL) {
+        wlr_seat_touch_notify_clear_focus(wlr_seat, time_ms, point->id);
+        wlr_seat_touch_point_clear_focus(wlr_seat, time_ms, point->id);
+        return true;
+    }
+    wlr_seat_touch_point_focus(wlr_seat, hit.surface, time_ms, point->id, hit.sx, hit.sy);
+    wlr_seat_touch_notify_motion(wlr_seat, time_ms, point->id, hit.sx, hit.sy);
+    return true;
 }
 
 static layout_point to_layout(const touch_input *touch, struct wlr_touch *device, double x,

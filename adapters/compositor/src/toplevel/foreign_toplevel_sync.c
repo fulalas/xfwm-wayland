@@ -28,6 +28,7 @@ static void sync_states(toplevel_entry *entry);
 static void leave_outputs(toplevel_entry *entry);
 static void enter_outputs(toplevel_entry *entry);
 static void sync_parent(toplevel_entry *entry);
+static void sync_children_parent(toplevel_entry *entry);
 static uint32_t wanted_states(const wm_window_view *state);
 static bool shown_on(const toplevel_entry *entry, const output *output);
 static bool has_output(const struct wlr_foreign_toplevel_handle_v1 *handle,
@@ -44,6 +45,7 @@ void toplevel_entry_sync(toplevel_entry *entry)
         hide_wlr(entry);
         return;
     }
+    bool created = entry->wlr == NULL;
     if (!ensure_wlr(entry)) {
         return;
     }
@@ -53,6 +55,9 @@ void toplevel_entry_sync(toplevel_entry *entry)
     enter_outputs(entry);
     sync_parent(entry);
     xfce_toplevels_publish(entry);
+    if (created) {
+        sync_children_parent(entry);
+    }
 }
 
 void toplevel_entry_hide(toplevel_entry *entry)
@@ -167,6 +172,16 @@ static void sync_parent(toplevel_entry *entry)
         parent_entry != NULL ? parent_entry->wlr : NULL;
     if (entry->wlr->parent != handle) {
         wlr_foreign_toplevel_handle_v1_set_parent(entry->wlr, handle);
+    }
+}
+
+static void sync_children_parent(toplevel_entry *entry)
+{
+    toplevel_entry *child;
+    wl_list_for_each(child, &entry->owner->entries, link) {
+        if (child->wlr != NULL && view_state(child->view)->parent == entry->view) {
+            sync_parent(child);
+        }
     }
 }
 

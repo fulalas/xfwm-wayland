@@ -1,7 +1,6 @@
 #ifndef COMPOSITOR_XWAYLAND_XSETTINGS_H
 #define COMPOSITOR_XWAYLAND_XSETTINGS_H
 
-#include <stdbool.h>
 #include <xcb/xcb.h>
 
 #include "server/server.h"

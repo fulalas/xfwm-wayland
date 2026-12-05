@@ -26,6 +26,7 @@ typedef struct lock_surface {
     struct wl_list link;
     struct wl_listener map;
     struct wl_listener destroy;
+    wm_rect sent;
 } lock_surface;
 
 typedef struct lock_watch {
@@ -256,7 +257,16 @@ static void place_surface(lock_surface *surface)
         return;
     }
     wm_rect full = output_full(o);
+    bool visible = full.width > 0 && full.height > 0;
+    wlr_scene_node_set_enabled(&surface->tree->node, visible);
+    if (!visible) {
+        return;
+    }
     wlr_scene_node_set_position(&surface->tree->node, full.x, full.y);
+    if (full.width == surface->sent.width && full.height == surface->sent.height) {
+        return;
+    }
+    surface->sent = full;
     wlr_session_lock_surface_v1_configure(surface->wlr, (uint32_t) full.width,
                                           (uint32_t) full.height);
 }

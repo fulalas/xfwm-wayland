@@ -137,7 +137,6 @@ static void finish_style(gtk_bridge *bridge, const helper_message *message)
     bool changed = style_state_pending_differs(bridge->style);
 
     style_state_apply(bridge->style, message);
-    helper_client_reset_backoff(bridge->client);
     resend_icon_lines(bridge);
     if (changed && bridge->listener.style_changed) {
         bridge->listener.style_changed(bridge->listener.self);

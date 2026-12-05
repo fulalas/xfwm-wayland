@@ -57,9 +57,7 @@ void xdg_decorations_send_mode(xdg_view *xv)
     if (!xv->toplevel->base->initialized) {
         return;
     }
-    if (xv->view == NULL) {
-        xdg_view_send_bounds(xv);
-    }
+    xdg_view_send_bounds(xv);
     if (d->xdg == NULL) {
         return;
     }

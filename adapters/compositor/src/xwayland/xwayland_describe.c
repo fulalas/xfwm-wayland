@@ -1,11 +1,8 @@
-#include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 #include <xcb/xcb_icccm.h>
 #include <wlr/xwayland/xwayland.h>
 
 #include "toplevel/icon_convert.h"
-#include "x11_motif.h"
 #include "x11_pixmap_icon.h"
 #include "x11_scale.h"
 #include "xwayland.h"
@@ -17,23 +14,23 @@ enum {
 };
 
 typedef struct type_pair {
-    enum wlr_xwayland_net_wm_window_type x11;
+    x11_atom_id x11;
     wm_window_type wm;
 } type_pair;
 
 static const type_pair type_pairs[] = {
-    {WLR_XWAYLAND_NET_WM_WINDOW_TYPE_DESKTOP, WM_TYPE_DESKTOP},
-    {WLR_XWAYLAND_NET_WM_WINDOW_TYPE_DOCK, WM_TYPE_DOCK},
-    {WLR_XWAYLAND_NET_WM_WINDOW_TYPE_TOOLBAR, WM_TYPE_TOOLBAR},
-    {WLR_XWAYLAND_NET_WM_WINDOW_TYPE_MENU, WM_TYPE_MENU},
-    {WLR_XWAYLAND_NET_WM_WINDOW_TYPE_DROPDOWN_MENU, WM_TYPE_MENU},
-    {WLR_XWAYLAND_NET_WM_WINDOW_TYPE_POPUP_MENU, WM_TYPE_MENU},
-    {WLR_XWAYLAND_NET_WM_WINDOW_TYPE_COMBO, WM_TYPE_MENU},
-    {WLR_XWAYLAND_NET_WM_WINDOW_TYPE_UTILITY, WM_TYPE_UTILITY},
-    {WLR_XWAYLAND_NET_WM_WINDOW_TYPE_SPLASH, WM_TYPE_SPLASH},
-    {WLR_XWAYLAND_NET_WM_WINDOW_TYPE_DIALOG, WM_TYPE_DIALOG},
-    {WLR_XWAYLAND_NET_WM_WINDOW_TYPE_NOTIFICATION, WM_TYPE_NOTIFICATION},
-    {WLR_XWAYLAND_NET_WM_WINDOW_TYPE_NORMAL, WM_TYPE_NORMAL},
+    {ATOM_NET_WM_WINDOW_TYPE_DESKTOP, WM_TYPE_DESKTOP},
+    {ATOM_NET_WM_WINDOW_TYPE_DOCK, WM_TYPE_DOCK},
+    {ATOM_NET_WM_WINDOW_TYPE_TOOLBAR, WM_TYPE_TOOLBAR},
+    {ATOM_NET_WM_WINDOW_TYPE_MENU, WM_TYPE_MENU},
+    {ATOM_NET_WM_WINDOW_TYPE_DROPDOWN_MENU, WM_TYPE_MENU},
+    {ATOM_NET_WM_WINDOW_TYPE_POPUP_MENU, WM_TYPE_MENU},
+    {ATOM_NET_WM_WINDOW_TYPE_COMBO, WM_TYPE_MENU},
+    {ATOM_NET_WM_WINDOW_TYPE_UTILITY, WM_TYPE_UTILITY},
+    {ATOM_NET_WM_WINDOW_TYPE_SPLASH, WM_TYPE_SPLASH},
+    {ATOM_NET_WM_WINDOW_TYPE_DIALOG, WM_TYPE_DIALOG},
+    {ATOM_NET_WM_WINDOW_TYPE_NOTIFICATION, WM_TYPE_NOTIFICATION},
+    {ATOM_NET_WM_WINDOW_TYPE_NORMAL, WM_TYPE_NORMAL},
 };
 
 static wm_size_hints size_limits(const xcb_size_hints_t *size_hints);
@@ -42,6 +39,7 @@ static uint32_t current_states(const xwayland_view *xv);
 static const char *startup_id_of(const xwayland_view *xv);
 static cairo_surface_t *old_style_icon(const xwayland_view *xv);
 static wm_window *group_window(const xwayland_view *xv);
+static bool window_group_of(const struct wlr_xwayland_surface *xs, xcb_window_t *group);
 static bool surface_is_urgent(const struct wlr_xwayland_surface *xsurface);
 static bool has_position(const struct wlr_xwayland_surface *xsurface);
 static strut_range strut_side(uint32_t size, uint32_t start, uint32_t end);
@@ -88,9 +86,13 @@ uint32_t xwayland_view_capabilities(const xwayland_view *xv)
 
 wm_window_type xwayland_view_type(const xwayland_view *xv)
 {
-    for (size_t i = 0; i < sizeof(type_pairs) / sizeof(type_pairs[0]); i++) {
-        if (wlr_xwayland_surface_has_window_type(xv->xsurface, type_pairs[i].x11)) {
-            return type_pairs[i].wm;
+    const x11_link *link = xwayland_shell_link(xv->server->xwayland);
+    const struct wlr_xwayland_surface *xs = xv->xsurface;
+    for (size_t i = 0; i < xs->window_type_len; i++) {
+        for (size_t j = 0; j < sizeof(type_pairs) / sizeof(type_pairs[0]); j++) {
+            if (xs->window_type[i] == x11_link_atom(link, type_pairs[j].x11)) {
+                return type_pairs[j].wm;
+            }
         }
     }
     return WM_TYPE_UNSPECIFIED;
@@ -166,7 +168,10 @@ wm_window *xwayland_view_parent_window(const xwayland_view *xv)
 
 static wm_window *group_window(const xwayland_view *xv)
 {
-    xcb_window_t group = xv->xsurface->hints->window_group;
+    xcb_window_t group = 0;
+    if (!window_group_of(xv->xsurface, &group)) {
+        return NULL;
+    }
     wm_window *found = NULL;
     const xwayland_view *other;
     wl_list_for_each(other, &xv->server->xwayland->views, link) {
@@ -178,12 +183,21 @@ static wm_window *group_window(const xwayland_view *xv)
         if (xs->window_id == group) {
             return window;
         }
-        bool grouped = xs->hints != NULL && (xs->hints->flags & XCB_ICCCM_WM_HINT_WINDOW_GROUP);
-        if (found == NULL && grouped && xs->hints->window_group == group) {
+        xcb_window_t other_group = 0;
+        if (found == NULL && window_group_of(xs, &other_group) && other_group == group) {
             found = window;
         }
     }
     return found;
+}
+
+static bool window_group_of(const struct wlr_xwayland_surface *xs, xcb_window_t *group)
+{
+    if (xs->hints == NULL || (xs->hints->flags & XCB_ICCCM_WM_HINT_WINDOW_GROUP) == 0) {
+        return false;
+    }
+    *group = xs->hints->window_group;
+    return true;
 }
 
 bool xwayland_view_is_urgent(const xwayland_view *xv)

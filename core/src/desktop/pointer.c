@@ -60,6 +60,11 @@ bool wm_pointer_repick(wm_desktop *desktop, const wm_pointer_event *event, wm_di
     return true;
 }
 
+bool wm_pointer_grabbed(const wm_desktop *desktop)
+{
+    return active_grab(desktop) != NULL;
+}
+
 wm_dispatch wm_pointer_button(wm_desktop *desktop, const wm_button_event *event)
 {
     desktop->pointer = event->pointer.position;

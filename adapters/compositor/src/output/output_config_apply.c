@@ -39,12 +39,15 @@ static bool will_be_enabled(const struct wlr_backend_output_state *state);
 static void place_outputs(const struct wlr_output_configuration_v1 *config);
 static void preview_positions(const struct wlr_output_configuration_v1 *config);
 static void restore_positions(const struct wlr_output_configuration_v1 *config);
+static void drop_unplaced_scenes(const struct wlr_output_configuration_v1 *config);
 static void finish(pending_states *pending);
 
 bool output_config_test(compositor *server, const struct wlr_output_configuration_v1 *config)
 {
     config_request request = {server, config, test_step};
-    return run_with_fallback(&request);
+    bool ok = run_with_fallback(&request);
+    drop_unplaced_scenes(config);
+    return ok;
 }
 
 bool output_config_commit(compositor *server, const struct wlr_output_configuration_v1 *config)
@@ -54,6 +57,7 @@ bool output_config_commit(compositor *server, const struct wlr_output_configurat
     if (!run_with_fallback(&request)) {
         wlr_log(WLR_ERROR, "cannot apply the requested output configuration");
         restore_positions(config);
+        drop_unplaced_scenes(config);
         return false;
     }
     place_outputs(config);
@@ -179,6 +183,17 @@ static void restore_positions(const struct wlr_output_configuration_v1 *config)
         if (scene_output != NULL) {
             wm_rect full = output_full(o);
             wlr_scene_output_set_position(scene_output, full.x, full.y);
+        }
+    }
+}
+
+static void drop_unplaced_scenes(const struct wlr_output_configuration_v1 *config)
+{
+    struct wlr_output_configuration_head_v1 *head;
+    wl_list_for_each(head, &config->heads, link) {
+        output *o = output_from_wlr(head->state.output);
+        if (o != NULL) {
+            output_drop_detached_scene(o);
         }
     }
 }

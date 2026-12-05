@@ -67,6 +67,7 @@ typedef struct wm_environment {
     wm_point (*pointer_position)(void *self);
     uint32_t (*now_ms)(void *self);
     wm_size (*measure_title)(void *self, const char *text);
+    int (*ui_line_height)(void *self);
     bool (*menu_item_matches_key)(void *self, const wm_menu_entry *entry, uint32_t keysym);
 } wm_environment;
 

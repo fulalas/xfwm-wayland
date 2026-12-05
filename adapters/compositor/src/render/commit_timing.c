@@ -53,15 +53,13 @@ static void handle_get_timer(struct wl_client *client, struct wl_resource *resou
     if (ts == NULL) {
         ts = timing_surface_create(sync, surface);
     }
-    int version = wl_resource_get_version(resource);
-    struct wl_resource *timer =
-        ts != NULL ? wl_resource_create(client, &wp_commit_timer_v1_interface, version, id) : NULL;
-    if (timer == NULL) {
+    if (ts == NULL) {
         wl_resource_post_no_memory(resource);
         return;
     }
-    wl_resource_set_implementation(timer, &timer_impl, ts, handle_resource_destroy);
-    ts->resource = timer;
+    ts->resource = resource_bind(client, &wp_commit_timer_v1_interface,
+                                 wl_resource_get_version(resource), id, &timer_impl, ts,
+                                 handle_resource_destroy);
 }
 
 static void handle_set_timestamp(struct wl_client *client, struct wl_resource *resource,

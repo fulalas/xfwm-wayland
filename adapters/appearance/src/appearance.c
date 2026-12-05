@@ -1,6 +1,8 @@
 #include "appearance/appearance.h"
 
 #include <glib.h>
+#include <math.h>
+#include <stdlib.h>
 
 #include "appearance_internal.h"
 #include "color.h"
@@ -12,6 +14,11 @@
 
 static const char themerc_file[] = "themerc";
 static const char title_font_option[] = "title_font";
+static const char *const pixel_options[] = {
+    "button_offset", "button_spacing", "frame_border_top", "maximized_offset",
+    "title_horizontal_offset", "title_vertical_offset_active", "title_vertical_offset_inactive",
+    "shadow_delta_x", "shadow_delta_y", "shadow_delta_width", "shadow_delta_height",
+};
 
 struct appearance {
     theme *theme;
@@ -20,6 +27,7 @@ struct appearance {
     ui_style style;
     title_style title;
     text_font ui_font;
+    bool fractional_scale;
     request_memo loaded;
 };
 
@@ -35,19 +43,21 @@ static bool load_theme(appearance *appearance, const theme_request *request,
                        loaded_theme *loaded);
 static void keep_previous_theme(appearance *appearance, const theme_request *request);
 static themerc *parse_themerc(const char *dir);
+static void scale_pixel_options(themerc *rc, double pixmap_scale);
 static void apply_theme(appearance *appearance, loaded_theme *loaded);
 static void update_title_colors(appearance *appearance);
 static ui_color symbol_color(const appearance *appearance, color_symbol_id id,
                              const ui_color *fallback);
-static void replace_font(text_font *font, const char *description);
+static void replace_font(const appearance *appearance, text_font *font, const char *description);
+static bool is_fractional(double scale);
 
 appearance *appearance_create(void)
 {
     appearance *appearance = g_new0(struct appearance, 1);
 
     appearance->style = appearance_fallback_style();
-    replace_font(&appearance->ui_font, appearance->style.font);
-    replace_font(&appearance->title.font, appearance->style.font);
+    replace_font(appearance, &appearance->ui_font, appearance->style.font);
+    replace_font(appearance, &appearance->title.font, appearance->style.font);
     appearance_color_symbols_resolve(&appearance->symbols, &appearance->style, NULL);
     update_title_colors(appearance);
     return appearance;
@@ -124,7 +134,8 @@ const title_style *appearance_title_style(const appearance *appearance)
 static void apply_style(appearance *appearance, const theme_request *request)
 {
     appearance->style = request->style != NULL ? *request->style : appearance_fallback_style();
-    replace_font(&appearance->ui_font, appearance->style.font);
+    appearance->fractional_scale = is_fractional(request->max_output_scale);
+    replace_font(appearance, &appearance->ui_font, appearance->style.font);
 }
 
 static void apply_title_font(appearance *appearance, const char *theme_font,
@@ -135,7 +146,7 @@ static void apply_title_font(appearance *appearance, const char *theme_font,
     if (wanted == NULL || wanted[0] == '\0') {
         wanted = appearance->style.font;
     }
-    replace_font(&appearance->title.font, wanted);
+    replace_font(appearance, &appearance->title.font, wanted);
 }
 
 static bool load_theme(appearance *appearance, const theme_request *request,
@@ -150,8 +161,11 @@ static bool load_theme(appearance *appearance, const theme_request *request,
     }
     appearance_color_symbols_resolve(&appearance->symbols, &appearance->style, rc);
     xpm_symbols symbols = appearance_color_symbols_view(&appearance->symbols);
-    double svg_scale =
-        appearance_theme_images_scalable(location.dir) ? location.pixmap_scale : 0.0;
+    bool scalable = appearance_theme_images_scalable(location.dir);
+    double svg_scale = scalable ? location.pixmap_scale : 1.0;
+    if (!scalable) {
+        scale_pixel_options(rc, location.pixmap_scale);
+    }
     theme_source source = { { location.dir, &symbols, svg_scale }, location.pixmap_scale };
     *loaded = (loaded_theme) { appearance_theme_create(&source), rc };
     appearance_theme_location_clear(&location);
@@ -179,6 +193,22 @@ static themerc *parse_themerc(const char *dir)
     }
     g_free(path);
     return rc;
+}
+
+static void scale_pixel_options(themerc *rc, double pixmap_scale)
+{
+    if (pixmap_scale == 1.0) {
+        return;
+    }
+    for (size_t i = 0; i < G_N_ELEMENTS(pixel_options); i++) {
+        const char *text = appearance_themerc_get(rc, pixel_options[i]);
+        long value = text != NULL ? strtol(text, NULL, 10) : 0;
+        if (labs(value) > 1) {
+            char scaled[G_ASCII_DTOSTR_BUF_SIZE];
+            g_snprintf(scaled, sizeof(scaled), "%ld", lround(value / pixmap_scale));
+            appearance_themerc_set(rc, pixel_options[i], scaled);
+        }
+    }
 }
 
 static void apply_theme(appearance *appearance, loaded_theme *loaded)
@@ -214,8 +244,13 @@ static ui_color symbol_color(const appearance *appearance, color_symbol_id id,
     return color;
 }
 
-static void replace_font(text_font *font, const char *description)
+static void replace_font(const appearance *appearance, text_font *font, const char *description)
 {
     appearance_text_font_destroy(font);
-    *font = appearance_text_font_create(description);
+    *font = appearance_text_font_create(description, appearance->fractional_scale);
+}
+
+static bool is_fractional(double scale)
+{
+    return scale > 0.0 && fabs(scale - round(scale)) > 1e-3;
 }

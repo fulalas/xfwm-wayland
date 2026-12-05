@@ -6,6 +6,7 @@
 #include "wm/desktop.h"
 
 enum {
+    REQUIRED_WORDS = 3,
     HINTS_FUNCTIONS = 1 << 0,
     HINTS_DECORATIONS = 1 << 1,
     FUNC_ALL = 1 << 0,
@@ -35,7 +36,7 @@ static uint32_t apply_functions(uint32_t capabilities, uint32_t functions);
 uint32_t x11_motif_capabilities(const uint32_t *hints, uint32_t count)
 {
     uint32_t capabilities = WM_CAP_ALL;
-    if (count < X11_MOTIF_HINT_WORDS) {
+    if (count < REQUIRED_WORDS) {
         return capabilities;
     }
     uint32_t flags = hints[0];

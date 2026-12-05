@@ -2,7 +2,7 @@
 
 #include "usable_area.h"
 
-static bool range_hits(const strut_range *range, int start, int length);
+static bool range_hits(const strut_range *range, int limit, int start, int length);
 static wm_rect cut_left(wm_rect usable, int boundary);
 static wm_rect cut_right(wm_rect usable, int boundary);
 static wm_rect cut_top(wm_rect usable, int boundary);
@@ -12,24 +12,24 @@ wm_rect usable_area_apply_strut(wm_rect usable, const strut_context *context, co
 {
     const wm_rect *out = &context->output;
     const wm_rect *root = &context->root;
-    if (range_hits(&s->left, out->y, out->height)) {
+    if (range_hits(&s->left, root->width, out->y, out->height)) {
         usable = cut_left(usable, root->x + s->left.size);
     }
-    if (range_hits(&s->right, out->y, out->height)) {
+    if (range_hits(&s->right, root->width, out->y, out->height)) {
         usable = cut_right(usable, root->x + root->width - s->right.size);
     }
-    if (range_hits(&s->top, out->x, out->width)) {
+    if (range_hits(&s->top, root->height, out->x, out->width)) {
         usable = cut_top(usable, root->y + s->top.size);
     }
-    if (range_hits(&s->bottom, out->x, out->width)) {
+    if (range_hits(&s->bottom, root->height, out->x, out->width)) {
         usable = cut_bottom(usable, root->y + root->height - s->bottom.size);
     }
     return usable;
 }
 
-static bool range_hits(const strut_range *range, int start, int length)
+static bool range_hits(const strut_range *range, int limit, int start, int length)
 {
-    if (range->size <= 0) {
+    if (range->size <= 0 || range->size >= limit) {
         return false;
     }
     return range->start < start + length && range->end >= start;

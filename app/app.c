@@ -32,6 +32,9 @@ static gboolean on_terminate_signal(gpointer data);
 app *app_create(const app_options *options)
 {
     app *app = calloc(1, sizeof(*app));
+    if (app == NULL) {
+        return NULL;
+    }
 
     app->startup_command = g_strdup(options->startup_command);
     app->overrides = options->overrides;

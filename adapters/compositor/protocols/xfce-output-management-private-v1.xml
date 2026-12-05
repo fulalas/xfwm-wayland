@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<protocol name="xfce_output_private_v1">
+<protocol name="xfce_output_management_private_v1">
   <copyright>
     Copyright © 2026 Brian Tarricone &lt;brian@tarricone.org&gt;
 
@@ -100,7 +100,8 @@
 
     <event name="edid">
       <description summary="Advertises the EDID of a device">
-        Emitted on creation of the xfce_output_head_private_v1 instance.
+        Emitted on creation of the xfce_output_head_private_v1 instance, if the
+        EDID is available.
 
         The EDID data is raw binary data exposed by the monitor's hardware and
         will need to be parsed in order to be useful.

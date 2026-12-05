@@ -99,7 +99,7 @@ static void return_results(GDBusMethodInvocation *invocation, GVariant *results)
 static void return_shortcuts(GDBusMethodInvocation *invocation, const shortcuts_portal *portal,
                              const char *session);
 static GVariant *empty_vardict(void);
-static app_shortcut_request request_from(GVariant *shortcut);
+static app_shortcut_request request_from(GVariant *shortcut, GVariant **properties);
 static GVariant *shortcuts_of(const shortcuts_portal *portal, const char *session);
 static bool owns_session(const shortcuts_portal *portal, GDBusMethodInvocation *invocation,
                          const char *session);
@@ -288,16 +288,19 @@ static void bind_requests(shortcuts_portal *portal, const char *session, GVarian
     gsize count = g_variant_n_children(shortcuts);
     app_shortcut_request *requests = g_new0(app_shortcut_request, count);
     GVariant **children = g_new0(GVariant *, count);
+    GVariant **properties = g_new0(GVariant *, count);
 
     for (gsize i = 0; i < count; i++) {
         children[i] = g_variant_get_child_value(shortcuts, i);
-        requests[i] = request_from(children[i]);
+        requests[i] = request_from(children[i], &properties[i]);
     }
     app_shortcuts_bind(portal->shortcuts, session,
                        (app_shortcut_requests) { requests, count });
     for (gsize i = 0; i < count; i++) {
+        g_variant_unref(properties[i]);
         g_variant_unref(children[i]);
     }
+    g_free(properties);
     g_free(children);
     g_free(requests);
 }
@@ -337,17 +340,15 @@ static GVariant *empty_vardict(void)
     return g_variant_new_array(G_VARIANT_TYPE("{sv}"), NULL, 0);
 }
 
-static app_shortcut_request request_from(GVariant *shortcut)
+static app_shortcut_request request_from(GVariant *shortcut, GVariant **properties)
 {
     const char *id = NULL;
-    GVariant *properties = NULL;
     app_shortcut_request request = { 0 };
 
-    g_variant_get(shortcut, "(&s@a{sv})", &id, &properties);
+    g_variant_get(shortcut, "(&s@a{sv})", &id, properties);
     request.id = id;
-    g_variant_lookup(properties, "description", "&s", &request.description);
-    g_variant_lookup(properties, "preferred_trigger", "&s", &request.trigger);
-    g_variant_unref(properties);
+    g_variant_lookup(*properties, "description", "&s", &request.description);
+    g_variant_lookup(*properties, "preferred_trigger", "&s", &request.trigger);
     return request;
 }
 

@@ -23,9 +23,10 @@ executable(
   install_dir: get_option('libexecdir'),
 )
 
+screencast_portal_config_name = 'xdg-desktop-portal-wlr.conf'
 screencast_portal_config = configure_file(
-  input: 'xdg-desktop-portal-wlr.conf.in',
-  output: 'xdg-desktop-portal-wlr.conf',
+  input: screencast_portal_config_name + '.in',
+  output: screencast_portal_config_name,
   configuration: {'CHOOSER_PATH': screencast_chooser_path},
 )
 
@@ -42,7 +43,7 @@ test(
     'tests/test_pick.c',
     include_directories: include_directories('.'),
     c_args: [
-      '-DPORTAL_CONFIG="@0@"'.format(screencast_portal_config.full_path()),
+      '-DPORTAL_CONFIG="@0@"'.format(meson.current_build_dir() / screencast_portal_config_name),
       '-DCHOOSER_PATH="@0@"'.format(screencast_chooser_path),
     ],
     link_with: screencast_pick_lib,

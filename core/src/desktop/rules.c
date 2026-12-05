@@ -23,7 +23,11 @@ static bool switches_equal(wm_rule_switch a, wm_rule_switch b);
 static bool texts_equal(const char *a, const char *b);
 static bool rule_matches(const wm_window_rule *rule, const wm_window *window);
 static bool text_matches(const char *pattern, const char *text, wm_rule_match match);
-static wm_window_rule effect_for(const rule_set *set, const wm_window *window);
+static wm_window_rule effect_for(const rule_set *set, const rule_set *skip,
+                                 const wm_window *window);
+static wm_window_rule live_effect(const rule_set *set, const rule_set *old,
+                                  const wm_window *window);
+static void drop_unchanged_switch(wm_rule_switch *effect, wm_rule_switch changed);
 static void merge(wm_window_rule *effect, const wm_window_rule *rule);
 static void merge_switch(wm_rule_switch *into, wm_rule_switch from);
 static void apply_live(wm_desktop *desktop, wm_window *window, const wm_window_rule *effect);
@@ -45,7 +49,7 @@ void wm_desktop_set_window_rules(wm_desktop *desktop, const wm_window_rule *rule
     desktop->rules = copy_rules(rules, count);
     window_list targets = windows_hit_by_change(desktop, &old);
     for (size_t i = 0; i < targets.count; i++) {
-        wm_window_rule effect = effect_for(&desktop->rules, targets.items[i]);
+        wm_window_rule effect = live_effect(&desktop->rules, &old, targets.items[i]);
         apply_live(desktop, targets.items[i], &effect);
     }
     window_list_free(&targets);
@@ -55,7 +59,7 @@ void wm_desktop_set_window_rules(wm_desktop *desktop, const wm_window_rule *rule
 
 void rules_apply_to_new(wm_desktop *desktop, wm_window *window)
 {
-    wm_window_rule effect = effect_for(&desktop->rules, window);
+    wm_window_rule effect = effect_for(&desktop->rules, NULL, window);
     apply_states(desktop, window, &effect);
     if (effect.no_focus.is_set) {
         window->no_focus = effect.no_focus.on;
@@ -184,16 +188,44 @@ static bool text_matches(const char *pattern, const char *text, wm_rule_match ma
     return strcmp(pattern, subject) == 0;
 }
 
-static wm_window_rule effect_for(const rule_set *set, const wm_window *window)
+static wm_window_rule effect_for(const rule_set *set, const rule_set *skip,
+                                 const wm_window *window)
 {
     wm_window_rule effect;
     memset(&effect, 0, sizeof(effect));
     for (size_t i = 0; i < set->count; i++) {
-        if (rule_matches(&set->items[i], window)) {
+        if ((skip == NULL || !contains_rule(skip, &set->items[i]))
+            && rule_matches(&set->items[i], window)) {
             merge(&effect, &set->items[i]);
         }
     }
     return effect;
+}
+
+static wm_window_rule live_effect(const rule_set *set, const rule_set *old,
+                                  const wm_window *window)
+{
+    wm_window_rule effect = effect_for(set, NULL, window);
+    wm_window_rule changed = effect_for(set, old, window);
+    if (effect.anchor != changed.anchor || effect.margin != changed.margin) {
+        effect.anchor = WM_ANCHOR_NONE;
+    }
+    if (changed.output == NULL || !texts_equal(effect.output, changed.output)) {
+        effect.output = NULL;
+    }
+    effect.has_workspace = effect.has_workspace && changed.has_workspace
+                           && effect.workspace == changed.workspace;
+    drop_unchanged_switch(&effect.above, changed.above);
+    drop_unchanged_switch(&effect.skip_taskbar, changed.skip_taskbar);
+    drop_unchanged_switch(&effect.no_focus, changed.no_focus);
+    return effect;
+}
+
+static void drop_unchanged_switch(wm_rule_switch *effect, wm_rule_switch changed)
+{
+    if (!changed.is_set || effect->on != changed.on) {
+        effect->is_set = false;
+    }
 }
 
 static void merge(wm_window_rule *effect, const wm_window_rule *rule)

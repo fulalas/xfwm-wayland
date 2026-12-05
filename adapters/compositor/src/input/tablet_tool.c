@@ -20,6 +20,7 @@ static void warp(tablet_tool *tool, const tool_event *event);
 static void release_grab_when_idle(tablet_tool *tool);
 static void release_tip(tablet_tool *tool, uint32_t time_ms);
 static uint32_t emulated_button(uint32_t stylus_button);
+static void note_button_serial(tablet_tool *tool, uint32_t button);
 
 tablet_tool *tablet_tool_get(tablet_input *tablets, struct wlr_tablet_tool *tool)
 {
@@ -90,6 +91,7 @@ void tablet_tool_press_tip(tablet_tool *tool, const tool_event *event)
     }
     tablet_route_hold_target(tool);
     wlr_tablet_v2_tablet_tool_notify_down(tool->v2);
+    seat_note_input_serial(tool->owner->seat, tool->v2->down_serial);
     wlr_tablet_tool_v2_start_implicit_grab(tool->v2);
 }
 
@@ -102,11 +104,14 @@ void tablet_tool_release_tip(tablet_tool *tool, const tool_event *event)
     }
 }
 
-void tablet_input_release_tips(tablet_input *tablets, uint32_t time_ms)
+void tablet_input_release_tips(tablet_input *tablets, const struct wlr_input_device *device,
+                               uint32_t time_ms)
 {
     tablet_tool *tool;
     wl_list_for_each(tool, &tablets->tools, link) {
-        release_tip(tool, time_ms);
+        if (device == NULL || tool->tip_device == device) {
+            release_tip(tool, time_ms);
+        }
     }
 }
 
@@ -137,7 +142,19 @@ void tablet_tool_button(tablet_tool *tool, const button_input *input)
                                                     ? ZWP_TABLET_PAD_V2_BUTTON_STATE_PRESSED
                                                     : ZWP_TABLET_PAD_V2_BUTTON_STATE_RELEASED;
     wlr_tablet_v2_tablet_tool_notify_button(tool->v2, input->button, state);
+    if (input->pressed) {
+        note_button_serial(tool, input->button);
+    }
     release_grab_when_idle(tool);
+}
+
+static void note_button_serial(tablet_tool *tool, uint32_t button)
+{
+    for (size_t i = 0; i < tool->v2->num_buttons; i++) {
+        if (tool->v2->pressed_buttons[i] == button && tool->v2->pressed_serials[i] != UINT32_MAX) {
+            seat_note_input_serial(tool->owner->seat, tool->v2->pressed_serials[i]);
+        }
+    }
 }
 
 static tablet_tool *create_tool(tablet_input *tablets, struct wlr_tablet_tool *tool)
@@ -238,7 +255,7 @@ static void release_tip(tablet_tool *tool, uint32_t time_ms)
         tablet_route_tip_to_core(tool, &input);
         return;
     }
-    if (tool->route != TOOL_ROUTE_CLIENT) {
+    if (tool->route != TOOL_ROUTE_CLIENT && !tool->v2->is_down) {
         pointer_input_button(tool->owner->seat->pointer, &input);
         return;
     }

@@ -33,6 +33,11 @@ bool focus_accepts(const wm_desktop *desktop, const wm_window *window)
     return !desktop->config.focus.focus_hint || window_has_flag(window, WINDOW_HAS_FOCUS);
 }
 
+bool focus_can_take(const wm_desktop *desktop, const wm_window *window)
+{
+    return focus_accepts(desktop, window) && !window_is_dont_focus(window);
+}
+
 void focus_set(wm_desktop *desktop, wm_window *window)
 {
     wm_window *modal = window ? transient_modal_for(desktop, window) : NULL;
@@ -116,7 +121,7 @@ void focus_pointer_entered(wm_desktop *desktop, wm_window *window)
         return;
     }
     timers_cancel_kind(desktop, TIMER_FOCUS);
-    if (window->type == WM_TYPE_DOCK || window->type == WM_TYPE_DESKTOP) {
+    if (window->no_focus || window->type == WM_TYPE_DOCK || window->type == WM_TYPE_DESKTOP) {
         return;
     }
     if (desktop->config.focus.focus_delay_ms > 0) {
@@ -129,7 +134,9 @@ void focus_pointer_entered(wm_desktop *desktop, wm_window *window)
 
 void focus_on_delay_elapsed(wm_desktop *desktop, wm_window *window)
 {
-    focus_set(desktop, window);
+    if (window->visible && !window->no_focus) {
+        focus_set(desktop, window);
+    }
 }
 
 void focus_on_raise_delay_elapsed(wm_desktop *desktop)
@@ -156,8 +163,8 @@ wm_window *focus_window_at(const wm_desktop *desktop, wm_point point, const wind
     const window_list *stack = &desktop->stack;
     for (size_t i = stack->count; i > 0; i--) {
         wm_window *window = stack->items[i - 1];
-        if (window->visible && window_is_regular_focusable(window)
-            && !is_excluded(exclude, window) && frame_contains(desktop, window, point)) {
+        if (is_pass_candidate(desktop, window, exclude) && window_is_regular_focusable(window)
+            && frame_contains(desktop, window, point)) {
             return window;
         }
     }
@@ -212,8 +219,7 @@ static bool is_excluded(const window_list *exclude, const wm_window *window)
 static bool is_pass_candidate(const wm_desktop *desktop, const wm_window *window,
                               const window_list *exclude)
 {
-    return window->visible && focus_accepts(desktop, window) && !window_is_dont_focus(window)
-           && !is_excluded(exclude, window);
+    return window->visible && focus_can_take(desktop, window) && !is_excluded(exclude, window);
 }
 
 static wm_window *pass_target(wm_desktop *desktop, wm_window *window, const window_list *exclude)
@@ -232,8 +238,7 @@ static bool is_focus_stealing_prevented(const wm_desktop *desktop, const wm_wind
 {
     const wm_window *focused = desktop->focus.focused;
     if (focused == NULL || !desktop->config.focus.prevent_focus_stealing
-        || !focus_accepts(desktop, window) || window_is_dont_focus(window)
-        || window_has_state(window, WM_STATE_MODAL)) {
+        || !focus_can_take(desktop, window) || window_has_state(window, WM_STATE_MODAL)) {
         return false;
     }
     if (focused->layer != window->layer) {
@@ -248,8 +253,8 @@ static bool new_window_gets_focus(const wm_desktop *desktop, const wm_window *wi
     if (window_has_state(window, WM_STATE_MODAL)) {
         return true;
     }
-    if (!focus_accepts(desktop, window) || window_is_dont_focus(window)
-        || window->skip_initial_focus || is_focus_stealing_prevented(desktop, window)) {
+    if (!focus_can_take(desktop, window) || window->skip_initial_focus
+        || is_focus_stealing_prevented(desktop, window)) {
         return false;
     }
     if (focused != NULL && desktop->config.focus.prevent_focus_stealing
@@ -307,8 +312,7 @@ static wm_window *focus_top_most(const wm_desktop *desktop, wm_layer layer,
     const window_list *stack = &desktop->stack;
     for (size_t i = 0; i < stack->count; i++) {
         wm_window *window = stack->items[i];
-        if (!focus_accepts(desktop, window) || window_is_dont_focus(window)
-            || is_excluded(exclude, window)) {
+        if (!focus_can_take(desktop, window) || is_excluded(exclude, window)) {
             continue;
         }
         if (window->layer > layer) {

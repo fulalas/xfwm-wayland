@@ -223,7 +223,11 @@ static void sleep_displays(idle *i)
         if (!output_is_active(o) || !wlr_output->enabled || i->asleep_count == ASLEEP_OUTPUTS_MAX) {
             continue;
         }
-        i->asleep_outputs[i->asleep_count++] = strdup(wlr_output->name);
+        char *name = strdup(wlr_output->name);
+        if (name == NULL) {
+            continue;
+        }
+        i->asleep_outputs[i->asleep_count++] = name;
         output_power_set(i->server, o, false);
     }
 }

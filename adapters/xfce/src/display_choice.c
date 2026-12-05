@@ -34,10 +34,10 @@ static void match_profile(void *key, void *value, void *data);
 static char *top_level_name(const char *key);
 static bool is_matching_user_profile(const profile_match *match, const char *profile);
 static output_census take_census(const profile_match *match, const char *profile);
-static void count_output(output_census *census, const profile_match *match,
+static void count_output(output_census *census, const profile_match *match, bool *used,
                          const display_key *output);
 static guint display_count(const profile_match *match);
-static bool is_connected(const profile_match *match, const char *edid);
+static bool claim_display(const profile_match *match, bool *used, const char *edid);
 
 char *display_profile_choose(GHashTable *table, char **const *displays)
 {
@@ -103,6 +103,7 @@ static bool is_matching_user_profile(const profile_match *match, const char *pro
 static output_census take_census(const profile_match *match, const char *profile)
 {
     output_census census = { 0 };
+    bool *used = g_new0(bool, display_count(match));
     GHashTableIter iter;
     void *key;
 
@@ -112,14 +113,15 @@ static output_census take_census(const profile_match *match, const char *profile
         display_key output = { .profile = profile, .connector = name, .leaf = "EDID" };
 
         if (name) {
-            count_output(&census, match, &output);
+            count_output(&census, match, used, &output);
         }
         g_free(name);
     }
+    g_free(used);
     return census;
 }
 
-static void count_output(output_census *census, const profile_match *match,
+static void count_output(output_census *census, const profile_match *match, bool *used,
                          const display_key *output)
 {
     const char *edid = display_table_text(match->table, output);
@@ -129,7 +131,7 @@ static void count_output(output_census *census, const profile_match *match,
         return;
     }
     census->with_edid++;
-    if (is_connected(match, edid)) {
+    if (claim_display(match, used, edid)) {
         census->matching++;
     }
 }
@@ -144,10 +146,11 @@ static guint display_count(const profile_match *match)
     return count;
 }
 
-static bool is_connected(const profile_match *match, const char *edid)
+static bool claim_display(const profile_match *match, bool *used, const char *edid)
 {
     for (guint i = 0; match->displays[i] != NULL; i++) {
-        if (g_strv_contains((const char *const *) match->displays[i], edid)) {
+        if (!used[i] && g_strv_contains((const char *const *) match->displays[i], edid)) {
+            used[i] = true;
             return true;
         }
     }

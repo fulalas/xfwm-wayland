@@ -133,6 +133,9 @@ static bool read_toc(FILE *file, toc_table *toc)
         || !read_u32(file, &version) || !read_u32(file, &count)) {
         return false;
     }
+    if (header < FILE_HEADER_LENGTH) {
+        return false;
+    }
     uint32_t skip = header - FILE_HEADER_LENGTH;
     if ((skip != 0 && fseek(file, (long) skip, SEEK_CUR) == EOF) || count > MAX_TOC_ENTRIES) {
         return false;

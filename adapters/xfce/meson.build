@@ -51,6 +51,17 @@ xfce_logic = static_library(
                  display_hash_dep],
 )
 
+xfce_deps = [
+  wm_core_dep,
+  xfce_glib_dep,
+  xfce_gio_dep,
+  xfce_gio_unix_dep,
+  xfce_xfconf_dep,
+  xfce_xkbcommon_dep,
+  xfce_cairo_dep,
+  xfce_pixbuf_dep,
+]
+
 xfce_lib = static_library(
   'xfce',
   files(
@@ -86,31 +97,13 @@ xfce_lib = static_library(
   include_directories: xfce_inc,
   c_args: ['-DXFCE_HELPER_INSTALL_PATH="@0@"'.format(xfce_helper_install_path),
             '-DXFCE_AUTOSTART_PATH="@0@"'.format(xfwm_config_dir / 'autostart')],
-  dependencies: [
-    wm_core_dep,
-    xfce_glib_dep,
-    xfce_gio_dep,
-    xfce_gio_unix_dep,
-    xfce_xfconf_dep,
-    xfce_xkbcommon_dep,
-    xfce_cairo_dep,
-    xfce_pixbuf_dep,
-  ],
+  dependencies: xfce_deps,
 )
 
 xfce_dep = declare_dependency(
   link_with: [xfce_lib, xfce_logic],
   include_directories: xfce_inc,
-  dependencies: [
-    wm_core_dep,
-    xfce_glib_dep,
-    xfce_gio_dep,
-    xfce_gio_unix_dep,
-    xfce_xfconf_dep,
-    xfce_xkbcommon_dep,
-    xfce_cairo_dep,
-    xfce_pixbuf_dep,
-  ],
+  dependencies: xfce_deps,
 )
 
 xfce_tests = ['accelerator', 'app_shortcuts', 'accessibility', 'config', 'display_off', 'displays', 'input', 'pointer_prefs', 'protocol', 'session', 'shortcuts', 'window_rules', 'workspace_rows']

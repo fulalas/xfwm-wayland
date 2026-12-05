@@ -29,12 +29,20 @@ struct workspace_protocol {
     struct wl_listener layout_change;
 };
 
+typedef struct {
+    const char *names[WM_WORKSPACE_MAX];
+    size_t count;
+} pending_names;
+
 static void handle_commit(struct wl_listener *listener, void *data);
 static void handle_layout_change(struct wl_listener *listener, void *data);
 static void apply_request(workspace_protocol *workspaces,
-                          const struct wlr_ext_workspace_v1_request *request);
+                          const struct wlr_ext_workspace_v1_request *request,
+                          pending_names *pending);
+static void create_named(workspace_protocol *workspaces, const char *name,
+                         pending_names *pending);
 static void switch_to(workspace_protocol *workspaces, int index);
-static void remove_at(workspace_protocol *workspaces, int index);
+static void remove_at(workspace_protocol *workspaces, int index, pending_names *pending);
 static int index_of(const workspace_protocol *workspaces,
                     const struct wlr_ext_workspace_handle_v1 *handle);
 static void destroy_all(workspace_protocol *workspaces);
@@ -107,8 +115,12 @@ static void handle_commit(struct wl_listener *listener, void *data)
     workspace_protocol *w = wl_container_of(listener, w, commit);
     const struct wlr_ext_workspace_v1_commit_event *event = data;
     const struct wlr_ext_workspace_v1_request *request;
+    pending_names pending = {0};
     wl_list_for_each(request, event->requests, link) {
-        apply_request(w, request);
+        apply_request(w, request, &pending);
+    }
+    if (pending.count > 0) {
+        wm_desktop_rename_workspaces(w->server->desktop, pending.names, pending.count);
     }
 }
 
@@ -131,22 +143,33 @@ static void handle_layout_change(struct wl_listener *listener, void *data)
 }
 
 static void apply_request(workspace_protocol *w,
-                          const struct wlr_ext_workspace_v1_request *request)
+                          const struct wlr_ext_workspace_v1_request *request,
+                          pending_names *pending)
 {
-    wm_desktop *desktop = w->server->desktop;
     switch (request->type) {
     case WLR_EXT_WORKSPACE_V1_REQUEST_CREATE_WORKSPACE:
-        wm_desktop_add_workspace(desktop);
+        create_named(w, request->create_workspace.name, pending);
         break;
     case WLR_EXT_WORKSPACE_V1_REQUEST_ACTIVATE:
         switch_to(w, index_of(w, request->activate.workspace));
         break;
     case WLR_EXT_WORKSPACE_V1_REQUEST_REMOVE:
-        remove_at(w, index_of(w, request->remove.workspace));
+        remove_at(w, index_of(w, request->remove.workspace), pending);
         break;
     default:
         break;
     }
+}
+
+static void create_named(workspace_protocol *w, const char *name, pending_names *pending)
+{
+    int index = w->count;
+    wm_desktop_add_workspace(w->server->desktop);
+    if (name == NULL || name[0] == '\0' || w->count != index + 1) {
+        return;
+    }
+    pending->names[index] = name;
+    pending->count = (size_t) index + 1;
 }
 
 static void switch_to(workspace_protocol *w, int index)
@@ -156,11 +179,13 @@ static void switch_to(workspace_protocol *w, int index)
     }
 }
 
-static void remove_at(workspace_protocol *w, int index)
+static void remove_at(workspace_protocol *w, int index, pending_names *pending)
 {
-    if (index >= 0) {
-        wm_desktop_remove_workspace(w->server->desktop, index);
+    if (index < 0) {
+        return;
     }
+    pending->count = 0;
+    wm_desktop_remove_workspace(w->server->desktop, index);
 }
 
 static int index_of(const workspace_protocol *w, const struct wlr_ext_workspace_handle_v1 *handle)

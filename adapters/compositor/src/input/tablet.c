@@ -57,6 +57,7 @@ void tablet_input_destroy(tablet_input *tablets)
     tablet_tool *tool;
     tablet_tool *next_tool;
     wl_list_for_each_safe(tool, next_tool, &tablets->tools, link) {
+        tool->tip_down = false;
         tablet_tool_free(tool);
     }
     tablet_device *tablet;

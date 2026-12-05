@@ -12,23 +12,24 @@ enum {
 
 static const char default_cursor_theme[] = "default";
 
-static bool lookup_bool(const setting_source *source, const char *key, bool fallback);
-static int lookup_int(const setting_source *source, const char *key, int fallback);
 static void copy_text(const setting_source *source, const char *key, char *target);
 static void copy_options(const setting_source *layout, char *target);
 static void copy_system(const system_keymap *system, system_keymap_field field, char *target);
 
 keyboard_prefs input_keyboard_prefs_from(const keyboard_sources *sources)
 {
-    keyboard_prefs prefs = { .numlock = lookup_bool(&sources->keyboards, "Numlock", false) };
+    keyboard_prefs prefs = {
+        .numlock = setting_source_bool(&sources->keyboards, "Numlock", false),
+    };
 
     prefs.repeat_delay_ms =
-        lookup_int(&sources->keyboards, "KeyRepeat/Delay", DEFAULT_REPEAT_DELAY_MS);
-    prefs.repeat_rate = lookup_int(&sources->keyboards, "KeyRepeat/Rate", DEFAULT_REPEAT_RATE);
-    if (!lookup_bool(&sources->keyboards, "KeyRepeat", true)) {
+        setting_source_int(&sources->keyboards, "KeyRepeat/Delay", DEFAULT_REPEAT_DELAY_MS);
+    prefs.repeat_rate =
+        setting_source_int(&sources->keyboards, "KeyRepeat/Rate", DEFAULT_REPEAT_RATE);
+    if (!setting_source_bool(&sources->keyboards, "KeyRepeat", true)) {
         prefs.repeat_rate = 0;
     }
-    if (lookup_bool(&sources->layout, "XkbDisable", true)) {
+    if (setting_source_bool(&sources->layout, "XkbDisable", true)) {
         copy_system(sources->system, SYSTEM_KEYMAP_LAYOUT, prefs.layout);
         copy_system(sources->system, SYSTEM_KEYMAP_VARIANT, prefs.variant);
         copy_system(sources->system, SYSTEM_KEYMAP_MODEL, prefs.model);
@@ -45,34 +46,20 @@ keyboard_prefs input_keyboard_prefs_from(const keyboard_sources *sources)
 cursor_prefs input_cursor_prefs_from(const cursor_sources *sources)
 {
     const char *theme = setting_source_lookup(&sources->xsettings, "Gtk/CursorThemeName");
-    int size = lookup_int(&sources->xsettings, "Gtk/CursorThemeSize", 0);
+    int size = setting_source_int(&sources->xsettings, "Gtk/CursorThemeSize", 0);
     cursor_prefs prefs = { .size = size };
 
     if (!theme || *theme == '\0') {
         theme = setting_source_lookup(&sources->environment, "XCURSOR_THEME");
     }
     if (prefs.size <= 0) {
-        prefs.size = lookup_int(&sources->environment, "XCURSOR_SIZE", 0);
+        prefs.size = setting_source_int(&sources->environment, "XCURSOR_SIZE", 0);
     }
     if (prefs.size <= 0) {
         prefs.size = DEFAULT_CURSOR_SIZE;
     }
     g_strlcpy(prefs.theme, theme && *theme ? theme : default_cursor_theme, sizeof(prefs.theme));
     return prefs;
-}
-
-static bool lookup_bool(const setting_source *source, const char *key, bool fallback)
-{
-    optional_bool value = input_bool_from_text(setting_source_lookup(source, key));
-
-    return value.is_set ? value.value : fallback;
-}
-
-static int lookup_int(const setting_source *source, const char *key, int fallback)
-{
-    optional_int value = input_int_from_text(setting_source_lookup(source, key));
-
-    return value.is_set ? value.value : fallback;
 }
 
 static void copy_text(const setting_source *source, const char *key, char *target)

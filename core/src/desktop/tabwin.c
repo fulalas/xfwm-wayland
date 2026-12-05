@@ -16,7 +16,6 @@ enum {
 };
 
 static const double WIN_MAX_RATIO = 0.80;
-static const char LABEL_SAMPLE[] = "Xy";
 
 typedef struct grid_layout {
     int columns;
@@ -86,8 +85,8 @@ size_t tabwin_select_delta(const tabwin_grid *grid, grid_selection selection, wm
 static int label_height(const wm_desktop *desktop)
 {
     const wm_environment *environment = &desktop->ports.environment;
-    wm_size size = environment->measure_title(environment->self, LABEL_SAMPLE);
-    return size.height > 0 ? size.height : DEFAULT_LABEL_HEIGHT;
+    int height = environment->ui_line_height(environment->self);
+    return height > 0 ? height : DEFAULT_LABEL_HEIGHT;
 }
 
 static void compute_icon_grid(tabwin_grid *grid, size_t count, int label)

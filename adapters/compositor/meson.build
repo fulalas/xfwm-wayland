@@ -381,6 +381,27 @@ compositor_sources = files(
   'src/output/zoom_render.c',
 )
 
+compositor_public_deps = [
+  wm_core_dep,
+  wlroots_dep,
+  wayland_server_dep,
+  xkbcommon_dep,
+  libinput_dep,
+  pixman_dep,
+  cairo_dep,
+  json_glib_dep,
+  rsvg_dep,
+  xcb_dep,
+  xcb_ewmh_dep,
+  xcb_icccm_dep,
+  xcb_shape_dep,
+  xcb_xfixes_dep,
+  libdrm_dep,
+  egl_dep,
+  compositor_m_dep,
+  compositor_dl_dep,
+]
+
 compositor_lib = static_library(
   'compositor',
   compositor_sources,
@@ -395,53 +416,13 @@ compositor_lib = static_library(
   xwayland_grab_files,
   include_directories: [compositor_api_inc, core_inc, include_directories('src')],
   c_args: compositor_c_args,
-  dependencies: [
-    wm_core_dep,
-    display_hash_dep,
-    wlroots_dep,
-    wayland_server_dep,
-    xkbcommon_dep,
-    libinput_dep,
-    pixman_dep,
-    cairo_dep,
-    glib_dep,
-    json_glib_dep,
-    rsvg_dep,
-    xcb_dep,
-    xcb_ewmh_dep,
-    xcb_icccm_dep,
-    xcb_shape_dep,
-    xcb_xfixes_dep,
-    libdrm_dep,
-    egl_dep,
-    compositor_m_dep,
-    compositor_dl_dep,
-  ],
+  dependencies: compositor_public_deps + [display_hash_dep, glib_dep],
 )
 
 compositor_dep = declare_dependency(
   link_with: compositor_lib,
   include_directories: [include_directories('include'), core_inc],
-  dependencies: [
-    wm_core_dep,
-    wlroots_dep,
-    wayland_server_dep,
-    xkbcommon_dep,
-    libinput_dep,
-    pixman_dep,
-    cairo_dep,
-    json_glib_dep,
-    rsvg_dep,
-    xcb_dep,
-    xcb_ewmh_dep,
-    xcb_icccm_dep,
-    xcb_shape_dep,
-    xcb_xfixes_dep,
-    libdrm_dep,
-    egl_dep,
-    compositor_m_dep,
-    compositor_dl_dep,
-  ],
+  dependencies: compositor_public_deps,
 )
 
 subdir('tests')

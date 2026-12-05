@@ -2,7 +2,6 @@
 #define XFCE_SHORTCUTS_PORTAL_H
 
 #include <stddef.h>
-#include <stdint.h>
 
 #include "wm/keys.h"
 #include "wm/ports.h"

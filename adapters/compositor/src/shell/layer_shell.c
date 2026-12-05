@@ -109,7 +109,8 @@ void layer_shell_rehome_surfaces(layer_shell *shell)
     output *fallback = NULL;
     layer_surface *surface;
     wl_list_for_each(surface, &shell->surfaces, link) {
-        if (layer_surface_output(surface) != NULL) {
+        output *current = layer_surface_output(surface);
+        if (current != NULL && (!surface->auto_output || output_is_active(current))) {
             continue;
         }
         if (fallback == NULL) {
@@ -119,6 +120,7 @@ void layer_shell_rehome_surfaces(layer_shell *shell)
             }
         }
         surface->wlr->output = output_wlr(fallback);
+        surface->auto_output = true;
         output_announce_scale(fallback, surface->wlr->surface);
     }
 }

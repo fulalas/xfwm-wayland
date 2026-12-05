@@ -12,6 +12,7 @@ static wm_output_info environment_output_at_index(void *self, size_t index);
 static wm_point environment_pointer_position(void *self);
 static uint32_t environment_now_ms(void *self);
 static wm_size environment_measure_title(void *self, const char *text);
+static int environment_ui_line_height(void *self);
 static bool environment_menu_item_matches_key(void *self, const wm_menu_entry *entry,
                                               uint32_t keysym);
 
@@ -24,6 +25,7 @@ wm_environment compositor_environment(compositor *c)
         .pointer_position = environment_pointer_position,
         .now_ms = environment_now_ms,
         .measure_title = environment_measure_title,
+        .ui_line_height = environment_ui_line_height,
         .menu_item_matches_key = environment_menu_item_matches_key,
     };
     return environment;
@@ -62,6 +64,12 @@ static wm_size environment_measure_title(void *self, const char *text)
 {
     compositor *c = self;
     return c->painter->measure_title(c->painter->self, text);
+}
+
+static int environment_ui_line_height(void *self)
+{
+    compositor *c = self;
+    return c->painter->osd.line_height(c->painter->osd.self);
 }
 
 static bool environment_menu_item_matches_key(void *self, const wm_menu_entry *entry,

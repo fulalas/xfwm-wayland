@@ -1,5 +1,6 @@
 #include "cursor_sprite.h"
 
+#include <limits.h>
 #include <math.h>
 #include <stdlib.h>
 #include <wlr/types/wlr_buffer.h>
@@ -281,5 +282,6 @@ static void drop_resized(cursor_sprite *sprite)
 static void schedule_next(cursor_sprite *sprite, uint32_t delay_ms)
 {
     bool animated = frame_count(sprite) > 1 && delay_ms > 0;
-    wl_event_source_timer_update(sprite->timer, animated ? (int) delay_ms : 0);
+    int delay = delay_ms > INT_MAX ? INT_MAX : (int) delay_ms;
+    wl_event_source_timer_update(sprite->timer, animated ? delay : 0);
 }

@@ -124,8 +124,22 @@ static xdg_view *view_of_resource(struct wl_resource *resource)
 static void handle_new_toplevel(struct wl_listener *listener, void *data)
 {
     xdg_shell *shell = wl_container_of(listener, shell, new_toplevel);
-    if (xdg_view_create(shell->server, data) == NULL) {
+    struct wlr_xdg_toplevel *toplevel = data;
+    xdg_view *xv = xdg_view_create(shell->server, toplevel);
+    if (xv == NULL) {
         wlr_log(WLR_ERROR, "cannot track a new toplevel");
+        return;
+    }
+    struct wlr_server_decoration_manager *kde = shell->server->globals.server_decoration;
+    if (kde == NULL) {
+        return;
+    }
+    struct wlr_server_decoration *decoration;
+    wl_list_for_each(decoration, &kde->decorations, link) {
+        if (decoration->surface == toplevel->base->surface) {
+            xdg_view_attach_kde_decoration(xv, decoration);
+            break;
+        }
     }
 }
 

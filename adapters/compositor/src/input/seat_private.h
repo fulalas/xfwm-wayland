@@ -43,6 +43,10 @@ typedef struct seat_focus {
     struct wlr_surface *current;
 } seat_focus;
 
+enum {
+    INPUT_SERIALS_MAX = 8,
+};
+
 struct seat {
     compositor *server;
     struct wlr_seat *wlr_seat;
@@ -67,6 +71,8 @@ struct seat {
     struct wl_listener keyboard_grab_end;
     struct wl_event_source *warp_motion;
     struct wl_event_source *repick;
+    uint32_t input_serials[INPUT_SERIALS_MAX];
+    size_t next_input_serial;
 };
 
 void seat_track_device(seat *seat, struct wlr_input_device *device);
@@ -82,6 +88,7 @@ void keyboards_destroy(keyboards *keyboards);
 void keyboards_add(keyboards *keyboards, struct wlr_keyboard *keyboard);
 void keyboards_add_virtual(keyboards *keyboards, struct wlr_keyboard *keyboard);
 void keyboards_reload(keyboards *keyboards);
+void seat_note_input_serial(seat *seat, uint32_t serial);
 size_t keyboards_forwarded_keys(const keyboards *keyboards, const struct wlr_keyboard *keyboard,
                                 uint32_t *keys);
 shortcuts *shortcuts_create(seat *seat);
@@ -129,13 +136,15 @@ void touch_input_cancel_all(touch_input *touch);
 bool touch_input_position(touch_input *touch, int32_t id, layout_point *position);
 tablet_input *tablet_input_create(seat *seat);
 void tablet_input_destroy(tablet_input *tablet);
-void tablet_input_release_tips(tablet_input *tablet, uint32_t time_ms);
+void tablet_input_release_tips(tablet_input *tablet, const struct wlr_input_device *device,
+                               uint32_t time_ms);
 bool tablet_input_holds_serial(const tablet_input *tablet, uint32_t serial);
 gestures *gestures_create(seat *seat);
 void gestures_destroy(gestures *gestures);
 constraints *constraints_create(seat *seat);
 void constraints_destroy(constraints *constraints);
 motion_delta constraints_filter_motion(const constraints *constraints, motion_delta delta);
+void constraints_pointer_moved(constraints *constraints);
 selection *selection_create(seat *seat);
 void selection_destroy(selection *selection);
 void selection_drag_moved(selection *selection);

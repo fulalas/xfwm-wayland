@@ -8,6 +8,8 @@
 #include "decorations.h"
 #include "frame_bands.h"
 
+enum { SPARE_COUNT = 3 };
+
 typedef struct band_mark {
     bool painted;
     wm_rect rect;
@@ -30,7 +32,7 @@ struct decorations {
     band_set main;
     band_set mirror;
     band_paint shown[FRAME_BAND_COUNT];
-    band_paint spare[FRAME_BAND_COUNT];
+    band_paint spare[FRAME_BAND_COUNT][SPARE_COUNT];
     wm_decor_layout painted_layout;
     char *painted_title;
     cairo_surface_t *painted_icon;
@@ -67,6 +69,7 @@ static bool spare_fits(const band_paint *spare, const decor_paint *paint, const 
 static band_paint render_paint(const decorations *decorations, const decor_paint *paint,
                                const wm_rect *rect);
 static void release_paint(band_paint *paint);
+static void release_spares(band_paint *spares);
 static void release_paints(decorations *decorations);
 static bool band_set_create(band_set *set, struct wlr_scene_tree *parent);
 static void band_set_destroy(band_set *set);
@@ -207,8 +210,7 @@ static bool title_changed(const decorations *d, const decor_paint *paint)
     if (d->painted_title == NULL || strcmp(d->painted_title, title) != 0) {
         return true;
     }
-    return memcmp(&d->painted_layout.title_text, &paint->layout->title_text,
-                  sizeof(paint->layout->title_text)) != 0;
+    return !wm_text_op_equals(&d->painted_layout.title_text, &paint->layout->title_text);
 }
 
 static void remember_title(decorations *d, const char *title)
@@ -267,7 +269,7 @@ static bool op_touches(const wm_paint_op *op, const wm_rect *band)
 
 static void repaint_band(decorations *d, const decor_paint *paint, const band_job *job)
 {
-    release_paint(&d->spare[job->band]);
+    release_spares(d->spare[job->band]);
     release_paint(&d->shown[job->band]);
     d->shown[job->band] = render_paint(d, paint, &job->rect);
     band_set_attach(&d->main, job, d->shown[job->band].buffer);
@@ -277,15 +279,21 @@ static void repaint_band(decorations *d, const decor_paint *paint, const band_jo
 static void realign_band(decorations *d, const decor_paint *paint, const band_job *job)
 {
     band_paint *shown = &d->shown[job->band];
-    band_paint *spare = &d->spare[job->band];
+    band_paint *spares = d->spare[job->band];
     band_paint previous = *shown;
-    if (spare_fits(spare, paint, job)) {
-        *shown = *spare;
+    int hit = 0;
+    while (hit < SPARE_COUNT && !spare_fits(&spares[hit], paint, job)) {
+        hit++;
+    }
+    if (hit < SPARE_COUNT) {
+        *shown = spares[hit];
     } else {
-        release_paint(spare);
+        hit = SPARE_COUNT - 1;
+        release_paint(&spares[hit]);
         *shown = render_paint(d, paint, &job->rect);
     }
-    *spare = previous;
+    memmove(&spares[1], &spares[0], (size_t) hit * sizeof(spares[0]));
+    spares[0] = previous;
     band_set_attach(&d->main, job, shown->buffer);
 }
 
@@ -333,11 +341,18 @@ static void release_paint(band_paint *paint)
     *paint = (band_paint){0};
 }
 
+static void release_spares(band_paint *spares)
+{
+    for (int i = 0; i < SPARE_COUNT; i++) {
+        release_paint(&spares[i]);
+    }
+}
+
 static void release_paints(decorations *d)
 {
     for (int i = 0; i < FRAME_BAND_COUNT; i++) {
         release_paint(&d->shown[i]);
-        release_paint(&d->spare[i]);
+        release_spares(d->spare[i]);
     }
 }
 

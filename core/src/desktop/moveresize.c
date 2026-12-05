@@ -247,7 +247,9 @@ static void finish(wm_desktop *desktop)
         finish_resize(desktop, window);
     }
     window->frozen = false;
-    window->moving_edges = 0;
+    if (wm_size_equals(window->drawn, (wm_size) {window->client.width, window->client.height})) {
+        window->moving_edges = 0;
+    }
     window_placed(window);
     window_mark_dirty(window);
     end_session(desktop);

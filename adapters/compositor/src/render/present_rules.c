@@ -22,8 +22,15 @@ int64_t vblank_clock_next(const vblank_clock *clock, int64_t time_ns)
     if (time_ns < clock->last_ns) {
         return clock->last_ns;
     }
-    int64_t periods = (time_ns - clock->last_ns) / clock->refresh_ns + 1;
-    return clock->last_ns + periods * clock->refresh_ns;
+    int64_t elapsed = 0;
+    int64_t step = 0;
+    int64_t next = 0;
+    if (__builtin_sub_overflow(time_ns, clock->last_ns, &elapsed)
+        || __builtin_mul_overflow(elapsed / clock->refresh_ns + 1, clock->refresh_ns, &step)
+        || __builtin_add_overflow(clock->last_ns, step, &next)) {
+        return INT64_MAX;
+    }
+    return next;
 }
 
 int64_t vblank_clock_next_frame(const vblank_clock *clock, int64_t now_ns)

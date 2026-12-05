@@ -6,14 +6,14 @@
 #include <glib.h>
 
 static const char default_theme[] = "Default";
-static const char default_hdpi_theme[] = "Default-xhdpi";
+static const char default_hdpi_theme[] = "Default-hdpi";
+static const char default_xhdpi_theme[] = "Default-xhdpi";
 static const char system_themes_dir[] = "/usr/share/themes";
 static const char theme_subdir[] = "xfwm4";
 static const char themerc_name[] = "themerc";
 
-enum {
-    HDPI_SCALE = 2,
-};
+static const double hdpi_scale = 1.5;
+static const double xhdpi_scale = 2.0;
 
 static const char *scaled_name(const char *name, double max_output_scale);
 static char *find_dir(const char *name, double max_output_scale);
@@ -35,7 +35,10 @@ void appearance_theme_location_clear(theme_location *location)
 static const char *scaled_name(const char *name, double max_output_scale)
 {
     if (name == NULL || name[0] == '\0' || strcmp(name, default_theme) == 0) {
-        return max_output_scale >= HDPI_SCALE ? default_hdpi_theme : default_theme;
+        if (max_output_scale >= xhdpi_scale) {
+            return default_xhdpi_theme;
+        }
+        return max_output_scale >= hdpi_scale ? default_hdpi_theme : default_theme;
     }
     return name;
 }

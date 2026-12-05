@@ -15,10 +15,7 @@
         MA 02110-1301, USA.
  */
 
-#ifdef HAVE_CONFIG_H
-#include "config.h"
-#endif
-
+#include <math.h>
 #include <string.h>
 #include <glib.h>
 
@@ -48,7 +45,7 @@ svgParseLength (const gchar *s, gdouble *v)
     gchar *end;
 
     *v = g_ascii_strtod (s, &end);
-    if (end == s)
+    if (end == s || !isfinite (*v))
     {
         return FALSE;
     }

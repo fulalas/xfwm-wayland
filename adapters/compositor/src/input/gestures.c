@@ -74,6 +74,7 @@ static void handle_swipe_update(struct wl_listener *listener, void *data)
 {
     gestures *g = wl_container_of(listener, g, swipe_update);
     const struct wlr_pointer_swipe_update_event *event = data;
+    seat_notify_activity(g->seat);
     wlr_pointer_gestures_v1_send_swipe_update(g->protocol, g->seat->wlr_seat, event->time_msec,
                                               event->dx, event->dy);
 }
@@ -82,6 +83,7 @@ static void handle_swipe_end(struct wl_listener *listener, void *data)
 {
     gestures *g = wl_container_of(listener, g, swipe_end);
     const struct wlr_pointer_swipe_end_event *event = data;
+    seat_notify_activity(g->seat);
     wlr_pointer_gestures_v1_send_swipe_end(g->protocol, g->seat->wlr_seat, event->time_msec,
                                            event->cancelled);
 }
@@ -99,6 +101,7 @@ static void handle_pinch_update(struct wl_listener *listener, void *data)
 {
     gestures *g = wl_container_of(listener, g, pinch_update);
     const struct wlr_pointer_pinch_update_event *event = data;
+    seat_notify_activity(g->seat);
     wlr_pointer_gestures_v1_send_pinch_update(g->protocol, g->seat->wlr_seat, event->time_msec,
                                               event->dx, event->dy, event->scale,
                                               event->rotation);
@@ -108,6 +111,7 @@ static void handle_pinch_end(struct wl_listener *listener, void *data)
 {
     gestures *g = wl_container_of(listener, g, pinch_end);
     const struct wlr_pointer_pinch_end_event *event = data;
+    seat_notify_activity(g->seat);
     wlr_pointer_gestures_v1_send_pinch_end(g->protocol, g->seat->wlr_seat, event->time_msec,
                                            event->cancelled);
 }
@@ -125,6 +129,7 @@ static void handle_hold_end(struct wl_listener *listener, void *data)
 {
     gestures *g = wl_container_of(listener, g, hold_end);
     const struct wlr_pointer_hold_end_event *event = data;
+    seat_notify_activity(g->seat);
     wlr_pointer_gestures_v1_send_hold_end(g->protocol, g->seat->wlr_seat, event->time_msec,
                                           event->cancelled);
 }

@@ -36,6 +36,7 @@ static wm_output_info output_at_index(void *self, size_t index);
 static wm_point pointer_position(void *self);
 static uint32_t now_ms(void *self);
 static wm_size measure_title(void *self, const char *text);
+static int ui_line_height(void *self);
 static bool menu_item_matches_key(void *self, const wm_menu_entry *entry, uint32_t keysym);
 static void set_all_states(wm_size sizes[WM_FRAME_STATE_COUNT], wm_size size);
 
@@ -54,7 +55,7 @@ void fake_world_init(fake_world *world)
     };
     world->ports.environment = (wm_environment) {
         world, output_count, output_at_index, pointer_position, now_ms, measure_title,
-        menu_item_matches_key,
+        ui_line_height, menu_item_matches_key,
     };
     world->now_ms = 1000;
     wm_rect screen = {0, 0, FAKE_SCREEN_WIDTH, FAKE_SCREEN_HEIGHT};
@@ -398,6 +399,12 @@ static wm_size measure_title(void *self, const char *text)
 {
     (void) self;
     return (wm_size) {(int) strlen(text) * 6, 10};
+}
+
+static int ui_line_height(void *self)
+{
+    (void) self;
+    return 10;
 }
 
 static bool menu_item_matches_key(void *self, const wm_menu_entry *entry, uint32_t keysym)

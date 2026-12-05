@@ -8,7 +8,10 @@
 #include "image_limits.h"
 #include "mysvg.h"
 
-static const char *const overlay_extensions[] = { "svg", "png", "gif", "jpg", "bmp" };
+static const char *const overlay_extensions[] = { "png", "gif", "jpg", "bmp" };
+static const char *const raster_extensions[] = { "xpm", "png", "gif", "jpg", "bmp" };
+static const char *const piece_suffixes[] = { "-active", "-inactive", "-prelight", "-pressed",
+                                              "-stretch" };
 static const char svg_extension[] = "svg";
 
 enum {
@@ -24,6 +27,9 @@ enum {
     ALPHA_CHANNEL = 3,
 };
 
+static bool is_piece(const char *file, const char *dot);
+static bool is_raster(const char *extension);
+static bool has_svg_twin(const char *dir, const char *file, const char *dot);
 static cairo_surface_t *load_bitmap(const theme_image_source *source, const char *name);
 static cairo_surface_t *load_svg(const theme_image_source *source, const char *name);
 static xfwmColorSymbol *svg_colors(const xpm_symbols *symbols);
@@ -42,15 +48,57 @@ bool appearance_theme_images_scalable(const char *dir)
 {
     GDir *entries = g_dir_open(dir, 0, NULL);
     bool has_svg = false;
+    bool twins = true;
 
-    for (const char *file; !has_svg && entries != NULL && (file = g_dir_read_name(entries));) {
+    for (const char *file; twins && entries != NULL && (file = g_dir_read_name(entries));) {
         const char *dot = strrchr(file, '.');
-        has_svg = dot != NULL && strcmp(dot + 1, svg_extension) == 0;
+        if (dot == NULL || !is_piece(file, dot)) {
+            continue;
+        }
+        if (strcmp(dot + 1, svg_extension) == 0) {
+            has_svg = true;
+        } else if (is_raster(dot + 1)) {
+            twins = has_svg_twin(dir, file, dot);
+        }
     }
     if (entries != NULL) {
         g_dir_close(entries);
     }
-    return has_svg;
+    return has_svg && twins;
+}
+
+static bool is_piece(const char *file, const char *dot)
+{
+    size_t length = (size_t) (dot - file);
+
+    for (size_t i = 0; i < G_N_ELEMENTS(piece_suffixes); i++) {
+        size_t suffix = strlen(piece_suffixes[i]);
+        if (length >= suffix && strncmp(dot - suffix, piece_suffixes[i], suffix) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool is_raster(const char *extension)
+{
+    for (size_t i = 0; i < G_N_ELEMENTS(raster_extensions); i++) {
+        if (strcmp(extension, raster_extensions[i]) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool has_svg_twin(const char *dir, const char *file, const char *dot)
+{
+    char *svg = g_strdup_printf("%.*s.%s", (int) (dot - file), file, svg_extension);
+    char *path = g_build_filename(dir, svg, NULL);
+    bool found = g_file_test(path, G_FILE_TEST_IS_REGULAR);
+
+    g_free(path);
+    g_free(svg);
+    return found;
 }
 
 cairo_surface_t *appearance_theme_image_load(const theme_image_source *source, const char *name)

@@ -1,8 +1,6 @@
 #ifndef XFCE_HELPER_SESSION_H
 #define XFCE_HELPER_SESSION_H
 
-#include <stdbool.h>
-
 typedef struct session_events {
     void *self;
     void (*line)(void *self, const char *line);

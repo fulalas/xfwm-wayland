@@ -97,13 +97,12 @@ static void handle_get_output(struct wl_client *client, struct wl_resource *mana
                               uint32_t id, struct wl_resource *wl_output)
 {
     xfce_outputs *xo = wl_resource_get_user_data(manager);
-    struct wl_resource *resource = wl_resource_create(
-        client, &xfce_output_v1_interface, wl_resource_get_version(manager), id);
+    struct wl_resource *resource =
+        resource_bind(client, &xfce_output_v1_interface, wl_resource_get_version(manager), id,
+                      &output_implementation, NULL, NULL);
     if (resource == NULL) {
-        wl_client_post_no_memory(client);
         return;
     }
-    wl_resource_set_implementation(resource, &output_implementation, NULL, NULL);
     output_record *record = xo != NULL ? output_record_create(resource, &xo->records) : NULL;
     if (record == NULL) {
         xfce_output_v1_send_done(resource);

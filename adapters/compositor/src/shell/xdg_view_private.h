@@ -46,6 +46,7 @@ struct xdg_view {
     wm_size_hints size_hints;
     wm_size deferred_size;
     bool has_deferred_size;
+    wm_size sent_bounds;
     xdg_decorations decorations;
     xdg_requests requests;
     struct wl_list waiting_children;

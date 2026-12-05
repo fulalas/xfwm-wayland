@@ -11,6 +11,7 @@ enum {
     BACKOFF_FACTOR = 2,
     FIRST_IDLE_STOP_MS = 60000,
     IDLE_STOP_MS = 10000,
+    STABLE_RUN_MS = 60000,
 };
 
 struct helper_client {
@@ -19,6 +20,7 @@ struct helper_client {
     guint restart_id;
     guint idle_id;
     gint64 first_run_end_us;
+    gint64 spawned_us;
     unsigned restart_delay_ms;
 };
 
@@ -69,17 +71,13 @@ void helper_client_send(helper_client *client, const char *line)
     }
 }
 
-void helper_client_reset_backoff(helper_client *client)
-{
-    client->restart_delay_ms = RESTART_DELAY_MIN_MS;
-}
-
 static void spawn(helper_client *client)
 {
     session_events events = { .self = client, .line = on_line, .exited = on_exited };
     char *path = helper_path_find();
 
     if (path) {
+        client->spawned_us = g_get_monotonic_time();
         client->session = helper_session_spawn(path, &events);
     } else {
         g_warning("Cannot find the GTK helper xfwm-wayland-helper");
@@ -144,6 +142,7 @@ static gboolean on_idle(void *data)
     helper_client *client = data;
 
     client->idle_id = 0;
+    client->restart_delay_ms = RESTART_DELAY_MIN_MS;
     drop_session(client);
     client->events.stopped(client->events.self);
     return G_SOURCE_REMOVE;
@@ -161,6 +160,9 @@ static void on_exited(void *self)
 {
     helper_client *client = self;
 
+    if (g_get_monotonic_time() - client->spawned_us >= (gint64) STABLE_RUN_MS * 1000) {
+        client->restart_delay_ms = RESTART_DELAY_MIN_MS;
+    }
     g_warning("The GTK helper exited, restarting it in %u ms", client->restart_delay_ms);
     drop_session(client);
     schedule_restart(client);

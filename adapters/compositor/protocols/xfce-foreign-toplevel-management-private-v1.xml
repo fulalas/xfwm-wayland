@@ -327,7 +327,7 @@
         A toplevel can either be on only one workspace, or on all workspaces in
         a particular group.
 
-        If a workspace is made "sticky", that is, placed on all workspaces, this
+        If a toplevel is made "sticky", that is, placed on all workspaces, this
         event will not be emitted for any workspaces. Instead, the state event
         will include the sticky state.
 
@@ -353,7 +353,7 @@
         A toplevel can either be on only one workspace, or on all workspaces in
         a particular group.
 
-        If a workspace is made "sticky", that is, placed on all workspaces, this
+        If a toplevel is made "sticky", that is, placed on all workspaces, this
         event will be emitted for the previous single workspace it was on,
         followed by a new state event that includes the sticky state.
 

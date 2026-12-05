@@ -24,6 +24,7 @@ typedef struct activation_request_handler {
     void *self;
     void (*issued)(void *self, const char *name);
     void (*activate)(void *self, const activation_request *request);
+    bool (*is_input_serial)(void *self, uint32_t serial);
 } activation_request_handler;
 
 activation_protocol *activation_protocol_create(struct wl_display *display,

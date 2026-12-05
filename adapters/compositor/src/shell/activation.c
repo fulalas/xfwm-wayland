@@ -4,6 +4,7 @@
 
 #include "activation.h"
 #include "activation_protocol.h"
+#include "input/seat.h"
 #include "util/listener.h"
 #include "view.h"
 
@@ -23,6 +24,7 @@ struct activation {
 };
 
 static void handle_token_issued(void *self, const char *name);
+static bool handle_is_input_serial(void *self, uint32_t serial);
 static void handle_request_activate(void *self, const activation_request *request);
 static void handle_mapped(struct wl_listener *listener, void *data);
 static void handle_surface_destroy(struct wl_listener *listener, void *data);
@@ -41,7 +43,8 @@ activation *activation_create(compositor *server)
     wl_list_init(&a->pending);
     a->protocol = activation_protocol_create(
         server->display,
-        &(activation_request_handler){a, handle_token_issued, handle_request_activate});
+        &(activation_request_handler){a, handle_token_issued, handle_request_activate,
+                                      handle_is_input_serial});
     if (a->protocol == NULL) {
         free(a);
         return NULL;
@@ -78,6 +81,12 @@ static void handle_token_issued(void *self, const char *name)
 {
     activation *a = self;
     wm_launch_started(a->server->desktop, name);
+}
+
+static bool handle_is_input_serial(void *self, uint32_t serial)
+{
+    const activation *a = self;
+    return seat_is_input_serial(a->server->seat, serial);
 }
 
 static void handle_request_activate(void *self, const activation_request *request)

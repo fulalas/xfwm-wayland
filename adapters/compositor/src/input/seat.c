@@ -50,7 +50,6 @@ static void update_capabilities(seat *seat);
 static void schedule_warp_motion(seat *seat);
 static void handle_warp_motion(void *data);
 static void handle_repick(void *data);
-static wm_point core_position(const seat *seat);
 
 seat *seat_create(compositor *server)
 {
@@ -198,9 +197,30 @@ bool seat_holds_grab_serial(const seat *s, uint32_t serial)
            tablet_input_holds_serial(s->tablet, serial);
 }
 
+void seat_note_input_serial(seat *s, uint32_t serial)
+{
+    if (serial != 0) {
+        s->input_serials[s->next_input_serial] = serial;
+        s->next_input_serial = (s->next_input_serial + 1) % INPUT_SERIALS_MAX;
+    }
+}
+
+bool seat_is_input_serial(const seat *s, uint32_t serial)
+{
+    if (serial == 0) {
+        return false;
+    }
+    for (size_t i = 0; i < INPUT_SERIALS_MAX; i++) {
+        if (s->input_serials[i] == serial) {
+            return true;
+        }
+    }
+    return false;
+}
+
 void seat_release_touch_and_pen(seat *s)
 {
-    tablet_input_release_tips(s->tablet, (uint32_t) clock_now_ms());
+    tablet_input_release_tips(s->tablet, NULL, (uint32_t) clock_now_ms());
     touch_input_cancel_all(s->touch);
 }
 
@@ -226,7 +246,7 @@ pointer_hit seat_hit_at_cursor(const seat *s)
 wm_pointer_event seat_core_event(const seat *s, const pointer_hit *hit, uint32_t time_ms)
 {
     return (wm_pointer_event){
-        .position = core_position(s),
+        .position = seat_pointer_position(s),
         .time_ms = time_ms,
         .modifiers = seat_modifiers(s),
         .target = hit->target,
@@ -236,7 +256,7 @@ wm_pointer_event seat_core_event(const seat *s, const pointer_hit *hit, uint32_t
 void seat_track_pointer(seat *s)
 {
     if (seat_input_route(s) != INPUT_ROUTE_LOCKED) {
-        wm_pointer_track(s->server->desktop, core_position(s));
+        wm_pointer_track(s->server->desktop, seat_pointer_position(s));
     }
 }
 
@@ -251,11 +271,6 @@ void seat_notify_activity(seat *s)
 struct xcursor_cache *seat_xcursors(const seat *s)
 {
     return cursor_image_xcursors(s->image);
-}
-
-static wm_point core_position(const seat *s)
-{
-    return (wm_point){(int) floor(s->cursor->x), (int) floor(s->cursor->y)};
 }
 
 static bool seat_create_modules(seat *s)
@@ -382,7 +397,7 @@ static void release_device_presses(seat *s, struct wlr_input_device *device)
         pointer_input_release_device(s->pointer, device, now);
         break;
     case WLR_INPUT_DEVICE_TABLET:
-        tablet_input_release_tips(s->tablet, now);
+        tablet_input_release_tips(s->tablet, device, now);
         pointer_input_release_device(s->pointer, device, now);
         break;
     case WLR_INPUT_DEVICE_TOUCH:

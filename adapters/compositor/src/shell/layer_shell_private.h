@@ -29,6 +29,7 @@ struct layer_surface {
     node_owner owner;
     popup_parent popup_parent;
     scene_layer layer;
+    bool auto_output;
     struct wl_list link;
     struct wl_listener map;
     struct wl_listener unmap;

@@ -17,6 +17,9 @@ static size_t complete_length(const char *text, size_t length);
 
 void utf8_copy(char *dest, size_t capacity, const char *source)
 {
+    if (capacity == 0) {
+        return;
+    }
     const char *text = source != NULL ? source : "";
     size_t length = strlen(text);
     if (length >= capacity) {

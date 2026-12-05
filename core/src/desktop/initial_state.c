@@ -71,7 +71,7 @@ static void apply_stick_and_shade(wm_desktop *desktop, wm_window *window)
 
 static void remember_workspace_focus(wm_desktop *desktop, wm_window *window)
 {
-    if (!focus_accepts(desktop, window) || window_is_dont_focus(window)) {
+    if (!focus_can_take(desktop, window)) {
         return;
     }
     for (size_t i = 0; i < desktop->stack.count; i++) {

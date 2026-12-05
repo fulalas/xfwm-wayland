@@ -7,6 +7,8 @@
 #include "stack.h"
 #include "visibility.h"
 
+#include <string.h>
+
 static int resolve_target(const wm_desktop *desktop, int workspace);
 static bool apply_switch(wm_desktop *desktop, int workspace, wm_window *carried);
 static void show_new_workspace(wm_desktop *desktop);
@@ -27,6 +29,7 @@ static void assign_new_ids(workspace_state *state, int from, int to);
 static void remove_id(workspace_state *state, int position);
 static void shift_workspaces(wm_desktop *desktop, int from, int delta);
 static void insert_id(workspace_state *state, int position);
+static void store_shifted_names(wm_desktop *desktop, int position, int delta);
 
 void workspaces_switch(wm_desktop *desktop, int workspace, wm_window *carried)
 {
@@ -75,12 +78,18 @@ void workspaces_set_count(wm_desktop *desktop, int count)
     }
     assign_new_ids(state, state->count, clamped);
     state->count = clamped;
+    window_list targets = {0};
     for (size_t i = 0; i < desktop->stack.count; i++) {
-        wm_window *window = desktop->stack.items[i];
-        if (window->workspace > clamped - 1) {
-            visibility_set_workspace(desktop, window, clamped - 1);
+        if (desktop->stack.items[i]->workspace > clamped - 1) {
+            window_list_append(&targets, desktop->stack.items[i]);
         }
     }
+    for (size_t i = 0; i < targets.count; i++) {
+        if (targets.items[i]->workspace > clamped - 1) {
+            visibility_set_workspace(desktop, targets.items[i], clamped - 1);
+        }
+    }
+    window_list_free(&targets);
     if (state->current > clamped - 1) {
         workspaces_switch(desktop, clamped - 1, NULL);
     }
@@ -99,12 +108,16 @@ void workspaces_change_count(wm_desktop *desktop, int count)
 void workspaces_insert(wm_desktop *desktop, int position)
 {
     int count = desktop->workspaces.count;
+    if (position < 0 || position > count) {
+        return;
+    }
     workspaces_change_count(desktop, count + 1);
-    if (position > count || desktop->workspaces.count == count) {
+    if (desktop->workspaces.count == count) {
         return;
     }
     insert_id(&desktop->workspaces, position);
     shift_workspaces(desktop, position, 1);
+    store_shifted_names(desktop, position, 1);
 }
 
 void workspaces_delete(wm_desktop *desktop, int position)
@@ -117,6 +130,7 @@ void workspaces_delete(wm_desktop *desktop, int position)
     show_new_workspace(desktop);
     remove_id(&desktop->workspaces, position);
     workspaces_change_count(desktop, count - 1);
+    store_shifted_names(desktop, position, -1);
 }
 
 wm_workspaces_view workspaces_view(const wm_desktop *desktop)
@@ -185,11 +199,14 @@ static void hide_old_workspace(wm_desktop *desktop, wm_window *previous)
 {
     window_list *stack = &desktop->stack;
     int current = desktop->workspaces.current;
+    window_list targets = {0};
     for (size_t i = 0; i < stack->count; i++) {
-        wm_window *window = stack->items[i];
-        if (window->workspace == current) {
-            continue;
+        if (stack->items[i]->workspace != current) {
+            window_list_append(&targets, stack->items[i]);
         }
+    }
+    for (size_t i = 0; i < targets.count; i++) {
+        wm_window *window = targets.items[i];
         if (window == previous) {
             previous->workspace_focus = true;
             focus_clear(desktop);
@@ -198,6 +215,7 @@ static void hide_old_workspace(wm_desktop *desktop, wm_window *previous)
             visibility_hide(desktop, window);
         }
     }
+    window_list_free(&targets);
 }
 
 static wm_window *workspace_focus_candidate(wm_desktop *desktop, wm_window *previous)
@@ -317,4 +335,25 @@ static void insert_id(workspace_state *state, int position)
         state->ids[i] = state->ids[i - 1];
     }
     state->ids[position] = appended;
+}
+
+static void store_shifted_names(wm_desktop *desktop, int position, int delta)
+{
+    const wm_workspace_config *config = &desktop->config.workspaces;
+    const char *names[WM_WORKSPACE_MAX];
+    size_t count = 0;
+    bool changed = false;
+    for (int i = 0; i < WM_WORKSPACE_MAX; i++) {
+        int source = i < position ? i : i - delta;
+        bool inserted = delta > 0 && i == position;
+        names[i] = inserted || source >= WM_WORKSPACE_MAX ? "" : config->names[source];
+        if (*names[i] != '\0') {
+            count = (size_t) i + 1;
+        }
+        changed |= strncmp(names[i], config->names[i], WM_WORKSPACE_NAME_MAX) != 0;
+    }
+    if (changed) {
+        const wm_commands *commands = &desktop->ports.commands;
+        commands->store_workspace_names(commands->self, names, count);
+    }
 }

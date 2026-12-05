@@ -15,11 +15,6 @@
         MA 02110-1301, USA.
  */
 
-#ifdef HAVE_CONFIG_H
-#include "config.h"
-#endif
-
-#include <math.h>
 #include <string.h>
 #include <glib.h>
 
@@ -70,6 +65,11 @@ typedef struct
     const gchar *pattern;
     const gchar *arg;
     GString *out;
+    gboolean relative;
+    gboolean moving;
+    gdouble cur[2];
+    gdouble seg[2];
+    gdouble start[2];
 }
 PathState;
 
@@ -352,7 +352,7 @@ map_box (const Layout *layout, const Box *box)
 static gchar *
 map_path (const Layout *layout, const gchar *d)
 {
-    PathState state = { layout, NULL, NULL, NULL };
+    PathState state = { .layout = layout };
     const gchar *p;
 
     state.out = g_string_new (NULL);
@@ -390,13 +390,22 @@ map_command (PathState *state, const gchar *p)
     static const gchar *const patterns[] = { "xy", "xy", "x", "y", "xyxyxy", "xyxy", "xyxy", "xy", "nnnffxy", "" };
     const gchar *c;
 
-    c = strchr (commands, (*p == 'z') ? 'Z' : *p);
+    c = strchr (commands, g_ascii_toupper (*p));
     if (!c)
     {
         return NULL;
     }
     state->pattern = state->arg = patterns[c - commands];
-    g_string_append_c (state->out, *p);
+    state->relative = g_ascii_islower (*p);
+    state->moving = (*c == 'M');
+    if (*c == 'Z')
+    {
+        state->cur[0] = state->start[0];
+        state->cur[1] = state->start[1];
+    }
+    state->seg[0] = state->cur[0];
+    state->seg[1] = state->cur[1];
+    g_string_append_c (state->out, *c);
 
     return p + 1;
 }
@@ -428,6 +437,8 @@ next_arg (PathState *state)
     if (!*state->arg)
     {
         state->arg = state->pattern;
+        state->seg[0] = state->cur[0];
+        state->seg[1] = state->cur[1];
     }
     return *state->arg++;
 }
@@ -457,6 +468,17 @@ map_value (PathState *state, gchar arg, const gchar *p)
     }
     if (arg != 'n')
     {
+        if (state->relative)
+        {
+            v += state->seg[arg == 'y'];
+        }
+        state->cur[arg == 'y'] = v;
+        if (state->moving && !*state->arg)
+        {
+            state->start[0] = state->cur[0];
+            state->start[1] = state->cur[1];
+            state->moving = FALSE;
+        }
         v = svgAxisMap (&state->layout->axis[arg == 'y'], v);
     }
     append_number (state->out, v);

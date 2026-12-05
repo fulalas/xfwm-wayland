@@ -120,10 +120,19 @@ static void test_load_rejects_bad_header(void)
 static void test_load_rejects_huge_image(void)
 {
     char *dir = fixture_dir_create();
-    char *path = fixture_write(dir, "huge.xpm", "/* XPM */ static char *x[] = { \"4097 1 1 1\" };");
+    char *huge = fixture_write(dir, "huge.xpm",
+                               "/* XPM */ static char *x[] = { \"4097 1 1 1\", \". c #000000\" };");
+    char *max = fixture_write(dir, "max.xpm",
+                              "/* XPM */ static char *x[] = { \"4096 1 1 1\", \". c #000000\" };");
+    GdkPixbuf *pixbuf = appearance_xpm_load(max, &symbols);
 
-    CHECK(appearance_xpm_load(path, &symbols) == NULL);
-    g_free(path);
+    CHECK(appearance_xpm_load(huge, &symbols) == NULL);
+    CHECK(pixbuf != NULL);
+    if (pixbuf != NULL) {
+        g_object_unref(pixbuf);
+    }
+    g_free(huge);
+    g_free(max);
     fixture_dir_remove(dir);
 }
 

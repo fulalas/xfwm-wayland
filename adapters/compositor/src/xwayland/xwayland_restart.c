@@ -17,6 +17,7 @@ static void handle_client_destroy(struct wl_listener *listener, void *data);
 static int handle_timer(void *data);
 static void check_server(xwayland_shell *shell);
 static void restart_server(xwayland_shell *shell);
+static void schedule_restart(xwayland_shell *shell);
 static bool server_is_gone(const struct wlr_xwayland *wlr);
 static void report_display(const xwayland_shell *shell, const char *previous);
 
@@ -87,6 +88,11 @@ static void check_server(xwayland_shell *shell)
     if (!server_is_gone(shell->wlr)) {
         return;
     }
+    schedule_restart(shell);
+}
+
+static void schedule_restart(xwayland_shell *shell)
+{
     restart_policy_record_crash(&shell->restart.policy, clock_now_ms());
     restart_decision decision = restart_policy_next(&shell->restart.policy);
     if (!decision.restart) {
@@ -105,6 +111,8 @@ static void restart_server(xwayland_shell *shell)
     xwayland_shell_stop(shell);
     if (xwayland_shell_start(shell)) {
         report_display(shell, previous);
+    } else {
+        schedule_restart(shell);
     }
 }
 

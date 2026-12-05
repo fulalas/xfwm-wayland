@@ -16,7 +16,7 @@ static const size_t output_count = sizeof(outputs) / sizeof(outputs[0]);
 static void test_picks_output_of_focused_window(void)
 {
     const screencast_window windows[] = {
-        { false, { &right, &left }, 2 },
+        { false, { &left }, 1 },
         { true, { &right }, 1 },
     };
 

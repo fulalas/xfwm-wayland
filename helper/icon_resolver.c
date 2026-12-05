@@ -3,6 +3,9 @@
 #include <gio/gdesktopappinfo.h>
 #include <gtk/gtk.h>
 
+static const char default_icon_name[] = "xfwm4-default";
+
+static char *path_for_app(const char *app_id, int size);
 static GIcon *app_icon(const char *app_id);
 static GPtrArray *desktop_ids(const char *app_id);
 static GIcon *icon_of_desktop_id(const char *desktop_id);
@@ -14,16 +17,26 @@ static char *path_of_info(GtkIconInfo *info);
 
 char *icon_resolve(const char *app_id, const char *icon_name, int size)
 {
-    GIcon *icon = *app_id ? app_icon(app_id) : NULL;
-    char *path = icon ? path_for_gicon(icon, size) : NULL;
+    char *path = *icon_name ? path_for_name(icon_name, size) : NULL;
 
-    g_clear_object(&icon);
-    if (!path && *icon_name) {
-        path = path_for_name(icon_name, size);
+    if (!path && *app_id) {
+        path = path_for_app(app_id, size);
     }
     if (!path && *app_id) {
         path = path_for_name(app_id, size);
     }
+    if (!path && !*icon_name) {
+        path = path_for_name(default_icon_name, size);
+    }
+    return path;
+}
+
+static char *path_for_app(const char *app_id, int size)
+{
+    GIcon *icon = app_icon(app_id);
+    char *path = icon ? path_for_gicon(icon, size) : NULL;
+
+    g_clear_object(&icon);
     return path;
 }
 

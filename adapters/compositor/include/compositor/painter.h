@@ -62,6 +62,7 @@ typedef struct compositor_osd_painter {
     cycle_layout (*layout_cycle)(void *self, const wm_cycle_view *view);
     cairo_surface_t *(*paint_cycle)(void *self, const cycle_paint_request *request);
     wm_size (*layout_label)(void *self, const char *text);
+    int (*line_height)(void *self);
     cairo_surface_t *(*paint_label)(void *self, const label_paint_request *request);
 } compositor_osd_painter;
 

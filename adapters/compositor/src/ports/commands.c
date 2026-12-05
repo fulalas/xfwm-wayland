@@ -26,9 +26,26 @@ void compositor_close_window(compositor *c, void *window)
     view_close(window);
 }
 
+static bool terminate_pending(compositor *c, void *window)
+{
+    struct wl_listener *listener;
+    wl_list_for_each(listener, &c->view_events.unmapped.listener_list, link) {
+        if (listener->notify == handle_ticket_unmapped) {
+            terminate_ticket *ticket = wl_container_of(listener, ticket, unmapped);
+            if (ticket->view == window) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 void compositor_ask_terminate(compositor *c, void *window)
 {
     const compositor_services *services = c->services;
+    if (terminate_pending(c, window)) {
+        return;
+    }
     terminate_ticket *ticket = calloc(1, sizeof(*ticket));
     if (ticket == NULL) {
         return;

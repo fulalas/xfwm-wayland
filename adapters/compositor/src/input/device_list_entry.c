@@ -48,13 +48,12 @@ void listed_device_add_user(listed_device *entry, struct wlr_input_device *devic
 void listed_device_announce(listed_device *entry, struct wl_resource *manager)
 {
     struct wl_client *client = wl_resource_get_client(manager);
-    struct wl_resource *resource = wl_resource_create(
-        client, &xfce_input_device_v1_interface, wl_resource_get_version(manager), 0);
+    struct wl_resource *resource =
+        resource_bind(client, &xfce_input_device_v1_interface, wl_resource_get_version(manager),
+                      0, &device_implementation, entry, resource_unlink);
     if (resource == NULL) {
-        wl_client_post_no_memory(client);
         return;
     }
-    wl_resource_set_implementation(resource, &device_implementation, entry, resource_unlink);
     wl_list_insert(&entry->resources, wl_resource_get_link(resource));
     xfce_input_device_list_private_v1_send_device(
         manager, resource, libinput_device_get_name(entry->handle), entry->capabilities);

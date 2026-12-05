@@ -41,13 +41,12 @@ output_head *output_head_create(output *o, struct wl_list *heads)
 void output_head_announce(output_head *head, struct wl_resource *manager)
 {
     struct wl_client *client = wl_resource_get_client(manager);
-    struct wl_resource *resource = wl_resource_create(
-        client, &xfce_output_head_private_v1_interface, wl_resource_get_version(manager), 0);
+    struct wl_resource *resource = resource_bind(client, &xfce_output_head_private_v1_interface,
+                                                 wl_resource_get_version(manager), 0,
+                                                 &head_implementation, head, resource_unlink);
     if (resource == NULL) {
-        wl_client_post_no_memory(client);
         return;
     }
-    wl_resource_set_implementation(resource, &head_implementation, head, resource_unlink);
     wl_list_insert(&head->resources, wl_resource_get_link(resource));
     xfce_output_management_manager_private_v1_send_head(manager, resource, head->name);
     send_edid(head, resource);

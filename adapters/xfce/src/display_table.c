@@ -1,9 +1,5 @@
 #include "display_table.h"
 
-#include <errno.h>
-#include <limits.h>
-#include <stdlib.h>
-
 #include "input_text.h"
 
 GHashTable *display_table_new(void)
@@ -40,19 +36,9 @@ bool display_table_bool(GHashTable *table, const display_key *key)
 
 int display_table_int(GHashTable *table, const display_key *key, int fallback)
 {
-    const char *value = display_table_text(table, key);
-    char *end = NULL;
-    long number;
+    optional_int value = input_int_from_text(display_table_text(table, key));
 
-    if (!value) {
-        return fallback;
-    }
-    errno = 0;
-    number = strtol(value, &end, 10);
-    if (end == value || *end != '\0' || errno == ERANGE || number < INT_MIN || number > INT_MAX) {
-        return fallback;
-    }
-    return (int) number;
+    return value.is_set ? value.value : fallback;
 }
 
 double display_table_double(GHashTable *table, const display_key *key, double fallback)

@@ -193,3 +193,10 @@ static int part_width(const decor_frame *frame, int part)
 {
     return frame->theme->title[part][frame->state].width;
 }
+
+bool wm_text_op_equals(const wm_text_op *a, const wm_text_op *b)
+{
+    return a->visible == b->visible && a->position.x == b->position.x
+           && a->position.y == b->position.y && wm_rect_equals(&a->clip, &b->clip)
+           && a->state == b->state && a->shadow == b->shadow;
+}

@@ -7,7 +7,6 @@
 #include "present.h"
 #include "urgency.h"
 #include "view.h"
-#include "visibility.h"
 #include "window_ops.h"
 #include "workspaces.h"
 #include "zoom.h"
@@ -79,6 +78,10 @@ void wm_desktop_handle_timer(wm_desktop *desktop)
 
 void wm_desktop_switch_workspace(wm_desktop *desktop, int workspace)
 {
+    const workspace_state *state = &desktop->workspaces;
+    if (workspace < 0 || workspace >= state->count || workspace == state->current) {
+        return;
+    }
     workspaces_switch(desktop, workspace, NULL);
     present_flush(desktop);
 }
@@ -102,7 +105,7 @@ void wm_desktop_rename_workspaces(wm_desktop *desktop, const char *const *names,
     size_t merged_count = 0;
     bool changed = false;
     for (size_t i = 0; i < WM_WORKSPACE_MAX; i++) {
-        merged[i] = i < count ? names[i] : config->names[i];
+        merged[i] = i < count && names[i] != NULL ? names[i] : config->names[i];
         if (*merged[i] != '\0') {
             merged_count = i + 1;
         }

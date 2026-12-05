@@ -193,8 +193,8 @@ static void test_frame_follows_drawn_size_from_top_edge(void)
     fake_press(&world, desktop, &click);
     drag_to(&world, &click, (wm_point) {click.point.x, click.point.y - 40});
     wm_window_view view = wm_window_current_view(window);
-    CHECK_INT_EQ(view.client.y + view.client.height, view.shown_client.y + 300);
-    CHECK_INT_EQ(300, view.shown_client.height);
+    CHECK_RECT_EQ(((wm_rect) {760, 358, 400, 340}), view.client);
+    CHECK_RECT_EQ(((wm_rect) {760, 398, 400, 300}), view.shown_client);
     fake_release(&world, desktop, &click);
     wm_desktop_destroy(desktop);
 }

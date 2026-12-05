@@ -149,6 +149,92 @@ static void test_inserted_rule_leaves_other_windows(void)
     wm_desktop_destroy(desktop);
 }
 
+static void test_added_rule_keeps_workspace_of_other_rule(void)
+{
+    fake_world world;
+    wm_desktop *desktop = desktop_with_panel(&world);
+    wm_window_rule rules[] = {rule_for_app("app", WM_ANCHOR_NONE, 0),
+                              rule_for_app("app", WM_ANCHOR_NONE, 0)};
+    rules[0].has_workspace = true;
+    rules[0].workspace = 2;
+    rules[1].above = (wm_rule_switch) {true, true};
+    wm_desktop_set_window_rules(desktop, rules, 1);
+    wm_window *window = fake_map(desktop, 1, (wm_rect) {0, 0, 400, 300});
+    CHECK_INT_EQ(2, wm_window_current_view(window).workspace);
+    wm_request_workspace(desktop, window, 1);
+    wm_desktop_set_window_rules(desktop, rules, 2);
+    wm_window_view view = wm_window_current_view(window);
+    CHECK_INT_EQ(1, view.workspace);
+    CHECK(view.above);
+    wm_desktop_destroy(desktop);
+}
+
+static void test_added_rule_overridden_by_old_rule_keeps_workspace(void)
+{
+    fake_world world;
+    wm_desktop *desktop = desktop_with_panel(&world);
+    wm_window_rule rules[] = {rule_for_app("app", WM_ANCHOR_NONE, 0),
+                              rule_for_app("app", WM_ANCHOR_NONE, 0)};
+    rules[0].has_workspace = true;
+    rules[0].workspace = 3;
+    rules[1].has_workspace = true;
+    rules[1].workspace = 2;
+    wm_desktop_set_window_rules(desktop, &rules[1], 1);
+    wm_window *window = fake_map(desktop, 1, (wm_rect) {0, 0, 400, 300});
+    CHECK_INT_EQ(2, wm_window_current_view(window).workspace);
+    wm_request_workspace(desktop, window, 1);
+    wm_desktop_set_window_rules(desktop, rules, 2);
+    CHECK_INT_EQ(1, wm_window_current_view(window).workspace);
+    wm_desktop_destroy(desktop);
+}
+
+static void test_added_rule_keeps_place_of_anchor_rule(void)
+{
+    fake_world world;
+    wm_desktop *desktop = desktop_with_panel(&world);
+    wm_window_rule rules[] = {rule_for_app("app", WM_ANCHOR_TOP_LEFT, 10),
+                              rule_for_app("app", WM_ANCHOR_NONE, 0)};
+    rules[1].above = (wm_rule_switch) {true, true};
+    wm_desktop_set_window_rules(desktop, rules, 1);
+    wm_window *window = fake_map(desktop, 1, (wm_rect) {0, 0, 400, 300});
+    wm_rect moved = {300, 200, 400, 300};
+    wm_request_configure(desktop, window, &moved);
+    wm_rect before = wm_window_current_view(window).client;
+    CHECK_RECT_EQ(moved, before);
+    wm_desktop_set_window_rules(desktop, rules, 2);
+    CHECK_RECT_EQ(before, wm_window_current_view(window).client);
+    CHECK(wm_window_current_view(window).above);
+    wm_desktop_destroy(desktop);
+}
+
+static void test_added_rule_keeps_output_of_other_rule(void)
+{
+    fake_world world;
+    fake_world_init(&world);
+    wm_rect second = {FAKE_SCREEN_WIDTH, 0, 1280, 1024};
+    fake_world_add_output(&world, second, second);
+    world.outputs[0].name = "DP-1";
+    world.outputs[1].name = "HDMI-A-1";
+    wm_config config = fake_config();
+    wm_desktop *desktop = fake_desktop_create(&world, &config);
+    wm_window_rule rules[] = {rule_for_app("app", WM_ANCHOR_NONE, 0),
+                              rule_for_app("app", WM_ANCHOR_NONE, 0)};
+    rules[0].output = "HDMI-A-1";
+    rules[1].above = (wm_rule_switch) {true, true};
+    wm_desktop_set_window_rules(desktop, rules, 1);
+    wm_window *window = fake_map(desktop, 1, (wm_rect) {0, 0, 400, 300});
+    wm_rect frame = frame_of(window);
+    CHECK(wm_rect_contains(&second, wm_rect_center(&frame)));
+    wm_request_send_to_monitor(desktop, window, 0);
+    frame = frame_of(window);
+    CHECK(!wm_rect_contains(&second, wm_rect_center(&frame)));
+    wm_desktop_set_window_rules(desktop, rules, 2);
+    frame = frame_of(window);
+    CHECK(!wm_rect_contains(&second, wm_rect_center(&frame)));
+    CHECK(wm_window_current_view(window).above);
+    wm_desktop_destroy(desktop);
+}
+
 static void test_window_that_never_takes_focus(void)
 {
     fake_world world;
@@ -313,6 +399,11 @@ static const check_case CASES[] = {
     {"changed_rule_moves_open_window", test_changed_rule_moves_open_window},
     {"unchanged_rules_leave_moved_window", test_unchanged_rules_leave_moved_window},
     {"inserted_rule_leaves_other_windows", test_inserted_rule_leaves_other_windows},
+    {"added_rule_keeps_workspace_of_other_rule", test_added_rule_keeps_workspace_of_other_rule},
+    {"added_rule_overridden_by_old_rule_keeps_workspace",
+     test_added_rule_overridden_by_old_rule_keeps_workspace},
+    {"added_rule_keeps_place_of_anchor_rule", test_added_rule_keeps_place_of_anchor_rule},
+    {"added_rule_keeps_output_of_other_rule", test_added_rule_keeps_output_of_other_rule},
     {"window_that_never_takes_focus", test_window_that_never_takes_focus},
     {"no_focus_rule", test_no_focus_rule},
     {"output_by_name", test_output_by_name},

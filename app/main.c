@@ -57,7 +57,6 @@ int main(int argc, char **argv)
 static void bind_text_domains(void)
 {
     setlocale(LC_ALL, "");
-    bindtextdomain("xfwm4", APP_LOCALE_DIR);
     bind_textdomain_codeset("xfwm4", "UTF-8");
     bindtextdomain(APP_TEXT_DOMAIN, APP_LOCALE_DIR);
     bind_textdomain_codeset(APP_TEXT_DOMAIN, "UTF-8");

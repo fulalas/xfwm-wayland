@@ -158,6 +158,8 @@ static void handle_map(struct wl_listener *listener, void *data)
         return;
     }
     wlr_scene_xdg_surface_create(view_content_tree(xv->view), xv->toplevel->base);
+    listener_disconnect(&xv->commit);
+    listener_connect(&xv->commit, &xv->toplevel->base->surface->events.commit, handle_commit);
     xv->popup_parent.tree = view_popup_tree(xv->view);
     xv->popup_parent.grab_tree = view_menu_tree(xv->view);
     xv->toplevel->base->data = &xv->popup_parent;
@@ -215,6 +217,7 @@ static void addon_destroy(struct wlr_addon *addon)
 static void send_initial_configure(xdg_view *xv)
 {
     wlr_xdg_toplevel_set_wm_capabilities(xv->toplevel, WM_CAPABILITIES);
+    xv->sent_bounds = (wm_size){0, 0};
     xdg_decorations_send_mode(xv);
     wm_size size = xdg_sessions_initial_size(xv->server->xdg_sessions, xv->toplevel);
     wlr_xdg_toplevel_set_size(xv->toplevel, size.width, size.height);
@@ -224,7 +227,9 @@ void xdg_view_send_bounds(xdg_view *xv)
 {
     wm_size bounds = wm_desktop_client_bounds(xv->server->desktop, xdg_view_capabilities(xv));
     bool supported = wl_resource_get_version(xv->toplevel->resource) >= BOUNDS_SINCE_VERSION;
-    if (supported && bounds.width > 0 && bounds.height > 0) {
+    if (supported && bounds.width > 0 && bounds.height > 0 &&
+        !wm_size_equals(bounds, xv->sent_bounds)) {
+        xv->sent_bounds = bounds;
         wlr_xdg_toplevel_set_bounds(xv->toplevel, bounds.width, bounds.height);
     }
 }
@@ -267,6 +272,7 @@ static void sync_size_hints(xdg_view *xv)
 
 static void request_size(xdg_view *xv, wm_size size)
 {
+    xdg_view_send_bounds(xv);
     const struct wlr_xdg_toplevel_configure *scheduled = &xv->toplevel->scheduled;
     bool scheduled_same = wm_size_equals(size, (wm_size){scheduled->width, scheduled->height});
     if (scheduled_same && wm_size_equals(size, committed_size(xv))) {

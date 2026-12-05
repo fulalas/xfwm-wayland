@@ -1,5 +1,4 @@
 #include <libinput.h>
-#include <stddef.h>
 
 #include "libinput_methods.h"
 

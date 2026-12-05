@@ -107,8 +107,10 @@ static void test_negative_maximized_offset_is_ignored(void)
 {
     decor_fixture fixture = fixture_create();
     fixture_maximize(&fixture);
+    fixture.config.button_offset = 9;
     fixture.config.maximized_offset = -5;
     CHECK_RECT_EQ(button_at_x(0), button_rect(&fixture, WM_BUTTON_MENU));
+    CHECK_RECT_EQ(button_at_x(184), button_rect(&fixture, WM_BUTTON_CLOSE));
 }
 
 static void test_border_top_lifts_buttons_when_maximized(void)

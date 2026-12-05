@@ -1,4 +1,3 @@
-#include <string.h>
 #include <wlr/xwayland/xwayland.h>
 
 #include "ewmh_payload.h"
@@ -45,6 +44,7 @@ static void property_changed(xwayland_shell *shell, const xcb_property_notify_ev
 static void root_property_changed(xwayland_shell *shell, const xcb_property_notify_event_t *event);
 static void old_strut_changed(xwayland_shell *shell, xcb_window_t window);
 static void emulated_mode_changed(xwayland_shell *shell, xcb_window_t window);
+static void motif_changed(xwayland_shell *shell, xcb_window_t window);
 static void read_desktop_names(xwayland_shell *shell, xcb_window_t root);
 static void read_desktop_layout(xwayland_shell *shell, xcb_window_t root);
 static xwayland_view *find_view(const xwayland_shell *shell, xcb_window_t window);
@@ -213,8 +213,10 @@ static bool keyboard_move_resize(xwayland_shell *shell, const xcb_client_message
 
 static void set_desktop_count(xwayland_shell *shell, const xcb_client_message_event_t *message)
 {
-    if (message->format == MESSAGE_FORMAT && message->data.data32[0] > 0) {
-        wm_desktop_set_workspace_count(shell->server->desktop, (int) message->data.data32[0]);
+    uint32_t count = message->data.data32[0];
+    if (message->format == MESSAGE_FORMAT && count > 0) {
+        count = count < WM_WORKSPACE_MAX ? count : WM_WORKSPACE_MAX;
+        wm_desktop_set_workspace_count(shell->server->desktop, (int) count);
     }
 }
 
@@ -228,6 +230,8 @@ static void property_changed(xwayland_shell *shell, const xcb_property_notify_ev
         root_property_changed(shell, event);
     } else if (event->atom == x11_link_atom(&shell->link, ATOM_NET_WM_STRUT)) {
         old_strut_changed(shell, event->window);
+    } else if (event->atom == x11_link_atom(&shell->link, ATOM_MOTIF_WM_HINTS)) {
+        motif_changed(shell, event->window);
     } else if (event->atom == x11_link_atom(&shell->link, ATOM_XWAYLAND_RANDR_EMU_MONITOR_RECTS)) {
         emulated_mode_changed(shell, event->window);
     }
@@ -257,6 +261,19 @@ static void emulated_mode_changed(xwayland_shell *shell, xcb_window_t window)
     xwayland_view *xv = find_view(shell, window);
     if (xv != NULL && xv->view != NULL) {
         xwayland_view_read_emulated_mode(xv);
+    }
+}
+
+static void motif_changed(xwayland_shell *shell, xcb_window_t window)
+{
+    xwayland_view *xv = find_view(shell, window);
+    if (xv == NULL || xv->view == NULL) {
+        return;
+    }
+    xwayland_view_read_motif(xv);
+    wm_window *wm = xwayland_view_window(xv);
+    if (wm != NULL) {
+        wm_window_set_capabilities(shell->server->desktop, wm, xwayland_view_capabilities(xv));
     }
 }
 

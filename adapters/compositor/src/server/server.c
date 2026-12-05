@@ -206,7 +206,8 @@ static bool painter_is_complete(const compositor_painter *p)
            p->osd.layout_menu != NULL && p->osd.paint_menu != NULL &&
            p->osd.menu_mnemonic != NULL &&
            p->osd.layout_cycle != NULL && p->osd.paint_cycle != NULL &&
-           p->osd.layout_label != NULL && p->osd.paint_label != NULL;
+           p->osd.layout_label != NULL && p->osd.paint_label != NULL &&
+           p->osd.line_height != NULL;
 }
 
 static bool services_are_complete(const compositor_services *s)

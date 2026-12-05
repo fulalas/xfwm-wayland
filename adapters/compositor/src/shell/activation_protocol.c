@@ -252,7 +252,9 @@ static token_draft *open_draft(struct wl_resource *resource)
 
 static bool draft_trusted(const token_draft *draft, struct wl_client *client)
 {
-    if (draft->seat == NULL || draft->surface_lost) {
+    const activation_request_handler *handler = &draft->owner->handler;
+    if (draft->seat == NULL || draft->surface_lost ||
+        !handler->is_input_serial(handler->self, draft->serial)) {
         return false;
     }
     struct wlr_seat_client *seat_client = wlr_seat_client_for_wl_client(draft->seat, client);

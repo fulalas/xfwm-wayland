@@ -52,15 +52,12 @@ static void handle_get_fifo(struct wl_client *client, struct wl_resource *resour
     if (fs == NULL) {
         fs = fifo_surface_create(sync, surface);
     }
-    int version = wl_resource_get_version(resource);
-    struct wl_resource *fifo =
-        fs != NULL ? wl_resource_create(client, &wp_fifo_v1_interface, version, id) : NULL;
-    if (fifo == NULL) {
+    if (fs == NULL) {
         wl_resource_post_no_memory(resource);
         return;
     }
-    wl_resource_set_implementation(fifo, &fifo_impl, fs, handle_resource_destroy);
-    fs->resource = fifo;
+    fs->resource = resource_bind(client, &wp_fifo_v1_interface, wl_resource_get_version(resource),
+                                 id, &fifo_impl, fs, handle_resource_destroy);
 }
 
 static void handle_set_barrier(struct wl_client *client, struct wl_resource *resource)

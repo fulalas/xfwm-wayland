@@ -165,6 +165,27 @@ static void test_unmap_passes_focus_to_window_under_pointer(void)
     wm_desktop_destroy(desktop);
 }
 
+static void test_unmap_skips_unfocusable_window_under_pointer(void)
+{
+    fake_world world;
+    wm_config config = fake_config();
+    config.focus.click_to_focus = false;
+    config.focus.focus_delay_ms = 0;
+    wm_desktop *desktop = fake_desktop_start(&world, &config);
+    fake_map_at(desktop, 1, (wm_rect) {100, 100, 1000, 800});
+    wm_window_desc desc = fake_desc_at(2, (wm_rect) {300, 300, 400, 300});
+    desc.capabilities = WM_CAP_ALL & ~(uint32_t) WM_CAP_FOCUS;
+    wm_window *above = wm_window_map(desktop, &desc);
+    wm_window *third = fake_map(desktop, 3, small);
+    wm_rect frame = wm_window_current_view(above).frame;
+    fake_click inside = {WM_TARGET_DESKTOP, NULL, {frame.x + 50, frame.y + 50}, 0, 0, -1};
+    fake_motion(&world, desktop, &inside);
+    CHECK(world.focused == fake_handle(3));
+    wm_window_unmap(desktop, third);
+    CHECK(world.focused == fake_handle(1));
+    wm_desktop_destroy(desktop);
+}
+
 static void test_focus_follows_mouse_after_delay(void)
 {
     fake_world world;
@@ -400,6 +421,8 @@ static const check_case CASES[] = {
     {"untrusted_activation_is_refused", test_untrusted_activation_is_refused},
     {"unmap_passes_focus_to_window_under_pointer",
      test_unmap_passes_focus_to_window_under_pointer},
+    {"unmap_skips_unfocusable_window_under_pointer",
+     test_unmap_skips_unfocusable_window_under_pointer},
     {"bring_activation_moves_window", test_bring_activation_moves_window},
 };
 

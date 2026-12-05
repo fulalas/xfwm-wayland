@@ -25,7 +25,6 @@ struct icon_cache {
 };
 
 static GList *find(const icon_cache *cache, const icon_key *key);
-static cairo_surface_t *load(const icon_cache *cache, const icon_key *key);
 static const cached_icon *find_larger(const icon_cache *cache, const icon_key *key);
 static cairo_surface_t *reuse(icon_cache *cache, GList *link);
 static void remember(icon_cache *cache, const icon_key *key, cairo_surface_t *surface);
@@ -45,20 +44,34 @@ void icon_cache_destroy(icon_cache *cache)
     g_free(cache);
 }
 
-cairo_surface_t *icon_cache_load(icon_cache *cache, const char *path, int size)
+cairo_surface_t *icon_cache_lookup(icon_cache *cache, const char *path, int size)
 {
     icon_key key = { path, size };
     GList *link = find(cache, &key);
+    const cached_icon *larger;
     cairo_surface_t *surface;
 
     if (link) {
         return reuse(cache, link);
     }
-    surface = load(cache, &key);
+    larger = find_larger(cache, &key);
+    if (!larger) {
+        return NULL;
+    }
+    surface = icon_surface_scale(larger->surface, (double) size / larger->size);
     if (surface) {
         remember(cache, &key, surface);
     }
     return surface;
+}
+
+void icon_cache_store(icon_cache *cache, const char *path, int size, cairo_surface_t *surface)
+{
+    icon_key key = { path, size };
+
+    if (!find(cache, &key)) {
+        remember(cache, &key, surface);
+    }
 }
 
 static GList *find(const icon_cache *cache, const icon_key *key)
@@ -70,16 +83,6 @@ static GList *find(const icon_cache *cache, const icon_key *key)
         }
     }
     return NULL;
-}
-
-static cairo_surface_t *load(const icon_cache *cache, const icon_key *key)
-{
-    const cached_icon *larger = find_larger(cache, key);
-
-    if (larger) {
-        return icon_surface_scale(larger->surface, (double) key->size / larger->size);
-    }
-    return icon_surface_load(key->path, key->size);
 }
 
 static const cached_icon *find_larger(const icon_cache *cache, const icon_key *key)

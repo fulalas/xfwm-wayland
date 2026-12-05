@@ -1,8 +1,6 @@
 #ifndef DESKTOP_PLACEMENT_H
 #define DESKTOP_PLACEMENT_H
 
-#include <stdbool.h>
-
 #include "wm/desktop.h"
 
 void placement_init_position(wm_desktop *desktop, wm_window *window);

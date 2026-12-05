@@ -167,6 +167,9 @@ void pointer_input_repick(pointer_input *p, uint32_t time_ms)
     if (client_holds_pointer(p) || s->wlr_seat->drag != NULL) {
         return;
     }
+    if (core_receives_pointer(p) && wm_pointer_grabbed(s->server->desktop)) {
+        return;
+    }
     pointer_hit hit = seat_hit_at_cursor(s);
     if (p->has_last_hit && same_hit(&hit, &p->last_hit)) {
         return;
@@ -309,6 +312,7 @@ static void move_cursor(pointer_input *p, struct wlr_input_device *device,
     motion_delta allowed = constraints_filter_motion(s->constraints, motion->accelerated);
     wlr_cursor_move(s->cursor, device, allowed.dx, allowed.dy);
     pointer_input_motion(p, motion->time_ms);
+    constraints_pointer_moved(s->constraints);
 }
 
 static bool core_receives_pointer(const pointer_input *p)
@@ -394,8 +398,10 @@ static bool forward_press(pointer_input *p, const button_input *input)
     }
     p->forwarded[p->forwarded_count++] =
         (forwarded_button){input->button, focused_client(p)};
-    wlr_seat_pointer_notify_button(p->seat->wlr_seat, input->time_ms, input->button,
-                                   WL_POINTER_BUTTON_STATE_PRESSED);
+    seat_note_input_serial(p->seat,
+                           wlr_seat_pointer_notify_button(p->seat->wlr_seat, input->time_ms,
+                                                          input->button,
+                                                          WL_POINTER_BUTTON_STATE_PRESSED));
     return true;
 }
 
@@ -412,9 +418,10 @@ static void release(pointer_input *p, const button_input *input)
                                                      WL_POINTER_BUTTON_STATE_RELEASED);
     if (serial == 0 && client != NULL && focused_client(p) == client &&
         !seat_holds_button(wlr_seat, input->button)) {
-        wlr_seat_pointer_send_button(wlr_seat, input->time_ms, input->button,
-                                     WL_POINTER_BUTTON_STATE_RELEASED);
+        serial = wlr_seat_pointer_send_button(wlr_seat, input->time_ms, input->button,
+                                              WL_POINTER_BUTTON_STATE_RELEASED);
     }
+    seat_note_input_serial(p->seat, serial);
     if (p->forwarded_count == 0) {
         end_grab(p);
         pointer_input_motion(p, input->time_ms);

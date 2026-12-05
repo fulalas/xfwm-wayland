@@ -1,8 +1,6 @@
 #ifndef COMPOSITOR_RENDER_SYNC_H
 #define COMPOSITOR_RENDER_SYNC_H
 
-#include <stdbool.h>
-
 #include "server/server.h"
 
 struct wlr_drm_syncobj_timeline;

@@ -49,6 +49,9 @@ const char *appearance_color_symbol_name(int index)
 
 const char *appearance_color_symbol_fallback(int index)
 {
+    if (index < 0 || index >= APPEARANCE_COLOR_SYMBOL_COUNT) {
+        return NULL;
+    }
     return symbol_table[index].fallback;
 }
 

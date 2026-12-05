@@ -6,6 +6,7 @@
 #include <wlr/types/wlr_seat.h>
 #include <wlr/util/region.h>
 
+#include "util/clock.h"
 #include "util/listener.h"
 #include "xwayland/xwayland.h"
 #include "seat_private.h"
@@ -18,18 +19,24 @@ struct constraints {
     struct wl_listener focus_change;
     struct wl_listener keyboard_focus_change;
     struct wl_listener active_destroy;
+    struct wl_listener active_region;
+    struct wl_event_source *region_warp;
 };
 
 static void handle_new_constraint(struct wl_listener *listener, void *data);
 static void handle_focus_change(struct wl_listener *listener, void *data);
 static void handle_keyboard_focus_change(struct wl_listener *listener, void *data);
 static void handle_active_destroy(struct wl_listener *listener, void *data);
+static void handle_active_region(struct wl_listener *listener, void *data);
+static void handle_region_warp(void *data);
+static void cancel_region_warp(constraints *constraints);
 static void refresh(constraints *constraints);
 static struct wlr_pointer_constraint_v1 *focused_constraint(const constraints *constraints);
 static void activate(constraints *constraints, struct wlr_pointer_constraint_v1 *constraint);
 static void deactivate(constraints *constraints);
 static void warp_to_hint(constraints *constraints);
-static bool pointer_in_region(const constraints *constraints);
+static bool pointer_in_region(const constraints *constraints,
+                              const struct wlr_pointer_constraint_v1 *constraint);
 
 constraints *constraints_create(seat *s)
 {
@@ -41,6 +48,7 @@ constraints *constraints_create(seat *s)
     c->protocol = s->server->globals.constraints;
     wl_list_init(&c->new_constraint.link);
     wl_list_init(&c->active_destroy.link);
+    wl_list_init(&c->active_region.link);
     if (c->protocol != NULL) {
         listener_connect(&c->new_constraint, &c->protocol->events.new_constraint,
                          handle_new_constraint);
@@ -58,12 +66,14 @@ void constraints_destroy(constraints *c)
     listener_disconnect(&c->focus_change);
     listener_disconnect(&c->keyboard_focus_change);
     listener_disconnect(&c->active_destroy);
+    listener_disconnect(&c->active_region);
+    cancel_region_warp(c);
     free(c);
 }
 
 motion_delta constraints_filter_motion(const constraints *c, motion_delta delta)
 {
-    if (c->active == NULL || !pointer_in_region(c)) {
+    if (c->active == NULL || !pointer_in_region(c, c->active)) {
         return delta;
     }
     motion_delta still = {0, 0};
@@ -80,6 +90,11 @@ motion_delta constraints_filter_motion(const constraints *c, motion_delta delta)
         return still;
     }
     return (motion_delta){(x - pointer->sx) / scale, (y - pointer->sy) / scale};
+}
+
+void constraints_pointer_moved(constraints *c)
+{
+    refresh(c);
 }
 
 static void handle_new_constraint(struct wl_listener *listener, void *data)
@@ -108,13 +123,62 @@ static void handle_active_destroy(struct wl_listener *listener, void *data)
     (void) data;
     constraints *c = wl_container_of(listener, c, active_destroy);
     listener_disconnect(&c->active_destroy);
+    listener_disconnect(&c->active_region);
+    cancel_region_warp(c);
     warp_to_hint(c);
     c->active = NULL;
 }
 
+static void handle_active_region(struct wl_listener *listener, void *data)
+{
+    (void) data;
+    constraints *c = wl_container_of(listener, c, active_region);
+    if (c->region_warp == NULL) {
+        c->region_warp = wl_event_loop_add_idle(c->seat->server->loop, handle_region_warp, c);
+    }
+}
+
+static void handle_region_warp(void *data)
+{
+    constraints *c = data;
+    c->region_warp = NULL;
+    if (c->active == NULL) {
+        return;
+    }
+    const struct wlr_seat_pointer_state *pointer = &c->seat->wlr_seat->pointer_state;
+    if (pointer->focused_surface != c->active->surface || pointer_in_region(c, c->active)) {
+        return;
+    }
+    int count = 0;
+    const pixman_box32_t *boxes = pixman_region32_rectangles(&c->active->region, &count);
+    if (count == 0) {
+        return;
+    }
+    struct wlr_cursor *cursor = c->seat->cursor;
+    double scale = xwayland_surface_scale(c->seat->server, c->active->surface);
+    double origin_x = cursor->x - pointer->sx / scale;
+    double origin_y = cursor->y - pointer->sy / scale;
+    wlr_cursor_warp_closest(cursor, NULL, origin_x + (boxes[0].x1 + boxes[0].x2) / 2.0 / scale,
+                            origin_y + (boxes[0].y1 + boxes[0].y2) / 2.0 / scale);
+    pointer_input_motion(c->seat->pointer, (uint32_t) clock_now_ms());
+}
+
+static void cancel_region_warp(constraints *c)
+{
+    if (c->region_warp != NULL) {
+        wl_event_source_remove(c->region_warp);
+        c->region_warp = NULL;
+    }
+}
+
 static void refresh(constraints *c)
 {
-    activate(c, focused_constraint(c));
+    struct wlr_pointer_constraint_v1 *constraint = focused_constraint(c);
+    if (constraint != NULL && constraint != c->active &&
+        pixman_region32_not_empty(&constraint->region) && !pointer_in_region(c, constraint)) {
+        constraint = NULL;
+    }
+    activate(c, constraint);
 }
 
 static struct wlr_pointer_constraint_v1 *focused_constraint(const constraints *c)
@@ -139,6 +203,7 @@ static void activate(constraints *c, struct wlr_pointer_constraint_v1 *constrain
         return;
     }
     listener_connect(&c->active_destroy, &constraint->events.destroy, handle_active_destroy);
+    listener_connect(&c->active_region, &constraint->events.set_region, handle_active_region);
     wlr_pointer_constraint_v1_send_activated(constraint);
 }
 
@@ -148,6 +213,8 @@ static void deactivate(constraints *c)
         return;
     }
     listener_disconnect(&c->active_destroy);
+    listener_disconnect(&c->active_region);
+    cancel_region_warp(c);
     warp_to_hint(c);
     wlr_pointer_constraint_v1_send_deactivated(c->active);
     c->active = NULL;
@@ -171,10 +238,11 @@ static void warp_to_hint(constraints *c)
                     origin_y + active->current.cursor_hint.y / scale);
 }
 
-static bool pointer_in_region(const constraints *c)
+static bool pointer_in_region(const constraints *c,
+                              const struct wlr_pointer_constraint_v1 *constraint)
 {
     const struct wlr_seat_pointer_state *pointer = &c->seat->wlr_seat->pointer_state;
     int x = (int) floor(pointer->sx);
     int y = (int) floor(pointer->sy);
-    return pixman_region32_contains_point(&c->active->region, x, y, NULL);
+    return pixman_region32_contains_point(&constraint->region, x, y, NULL);
 }
