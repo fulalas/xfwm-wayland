@@ -67,6 +67,7 @@ struct xwayland_view {
     struct wl_listener commit;
     x11_window_props published;
     wm_rect known_x;
+    wm_rect emulated_x;
     struct wlr_scene_tree *surface_tree;
     uint32_t motif_capabilities;
     bool shaped;
@@ -91,6 +92,10 @@ uint32_t xwayland_view_capabilities(const xwayland_view *view);
 void xwayland_view_read_properties(xwayland_view *view);
 void xwayland_view_read_motif(xwayland_view *view);
 void xwayland_view_read_old_strut(xwayland_view *view);
+void xwayland_view_read_emulated_mode(xwayland_view *view);
+wm_rect xwayland_view_pick_emulated_mode(const xwayland_view *view, const uint32_t *words,
+                                         uint32_t count);
+void xwayland_view_apply_fullscreen_area(xwayland_view *view);
 char *xwayland_view_remote_title(const xwayland_view *view);
 bool xwayland_view_has_strut(const xwayland_view *view);
 wm_window_type xwayland_view_type(const xwayland_view *view);

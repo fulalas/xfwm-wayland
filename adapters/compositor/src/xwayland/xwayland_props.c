@@ -4,7 +4,10 @@
 #include <unistd.h>
 #include <wlr/xwayland/xwayland.h>
 
+#include "x11_emulated_mode.h"
 #include "x11_motif.h"
+#include "output/output.h"
+#include "x11_scale.h"
 #include "xwayland_shell_private.h"
 #include "xwayland_view_private.h"
 
@@ -16,6 +19,7 @@ enum {
     READ_USER_TIME,
     READ_OPACITY_LOCK,
     READ_TRANSIENT_FOR,
+    READ_EMULATED,
     READ_COUNT,
 };
 
@@ -29,6 +33,7 @@ typedef struct window_properties {
     uint32_t user_time;
     uint32_t locked;
     uint32_t transient_for;
+    uint32_t emulated[X11_EMULATED_MODE_WORDS];
     char machine[REMOTE_HOST_MAX];
     x11_read reads[READ_COUNT];
 } window_properties;
@@ -41,6 +46,7 @@ static void apply_old_strut(xwayland_view *xv, const uint32_t *sides, uint32_t c
 static void apply_remote_host(xwayland_view *xv, const char *machine);
 static void apply_user_time(xwayland_view *xv, const x11_link *link, const x11_read *reads);
 static bool is_group_transient(const x11_link *link, const xwayland_view *xv, const x11_read *read);
+static bool monitor_origin(const xwayland_view *xv, wm_point *origin);
 
 void xwayland_view_read_properties(xwayland_view *xv)
 {
@@ -57,6 +63,8 @@ void xwayland_view_read_properties(xwayland_view *xv)
     apply_user_time(xv, link, reads);
     xv->opacity_locked = reads[READ_OPACITY_LOCK].count == 1;
     xv->transient_for_group = is_group_transient(link, xv, &reads[READ_TRANSIENT_FOR]);
+    xv->emulated_x =
+        xwayland_view_pick_emulated_mode(xv, properties.emulated, reads[READ_EMULATED].count);
 }
 
 void xwayland_view_read_motif(xwayland_view *xv)
@@ -82,6 +90,60 @@ void xwayland_view_read_old_strut(xwayland_view *xv)
         x11_link_read(&shell->link, &read, 1);
     }
     apply_old_strut(xv, sides, read.count);
+}
+
+void xwayland_view_read_emulated_mode(xwayland_view *xv)
+{
+    const x11_link *link = &xv->server->xwayland->link;
+    uint32_t words[X11_EMULATED_MODE_WORDS];
+    x11_property property = property_of(
+        xv->xsurface->window_id, x11_link_atom(link, ATOM_XWAYLAND_RANDR_EMU_MONITOR_RECTS));
+    x11_read read = cardinals(property, words, X11_EMULATED_MODE_WORDS);
+    x11_link_read(link, &read, 1);
+    wm_rect rect = xwayland_view_pick_emulated_mode(xv, words, read.count);
+    if (!wm_rect_equals(&rect, &xv->emulated_x)) {
+        xv->emulated_x = rect;
+        xwayland_view_apply_fullscreen_area(xv);
+    }
+}
+
+wm_rect xwayland_view_pick_emulated_mode(const xwayland_view *xv, const uint32_t *words,
+                                         uint32_t count)
+{
+    wm_point monitor;
+    if (!monitor_origin(xv, &monitor)) {
+        return (wm_rect){0, 0, 0, 0};
+    }
+    return x11_emulated_mode_pick(words, count, monitor);
+}
+
+void xwayland_view_apply_fullscreen_area(xwayland_view *xv)
+{
+    wm_window *window = xwayland_view_window(xv);
+    if (window == NULL) {
+        return;
+    }
+    wm_point monitor;
+    if (!monitor_origin(xv, &monitor) || monitor.x != xv->emulated_x.x ||
+        monitor.y != xv->emulated_x.y) {
+        xv->emulated_x = (wm_rect){0, 0, 0, 0};
+    }
+    wm_rect area = x11_scale_rect_from_x(xwayland_view_scale(xv), xv->emulated_x);
+    wm_window_set_fullscreen_area(xv->server->desktop, window,
+                                  wm_rect_is_empty(&area) ? NULL : &area);
+}
+
+static bool monitor_origin(const xwayland_view *xv, wm_point *origin)
+{
+    double scale = xwayland_view_scale(xv);
+    wm_rect logical = x11_scale_rect_from_x(scale, xv->known_x);
+    output *o = outputs_for_rect(xv->server->outputs, &logical);
+    if (o == NULL) {
+        return false;
+    }
+    wm_rect monitor = x11_scale_rect_to_x(scale, output_full(o));
+    *origin = (wm_point){monitor.x, monitor.y};
+    return true;
 }
 
 char *xwayland_view_remote_title(const xwayland_view *xv)
@@ -115,6 +177,9 @@ static void prepare_reads(window_properties *p, const x11_link *link)
         property_of(window, x11_link_atom(link, ATOM_NET_WM_WINDOW_OPACITY_LOCKED)), &p->locked, 1);
     reads[READ_TRANSIENT_FOR] =
         cardinals(property_of(window, XCB_ATOM_WM_TRANSIENT_FOR), &p->transient_for, 1);
+    reads[READ_EMULATED] = cardinals(
+        property_of(window, x11_link_atom(link, ATOM_XWAYLAND_RANDR_EMU_MONITOR_RECTS)),
+        p->emulated, X11_EMULATED_MODE_WORDS);
 }
 
 static x11_property property_of(xcb_window_t window, xcb_atom_t atom)

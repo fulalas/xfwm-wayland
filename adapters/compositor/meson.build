@@ -333,6 +333,7 @@ compositor_sources = files(
   'src/workspace/workspace_protocol.c',
   'src/xwayland/x11_access.c',
   'src/xwayland/x11_atoms.c',
+  'src/xwayland/x11_emulated_mode.c',
   'src/xwayland/x11_gravity.c',
   'src/xwayland/x11_link.c',
   'src/xwayland/x11_motif.c',

@@ -44,6 +44,7 @@ static void set_desktop_count(xwayland_shell *shell, const xcb_client_message_ev
 static void property_changed(xwayland_shell *shell, const xcb_property_notify_event_t *event);
 static void root_property_changed(xwayland_shell *shell, const xcb_property_notify_event_t *event);
 static void old_strut_changed(xwayland_shell *shell, xcb_window_t window);
+static void emulated_mode_changed(xwayland_shell *shell, xcb_window_t window);
 static void read_desktop_names(xwayland_shell *shell, xcb_window_t root);
 static void read_desktop_layout(xwayland_shell *shell, xcb_window_t root);
 static xwayland_view *find_view(const xwayland_shell *shell, xcb_window_t window);
@@ -167,7 +168,8 @@ static void close_window(xwayland_shell *shell, const xcb_client_message_event_t
 static void set_fullscreen_monitors(xwayland_shell *shell,
                                     const xcb_client_message_event_t *message)
 {
-    wm_window *window = find_window(shell, message->window);
+    xwayland_view *xv = find_view(shell, message->window);
+    wm_window *window = xv != NULL ? xwayland_view_window(xv) : NULL;
     if (window == NULL || message->format != MESSAGE_FORMAT) {
         return;
     }
@@ -186,7 +188,9 @@ static void set_fullscreen_monitors(xwayland_shell *shell,
     x11_values values = {message->data.data32, FULLSCREEN_MONITOR_SIDES};
     x11_link_set_cardinals(&shell->link, &property, values);
     x11_link_flush(&shell->link);
-    wm_window_set_fullscreen_area(shell->server->desktop, window, &area);
+    if (wm_rect_is_empty(&xv->emulated_x)) {
+        wm_window_set_fullscreen_area(shell->server->desktop, window, &area);
+    }
 }
 
 static bool keyboard_move_resize(xwayland_shell *shell, const xcb_client_message_event_t *message)
@@ -224,6 +228,8 @@ static void property_changed(xwayland_shell *shell, const xcb_property_notify_ev
         root_property_changed(shell, event);
     } else if (event->atom == x11_link_atom(&shell->link, ATOM_NET_WM_STRUT)) {
         old_strut_changed(shell, event->window);
+    } else if (event->atom == x11_link_atom(&shell->link, ATOM_XWAYLAND_RANDR_EMU_MONITOR_RECTS)) {
+        emulated_mode_changed(shell, event->window);
     }
 }
 
@@ -244,6 +250,14 @@ static void old_strut_changed(xwayland_shell *shell, xcb_window_t window)
     }
     xwayland_view_read_old_strut(xv);
     outputs_schedule_arrange(shell->server->outputs);
+}
+
+static void emulated_mode_changed(xwayland_shell *shell, xcb_window_t window)
+{
+    xwayland_view *xv = find_view(shell, window);
+    if (xv != NULL && xv->view != NULL) {
+        xwayland_view_read_emulated_mode(xv);
+    }
 }
 
 static void read_desktop_names(xwayland_shell *shell, xcb_window_t root)

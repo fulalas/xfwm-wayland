@@ -1,3 +1,4 @@
+#include <math.h>
 #include <stdlib.h>
 #include <wlr/types/wlr_compositor.h>
 #include <wlr/types/wlr_scene.h>
@@ -26,6 +27,7 @@ static void refresh_children(const xwayland_view *view);
 static void schedule_children_refresh(xwayland_view *view);
 static void handle_children_refresh(void *data);
 static void unmap_any(xwayland_view *view);
+static wm_size drawn_size(const xwayland_view *view);
 static struct wlr_surface *impl_surface(void *self);
 static void impl_configure(void *self, const wm_rect *client);
 static void impl_close(void *self);
@@ -83,6 +85,9 @@ void xwayland_views_rescale(struct wl_list *views)
             unmanaged_move(xv->unmanaged);
         }
         wm_window *window = xwayland_view_window(xv);
+        if (window != NULL && !wm_rect_is_empty(&xv->emulated_x)) {
+            xwayland_view_apply_fullscreen_area(xv);
+        }
         if (window != NULL) {
             wm_rect client = wm_window_current_view(window).client;
             impl_configure(xv, &client);
@@ -117,12 +122,23 @@ double xwayland_view_scale(const xwayland_view *xv)
     return xwayland_shell_scale(xv->server->xwayland);
 }
 
-void xwayland_view_settle_if_current(xwayland_view *xv)
+static wm_size drawn_size(const xwayland_view *xv)
 {
     const struct wlr_surface_state *current = &xv->xsurface->surface->current;
-    wm_size committed = {current->width, current->height};
+    if (!current->viewport.has_dst) {
+        return (wm_size){current->width, current->height};
+    }
+    if (current->viewport.has_src) {
+        return (wm_size){(int) lround(current->viewport.src.width),
+                         (int) lround(current->viewport.src.height)};
+    }
+    return (wm_size){current->buffer_width, current->buffer_height};
+}
+
+void xwayland_view_settle_if_current(xwayland_view *xv)
+{
     wm_size server_size = {xv->xsurface->width, xv->xsurface->height};
-    if (wm_size_equals(committed, server_size)) {
+    if (wm_size_equals(drawn_size(xv), server_size)) {
         view_configure_settled(xv->view);
     }
 }
@@ -210,9 +226,8 @@ static void handle_commit(struct wl_listener *listener, void *data)
         unmanaged_committed(xv->unmanaged);
     }
     if (xv->view != NULL) {
-        struct wlr_surface *surface = xv->xsurface->surface;
-        wm_size size = {surface->current.width, surface->current.height};
-        view_committed(xv->view, x11_scale_size_from_x(xwayland_view_scale(xv), size));
+        view_committed(xv->view,
+                       x11_scale_size_from_x(xwayland_view_scale(xv), drawn_size(xv)));
         xwayland_view_settle_if_current(xv);
     }
 }
@@ -254,6 +269,9 @@ static void map_managed(xwayland_view *xv)
     adopt_children(xv);
     refresh_children(xv);
     xwayland_view_fetch_icon(xv);
+    if (!wm_rect_is_empty(&xv->emulated_x)) {
+        xwayland_view_apply_fullscreen_area(xv);
+    }
     if (xwayland_view_has_strut(xv)) {
         outputs_schedule_arrange(xv->server->outputs);
     }
@@ -325,7 +343,10 @@ static struct wlr_surface *impl_surface(void *self)
 static void impl_configure(void *self, const wm_rect *client)
 {
     xwayland_view *xv = self;
-    wm_rect x = x11_scale_rect_to_x_near(xwayland_view_scale(xv), *client, xv->known_x);
+    double scale = xwayland_view_scale(xv);
+    wm_rect emulated = x11_scale_rect_from_x(scale, xv->emulated_x);
+    bool at_mode = !wm_rect_is_empty(&xv->emulated_x) && wm_rect_equals(&emulated, client);
+    wm_rect x = x11_scale_rect_to_x_near(scale, *client, at_mode ? xv->emulated_x : xv->known_x);
     wlr_xwayland_surface_configure(xv->xsurface, (int16_t) x.x, (int16_t) x.y, (uint16_t) x.width,
                                    (uint16_t) x.height);
     xv->known_x = x;

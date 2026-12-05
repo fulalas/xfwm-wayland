@@ -187,7 +187,9 @@ static bool commit_setting(output *o, const display_setting *setting)
         ok = wlr_output_commit_state(o->wlr_output, &state);
     }
     if (!ok) {
-        wlr_output_state_set_adaptive_sync_enabled(&state, false);
+        if (o->wlr_output->adaptive_sync_supported) {
+            wlr_output_state_set_adaptive_sync_enabled(&state, false);
+        }
         ok = wlr_output_commit_state(o->wlr_output, &state);
     }
     wlr_output_state_finish(&state);
@@ -202,7 +204,8 @@ static bool wants_adaptive_sync(const output *o)
 
 static bool shows_adaptive_sync(const output *o)
 {
-    return o->wlr_output->adaptive_sync_status != WLR_OUTPUT_ADAPTIVE_SYNC_DISABLED;
+    return o->wlr_output->adaptive_sync_supported &&
+           o->wlr_output->adaptive_sync_status != WLR_OUTPUT_ADAPTIVE_SYNC_DISABLED;
 }
 
 static void describe(struct wlr_output *wlr_output, const display_setting *setting,
