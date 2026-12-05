@@ -269,6 +269,7 @@ compositor_sources = files(
   'src/output/output_repaint.c',
   'src/output/output_setting.c',
   'src/output/primary_rule.c',
+  'src/output/adaptive_sync_rule.c',
   'src/server/page_runs.c',
   'src/render/paint_stats.c',
   'src/input/pointer.c',

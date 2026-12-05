@@ -4,6 +4,7 @@
 #include <wlr/types/wlr_output.h>
 #include <wlr/util/log.h>
 
+#include "adaptive_sync_rule.h"
 #include "mode_choice.h"
 #include "output_color.h"
 #include "output_private.h"
@@ -22,7 +23,6 @@ static bool commit_setting(output *output, const display_setting *setting);
 static bool commit_with_fallback(output *output, const display_setting *setting);
 static bool commit_any_setting(output *output, const display_setting *setting);
 static bool wants_adaptive_sync(const output *output);
-static bool shows_adaptive_sync(const output *output);
 static void commit_adaptive_sync(output *output);
 static void describe(struct wlr_output *wlr_output, const display_setting *setting,
                      struct wlr_output_state *state);
@@ -143,7 +143,10 @@ void outputs_apply_vblank_mode(outputs *outs)
 {
     output *o;
     wl_list_for_each(o, &outs->list, link) {
-        if (o->wlr_output->enabled && shows_adaptive_sync(o) != wants_adaptive_sync(o)) {
+        struct wlr_output *wlr = o->wlr_output;
+        bool enabled = wlr->adaptive_sync_status != WLR_OUTPUT_ADAPTIVE_SYNC_DISABLED;
+        if (wlr->enabled && adaptive_sync_rule_needs_change(wlr->adaptive_sync_supported, enabled,
+                                                            wants_adaptive_sync(o))) {
             commit_adaptive_sync(o);
         }
     }
@@ -181,14 +184,13 @@ static bool commit_setting(output *o, const display_setting *setting)
     wlr_output_state_init(&state);
     describe(o->wlr_output, setting, &state);
     output_color_describe(o, &state);
+    adaptive_sync_tries tries =
+        adaptive_sync_rule_tries(o->wlr_output->adaptive_sync_supported, wants_adaptive_sync(o));
     bool ok = false;
-    if (wants_adaptive_sync(o)) {
-        wlr_output_state_set_adaptive_sync_enabled(&state, true);
-        ok = wlr_output_commit_state(o->wlr_output, &state);
-    }
-    if (!ok) {
-        if (o->wlr_output->adaptive_sync_supported) {
-            wlr_output_state_set_adaptive_sync_enabled(&state, false);
+    for (int i = 0; i < tries.count && !ok; i++) {
+        if (tries.items[i] != ADAPTIVE_SYNC_TRY_UNTOUCHED) {
+            wlr_output_state_set_adaptive_sync_enabled(&state,
+                                                       tries.items[i] == ADAPTIVE_SYNC_TRY_ON);
         }
         ok = wlr_output_commit_state(o->wlr_output, &state);
     }
@@ -200,12 +202,6 @@ static bool wants_adaptive_sync(const output *o)
 {
     return o->server->config.compositing.vblank_mode == WM_VBLANK_ADAPTIVE &&
            o->wlr_output->adaptive_sync_supported;
-}
-
-static bool shows_adaptive_sync(const output *o)
-{
-    return o->wlr_output->adaptive_sync_supported &&
-           o->wlr_output->adaptive_sync_status != WLR_OUTPUT_ADAPTIVE_SYNC_DISABLED;
 }
 
 static void describe(struct wlr_output *wlr_output, const display_setting *setting,

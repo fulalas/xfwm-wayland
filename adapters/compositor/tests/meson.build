@@ -32,6 +32,7 @@ compositor_pure_tests = {
   'repaint_timing': ['../src/render/repaint_timing.c', '../src/render/present_rules.c'],
   'scale_guess': ['../src/output/scale_guess.c'],
   'primary_rule': ['../src/output/primary_rule.c'],
+  'adaptive_sync_rule': ['../src/output/adaptive_sync_rule.c'],
   'x11_scale': ['../src/xwayland/x11_scale.c'],
   'x11_emulated_mode': ['../src/xwayland/x11_emulated_mode.c', '../src/xwayland/x11_scale.c'],
   'pointer_warp': ['../src/input/pointer_warp.c'],
