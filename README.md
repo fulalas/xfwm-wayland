@@ -38,9 +38,9 @@ than `xfwl4`, while delivering more features in a more reliable way:
 | Build time (release)                 | 70 s               | 5 s                      |
 | Program size                         | 26.4 MB            | 0.7 MB                   |
 | Memory consumption                   | 196.2 MB           | 33.4 MB                  |
-| Average power                        | 9.7 W              | 8.7 W                    |
-| Power with a fullscreen window       | 9.0 W              | 6.6 W                    |
-| Compositor CPU time                  | 11.0 s             | 6.1 s                    |
+| Average power                        | 9.7 W              | 8.5 W                    |
+| Power with a fullscreen window       | 9.0 W              | 6.2 W                    |
+| Compositor CPU time                  | 11.0 s             | 5.9 s                    |
 | Frame to screen delay                | 19.5 ms            | 16.8 ms                  |
 | Unit tests                           | 49                 | 930                      |
 | Official Wayland protocols           | 73%                | 87%                      |
