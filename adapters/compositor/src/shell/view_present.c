@@ -20,7 +20,11 @@ static void apply_opacity(view *view, const wm_opacity_view *previous);
 void view_present(view *v, const wm_window_view *state)
 {
     wm_opacity_view previous = v->target.state.opacity;
+    bool was_moving = v->target.state.moving;
     store_target(v, state);
+    if (was_moving && !state->moving) {
+        decorations_drop_spares(v->decor);
+    }
     apply_layer(v, state->layer);
     wlr_scene_node_set_enabled(&v->tree->node, state->visible);
     wlr_scene_node_set_enabled(&v->content->node, !state->shaded);

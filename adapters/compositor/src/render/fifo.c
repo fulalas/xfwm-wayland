@@ -43,17 +43,14 @@ static void handle_get_fifo(struct wl_client *client, struct wl_resource *resour
 {
     present_sync *sync = wl_resource_get_user_data(resource);
     struct wlr_surface *surface = wlr_surface_from_resource(surface_resource);
-    fifo_surface *fs = fifo_surface_get(sync, surface);
-    if (fs != NULL && fs->resource != NULL) {
-        wl_resource_post_error(resource, WP_FIFO_MANAGER_V1_ERROR_ALREADY_EXISTS,
-                               "a fifo object already exists for this surface");
-        return;
-    }
-    if (fs == NULL) {
-        fs = fifo_surface_create(sync, surface);
-    }
+    fifo_surface *fs = fifo_surface_ensure(sync, surface);
     if (fs == NULL) {
         wl_resource_post_no_memory(resource);
+        return;
+    }
+    if (fs->resource != NULL) {
+        wl_resource_post_error(resource, WP_FIFO_MANAGER_V1_ERROR_ALREADY_EXISTS,
+                               "a fifo object already exists for this surface");
         return;
     }
     fs->resource = resource_bind(client, &wp_fifo_v1_interface, wl_resource_get_version(resource),

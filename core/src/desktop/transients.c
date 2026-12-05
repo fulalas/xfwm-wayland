@@ -44,16 +44,6 @@ bool transient_same_application(const wm_window *a, const wm_window *b)
            && strcmp(a->app_id, b->app_id) == 0;
 }
 
-bool transient_parent_allowed(const wm_window *window, const wm_window *parent)
-{
-    for (const wm_window *w = parent; w != NULL; w = w->parent) {
-        if (w == window) {
-            return false;
-        }
-    }
-    return true;
-}
-
 wm_window *transient_modal_for(const wm_desktop *desktop, const wm_window *window)
 {
     const window_list *stack = &desktop->stack;

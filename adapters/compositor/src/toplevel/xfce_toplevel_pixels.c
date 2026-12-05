@@ -30,14 +30,9 @@ icon_size xfce_icon_size_of(cairo_surface_t *pixels)
 
 struct wl_resource *xfce_icon_pixels_create(struct wl_resource *parent, uint32_t id)
 {
-    struct wl_resource *answer =
-        wl_resource_create(wl_resource_get_client(parent),
-                           &xfce_foreign_toplevel_icon_pixels_v1_interface,
-                           wl_resource_get_version(parent), id);
-    if (answer != NULL) {
-        wl_resource_set_implementation(answer, &pixels_impl, NULL, NULL);
-    }
-    return answer;
+    return resource_bind(wl_resource_get_client(parent),
+                         &xfce_foreign_toplevel_icon_pixels_v1_interface,
+                         wl_resource_get_version(parent), id, &pixels_impl, NULL, NULL);
 }
 
 void xfce_icon_pixels_answer(struct wl_resource *answer, cairo_surface_t *pixels, icon_size wanted)

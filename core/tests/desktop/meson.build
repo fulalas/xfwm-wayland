@@ -24,9 +24,7 @@ foreach name : desktop_tests
   desktop_test = executable(
     'test_desktop_' + name,
     ['test_' + name + '.c'] + desktop_fixture,
-    link_with: wm_core,
-    include_directories: [core_inc],
-    dependencies: [check_dep, m_dep],
+    dependencies: [wm_core_dep, check_dep],
   )
   test('desktop_' + name, desktop_test, suite: 'desktop')
 endforeach

@@ -32,7 +32,6 @@ static bool is_raster(const char *extension);
 static bool has_svg_twin(const char *dir, const char *file, const char *dot);
 static cairo_surface_t *load_bitmap(const theme_image_source *source, const char *name);
 static cairo_surface_t *load_svg(const theme_image_source *source, const char *name);
-static xfwmColorSymbol *svg_colors(const xpm_symbols *symbols);
 static void cut_out_surface(cairo_surface_t *surface);
 static uint32_t cut_out_svg_pixel(uint32_t pixel);
 static uint32_t unpremultiply(uint32_t pixel, uint32_t alpha, int shift);
@@ -125,29 +124,15 @@ static cairo_surface_t *load_svg(const theme_image_source *source, const char *n
 {
     char *file = g_strdup_printf("%s.%s", name, svg_extension);
     char *path = g_build_filename(source->dir, file, NULL);
-    xfwmColorSymbol *colors = svg_colors(source->symbols);
     cairo_surface_t *surface = g_file_test(path, G_FILE_TEST_IS_REGULAR)
-                                   ? xfwmSvgLoad(path, colors, source->scale)
+                                   ? xfwmSvgLoad(path, source->symbols, source->scale)
                                    : NULL;
     if (surface != NULL) {
         cut_out_surface(surface);
     }
-    g_free(colors);
     g_free(path);
     g_free(file);
     return surface;
-}
-
-static xfwmColorSymbol *svg_colors(const xpm_symbols *symbols)
-{
-    size_t count = symbols != NULL ? symbols->count : 0;
-    xfwmColorSymbol *colors = g_new0(xfwmColorSymbol, count + 1);
-
-    for (size_t i = 0; i < count; i++) {
-        colors[i] = (xfwmColorSymbol) { (gchar *) symbols->items[i].name,
-                                        symbols->items[i].value };
-    }
-    return colors;
 }
 
 static void cut_out_surface(cairo_surface_t *surface)

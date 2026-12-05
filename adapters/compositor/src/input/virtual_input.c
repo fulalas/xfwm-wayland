@@ -54,6 +54,9 @@ virtual_input *virtual_input_create(seat *s)
 
 void virtual_input_destroy(virtual_input *vi)
 {
+    if (vi == NULL) {
+        return;
+    }
     listener_disconnect(&vi->new_keyboard);
     listener_disconnect(&vi->new_pointer);
     pointer_mapping *mapping;

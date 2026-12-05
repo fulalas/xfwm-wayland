@@ -119,9 +119,7 @@ static wm_dispatch free_motion(wm_desktop *desktop, const wm_pointer_event *even
 {
     wm_dispatch result = hover(desktop, event);
     follow_focus(desktop, event);
-    if (desktop->config.move.wrap_workspaces) {
-        wrap_at_screen_edges(desktop, NULL, event->time_ms);
-    }
+    wrap_at_screen_edges(desktop, NULL, event->time_ms);
     return result;
 }
 

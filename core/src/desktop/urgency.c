@@ -8,6 +8,7 @@ enum {
     BLINK_TOGGLES = 2 * MAX_BLINK_ITERATIONS,
 };
 
+static void stop_blink(wm_desktop *desktop, wm_window *window);
 static void toggle_look(wm_desktop *desktop, wm_window *window);
 static void keep_inactive_look(wm_window *window);
 static void restart(wm_desktop *desktop, wm_window *window);
@@ -28,19 +29,13 @@ void urgency_clear(wm_desktop *desktop, wm_window *window)
         return;
     }
     window->states &= ~(uint32_t) WM_STATE_URGENT;
-    window->seen_active = false;
-    window->blink_iterations = 0;
-    timers_cancel(desktop, TIMER_BLINK, window);
-    window_mark_dirty(window);
+    stop_blink(desktop, window);
 }
 
 void urgency_refresh(wm_desktop *desktop, wm_window *window)
 {
     if (!window->visible) {
-        timers_cancel(desktop, TIMER_BLINK, window);
-        window->seen_active = false;
-        window->blink_iterations = 0;
-        window_mark_dirty(window);
+        stop_blink(desktop, window);
         return;
     }
     if (window_has_state(window, WM_STATE_URGENT)
@@ -70,6 +65,14 @@ void urgency_on_blink(wm_desktop *desktop, wm_window *window)
         return;
     }
     window->seen_active = true;
+    window_mark_dirty(window);
+}
+
+static void stop_blink(wm_desktop *desktop, wm_window *window)
+{
+    timers_cancel(desktop, TIMER_BLINK, window);
+    window->seen_active = false;
+    window->blink_iterations = 0;
     window_mark_dirty(window);
 }
 

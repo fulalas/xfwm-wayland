@@ -20,7 +20,6 @@ static bool seek_word(FILE *file, const char *word);
 static bool seek_char(FILE *file, int wanted);
 static bool skip_comment(FILE *file);
 static const char *read_string(xpm_reader *reader);
-static bool skip_to_quote(FILE *file);
 
 xpm_reader *appearance_xpm_reader_create(const char *path)
 {
@@ -59,8 +58,6 @@ const char *appearance_xpm_reader_header(xpm_reader *reader)
 
 const char *appearance_xpm_reader_next(xpm_reader *reader)
 {
-    seek_char(reader->file, '"');
-    fseek(reader->file, -1, SEEK_CUR);
     return read_string(reader);
 }
 
@@ -123,7 +120,7 @@ static const char *read_string(xpm_reader *reader)
     int c;
 
     g_string_truncate(reader->buffer, 0);
-    if (!skip_to_quote(reader->file)) {
+    if (!seek_char(reader->file, '"')) {
         return NULL;
     }
     while ((c = getc(reader->file)) != EOF) {
@@ -133,14 +130,4 @@ static const char *read_string(xpm_reader *reader)
         g_string_append_c(reader->buffer, (char) c);
     }
     return NULL;
-}
-
-static bool skip_to_quote(FILE *file)
-{
-    int c;
-
-    do {
-        c = getc(file);
-    } while (c != EOF && c != '"');
-    return c == '"';
 }

@@ -154,9 +154,6 @@ static void handle_wrap_destroy(struct wl_listener *listener, void *data)
 
 static void unconstrain(popup *p)
 {
-    if (p->as_parent.constraint == NULL) {
-        return;
-    }
     wm_rect area = p->as_parent.constraint(p->as_parent.root);
     struct wlr_box box = {area.x, area.y, area.width, area.height};
     wlr_xdg_popup_unconstrain_from_box(p->xdg_popup, &box);

@@ -135,7 +135,7 @@ static struct wlr_surface *focus_target(const seat *s)
     if (exclusive != NULL) {
         return exclusive;
     }
-    if (server->osd != NULL && osd_is_modal(server->osd)) {
+    if (osd_is_modal(server->osd)) {
         return s->focus.current;
     }
     if (s->focus.popup != NULL) {

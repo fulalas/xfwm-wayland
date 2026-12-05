@@ -113,10 +113,10 @@ wm_rect window_shown_client(const wm_window *window)
     wm_size drawn = window->drawn;
     wm_rect shown = {client->x, client->y, drawn.width, drawn.height};
     if (window->follow_edges & WM_EDGE_LEFT) {
-        shown.x = client->x + client->width - drawn.width;
+        shown.x = wm_rect_right(client) - drawn.width;
     }
     if (window->follow_edges & WM_EDGE_TOP) {
-        shown.y = client->y + client->height - drawn.height;
+        shown.y = wm_rect_bottom(client) - drawn.height;
     }
     return shown;
 }

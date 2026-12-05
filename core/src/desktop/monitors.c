@@ -87,6 +87,17 @@ wm_rect monitors_work_area_of(const wm_desktop *desktop, size_t index)
     return wm_rect_intersection(&usable, &box);
 }
 
+void monitors_strut_strips(const wm_rect *monitor, const wm_rect *work,
+                           wm_rect strips[STRUT_COUNT])
+{
+    strips[STRUT_LEFT] = (wm_rect) {monitor->x, monitor->y, work->x - monitor->x, monitor->height};
+    strips[STRUT_RIGHT] = (wm_rect) {wm_rect_right(work), monitor->y,
+                                     wm_rect_right(monitor) - wm_rect_right(work), monitor->height};
+    strips[STRUT_TOP] = (wm_rect) {monitor->x, monitor->y, monitor->width, work->y - monitor->y};
+    strips[STRUT_BOTTOM] = (wm_rect) {monitor->x, wm_rect_bottom(work), monitor->width,
+                                      wm_rect_bottom(monitor) - wm_rect_bottom(work)};
+}
+
 wm_rect monitors_screen_bounds(const wm_desktop *desktop)
 {
     size_t count = monitors_count(desktop);

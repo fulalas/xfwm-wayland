@@ -57,6 +57,9 @@ absolute_input *absolute_input_create(const absolute_places *places)
 
 void absolute_input_destroy(absolute_input *absolute)
 {
+    if (absolute == NULL) {
+        return;
+    }
     listener_disconnect(&absolute->layout_change);
     mapped_device *mapped;
     mapped_device *tmp;

@@ -66,7 +66,7 @@ void session_delegate_destroy(session_delegate *delegate)
 
 void session_delegate_register(session_delegate *delegate, const session_client_request *request)
 {
-    if (delegate->refused) {
+    if (!delegate || delegate->refused) {
         request->done(request->context, SESSION_CLIENT_UNMANAGED, request->reason);
         return;
     }
@@ -84,7 +84,7 @@ void session_delegate_release(session_delegate *delegate, void *context, session
 {
     gpointer client = NULL;
 
-    if (g_hash_table_steal_extended(delegate->clients, context, NULL, &client)) {
+    if (delegate && g_hash_table_steal_extended(delegate->clients, context, NULL, &client)) {
         client_detach(client, end);
     }
 }

@@ -40,18 +40,13 @@ static const struct wlr_addon_interface addon_impl = {
     .destroy = addon_destroy,
 };
 
-fifo_surface *fifo_surface_get(present_sync *sync, struct wlr_surface *surface)
+fifo_surface *fifo_surface_ensure(present_sync *sync, struct wlr_surface *surface)
 {
     struct wlr_addon *addon = wlr_addon_find(&surface->addons, sync, &addon_impl);
-    if (addon == NULL) {
-        return NULL;
+    if (addon != NULL) {
+        fifo_surface *fs = wl_container_of(addon, fs, addon);
+        return fs;
     }
-    fifo_surface *fs = wl_container_of(addon, fs, addon);
-    return fs;
-}
-
-fifo_surface *fifo_surface_create(present_sync *sync, struct wlr_surface *surface)
-{
     fifo_surface *fs = calloc(1, sizeof(*fs));
     if (fs == NULL) {
         return NULL;
@@ -84,13 +79,13 @@ void fifo_output_latched(present_sync *sync, struct wlr_output *output)
 static void fifo_schedule_release(present_sync *sync)
 {
     if (sync->fifo_idle == NULL) {
-        sync->fifo_idle = wl_event_loop_add_idle(sync->loop, handle_release_idle, sync);
+        sync->fifo_idle = wl_event_loop_add_idle(sync->server->loop, handle_release_idle, sync);
     }
 }
 
 static bool attach_state(fifo_surface *fs, struct wlr_surface *surface)
 {
-    fs->watchdog = wl_event_loop_add_timer(fs->sync->loop, handle_watchdog, fs);
+    fs->watchdog = wl_event_loop_add_timer(fs->sync->server->loop, handle_watchdog, fs);
     if (fs->watchdog == NULL) {
         return false;
     }

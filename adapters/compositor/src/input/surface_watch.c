@@ -47,6 +47,9 @@ surface_watch *surface_watch_create(seat *s)
 
 void surface_watch_destroy(surface_watch *w)
 {
+    if (w == NULL) {
+        return;
+    }
     watched_surface *watched;
     watched_surface *tmp;
     wl_list_for_each_safe(watched, tmp, &w->surfaces, link) {

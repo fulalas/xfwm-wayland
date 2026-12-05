@@ -32,9 +32,11 @@ struct osd_menu {
 static bool panel_init(menu_panel *panel, struct wlr_scene_tree *tree);
 static bool panel_holds(const menu_panel *panel, const wm_menu_level *level);
 static bool same_items(const menu_panel *panel, const wm_menu_level *level);
+static bool same_item_list(const menu_panel *panel, const wm_menu_level *level);
 static bool same_item(const wm_menu_item *held, const wm_menu_item *item);
 static size_t item_count(const wm_menu_level *level);
 static void panel_store(menu_panel *panel, const wm_menu_level *level);
+static void panel_update(const osd_menu *menu, menu_panel *panel, const wm_menu_level *level);
 static void panel_refresh(const osd_menu *menu, menu_panel *panel);
 static void panel_paint(const osd_menu *menu, menu_panel *panel);
 static int panel_item_at(const menu_panel *panel, wm_point point);
@@ -64,6 +66,9 @@ osd_menu *osd_menu_create(compositor *server, struct wlr_scene_tree *parent)
 
 void osd_menu_destroy(osd_menu *menu)
 {
+    if (menu == NULL) {
+        return;
+    }
     if (menu->tree != NULL) {
         wlr_scene_node_destroy(&menu->tree->node);
     }
@@ -74,16 +79,14 @@ void osd_menu_show(osd_menu *menu, const wm_menu_view *view)
 {
     bool main_changed = !panel_holds(&menu->main, &view->main);
     if (main_changed) {
-        panel_store(&menu->main, &view->main);
-        panel_refresh(menu, &menu->main);
+        panel_update(menu, &menu->main, &view->main);
     }
     if (!view->submenu_open) {
         panel_hide(&menu->sub);
         return;
     }
     if (main_changed || !panel_holds(&menu->sub, &view->submenu)) {
-        panel_store(&menu->sub, &view->submenu);
-        panel_refresh(menu, &menu->sub);
+        panel_update(menu, &menu->sub, &view->submenu);
     }
 }
 
@@ -132,11 +135,15 @@ static bool panel_holds(const menu_panel *panel, const wm_menu_level *level)
 {
     const wm_menu_level *held = &panel->level;
     if (!panel->shown || held->selected != level->selected || held->mnemonics != level->mnemonics ||
-        held->anchor.x != level->anchor.x ||
-        held->anchor.y != level->anchor.y || held->count != item_count(level)) {
+        held->anchor.x != level->anchor.x || held->anchor.y != level->anchor.y) {
         return false;
     }
-    return same_items(panel, level);
+    return same_item_list(panel, level);
+}
+
+static bool same_item_list(const menu_panel *panel, const wm_menu_level *level)
+{
+    return panel->level.count == item_count(level) && same_items(panel, level);
 }
 
 static bool same_items(const menu_panel *panel, const wm_menu_level *level)
@@ -171,6 +178,17 @@ static void panel_store(menu_panel *panel, const wm_menu_level *level)
     for (size_t i = 0; i < count; i++) {
         utf8_copy(panel->texts[i], MENU_TEXT_MAX, level->items[i].text);
         panel->level.items[i].text = panel->texts[i];
+    }
+}
+
+static void panel_update(const osd_menu *menu, menu_panel *panel, const wm_menu_level *level)
+{
+    bool relayout = !panel->shown || !same_item_list(panel, level);
+    panel_store(panel, level);
+    if (relayout) {
+        panel_refresh(menu, panel);
+    } else {
+        panel_paint(menu, panel);
     }
 }
 

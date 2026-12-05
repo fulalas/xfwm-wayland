@@ -9,10 +9,8 @@ enum {
 
 wm_size appearance_label_layout(const text_font *font, const char *text)
 {
-    PangoLayout *layout = appearance_text_layout(font, text);
-    wm_size size = appearance_text_layout_size(layout);
+    wm_size size = appearance_text_measure(font, text);
 
-    g_object_unref(layout);
     return (wm_size) { size.width + 2 * LABEL_INSET, size.height + 2 * LABEL_INSET };
 }
 

@@ -63,9 +63,11 @@ wm_point frame_center(const wm_desktop *desktop, const wm_window *window)
 wm_rect frame_rect_for_client(const wm_desktop *desktop, const wm_window *window,
                               const wm_rect *client)
 {
-    wm_extents extents = frame_extents(desktop, window);
+    wm_decor_window decor = frame_decor_window(desktop, window);
+    wm_decor_input input = {&desktop->theme, &desktop->config.frame, &decor};
+    wm_extents extents = wm_decor_extents(&input);
     wm_rect frame = wm_rect_grow(client, &extents);
-    if (window_is_shaded(window) && frame_is_shown(desktop, window)) {
+    if (decor.shaded && wm_decor_has_frame(&input)) {
         frame.height = extents.top + extents.bottom;
     }
     return frame;

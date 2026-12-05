@@ -95,7 +95,7 @@ bool session_record_parse(const char *line, session_record *r)
         cursor += length + (cursor[length] == ' ' ? 1 : 0);
     }
     r->has_workspace = r->workspace >= 0;
-    bool valid = r->name != NULL && r->geometry.width > 0 && r->geometry.height > 0;
+    bool valid = r->name != NULL && !wm_rect_is_empty(&r->geometry);
     if (!valid) {
         session_record_finish(r);
     }

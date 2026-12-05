@@ -1,12 +1,10 @@
 #include "ext_workspace_resource.h"
 
+#include <string.h>
+
 #if HAVE_WLR_EXT_WORKSPACE_FROM_RESOURCE
 #include <wlr/types/wlr_ext_workspace_v1.h>
 #else
-#include <string.h>
-
-static const char WORKSPACE_INTERFACE[] = "ext_workspace_handle_v1";
-
 typedef struct wlroots_workspace_resource {
     struct wl_resource *resource;
     struct wlr_ext_workspace_handle_v1 *workspace;
@@ -18,14 +16,21 @@ typedef struct resource_search {
     struct wl_resource *found;
 } resource_search;
 
+static const char WORKSPACE_INTERFACE[] = "ext_workspace_handle_v1";
+
 static enum wl_iterator_result match_resource(struct wl_resource *resource, void *data);
+
+bool ext_workspace_resource_is_handle(struct wl_resource *resource)
+{
+    return strcmp(wl_resource_get_class(resource), WORKSPACE_INTERFACE) == 0;
+}
 
 struct wlr_ext_workspace_handle_v1 *ext_workspace_from_resource(struct wl_resource *resource)
 {
 #if HAVE_WLR_EXT_WORKSPACE_FROM_RESOURCE
     return wlr_ext_workspace_handle_v1_from_resource(resource);
 #else
-    if (strcmp(wl_resource_get_class(resource), WORKSPACE_INTERFACE) != 0) {
+    if (!ext_workspace_resource_is_handle(resource)) {
         return NULL;
     }
     const wlroots_workspace_resource *data = wl_resource_get_user_data(resource);

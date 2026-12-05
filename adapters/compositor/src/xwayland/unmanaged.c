@@ -119,7 +119,7 @@ static bool is_popup(const struct wlr_xwayland_surface *xsurface)
 static bool covers_output(const unmanaged *u)
 {
     wm_rect window = logical_geometry(u);
-    output *o = outputs_near_point(u->server->outputs, wm_rect_center(&window));
+    output *o = outputs_for_rect(u->server->outputs, &window);
     if (o == NULL) {
         return false;
     }

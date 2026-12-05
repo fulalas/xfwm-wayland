@@ -26,7 +26,6 @@ static void send_app_shortcut(wm_desktop *desktop, const wm_app_shortcut_event *
 static bool is_grab_only(wm_action action);
 static bool is_repeatable(wm_action action);
 static void run_action(wm_desktop *desktop, wm_action action);
-static bool is_window_action(wm_action action);
 static void run_focused(wm_desktop *desktop, wm_window *window, wm_action action);
 static void run_unfocused(wm_desktop *desktop, wm_action action);
 static void run_size_action(wm_desktop *desktop, wm_window *window, wm_action action);
@@ -208,35 +207,14 @@ static bool is_repeatable(wm_action action)
 
 static void run_action(wm_desktop *desktop, wm_action action)
 {
-    wm_window *focused = desktop->focus.focused;
-    if (is_window_action(action) && focused != NULL) {
-        run_focused(desktop, focused, action);
-    } else if (is_window_action(action)) {
-        run_unfocused(desktop, action);
-    } else {
-        actions_run_global(desktop, action);
+    if (actions_run_global(desktop, action)) {
+        return;
     }
-}
-
-static bool is_window_action(wm_action action)
-{
-    switch (action) {
-    case WM_ACTION_SWITCH_WINDOW:
-    case WM_ACTION_SWITCH_APPLICATION:
-    case WM_ACTION_NEXT_WORKSPACE:
-    case WM_ACTION_PREV_WORKSPACE:
-    case WM_ACTION_UP_WORKSPACE:
-    case WM_ACTION_DOWN_WORKSPACE:
-    case WM_ACTION_LEFT_WORKSPACE:
-    case WM_ACTION_RIGHT_WORKSPACE:
-    case WM_ACTION_ADD_WORKSPACE:
-    case WM_ACTION_DEL_WORKSPACE:
-    case WM_ACTION_ADD_ADJACENT_WORKSPACE:
-    case WM_ACTION_DEL_ACTIVE_WORKSPACE:
-    case WM_ACTION_SHOW_DESKTOP:
-        return false;
-    default:
-        return action < WM_ACTION_WORKSPACE_1 || action > WM_ACTION_WORKSPACE_12;
+    wm_window *focused = desktop->focus.focused;
+    if (focused != NULL) {
+        run_focused(desktop, focused, action);
+    } else {
+        run_unfocused(desktop, action);
     }
 }
 

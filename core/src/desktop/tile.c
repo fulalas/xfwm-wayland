@@ -12,29 +12,16 @@ enum {
     SPAN_SECOND,
 };
 
-typedef struct tile_request {
-    wm_point point;
-    tile_mode mode;
-    bool restore_position;
-} tile_request;
-
 typedef struct tile_fit {
     bool fits;
     wm_rect client;
 } tile_fit;
 
-static bool tile(wm_desktop *desktop, wm_window *window, const tile_request *request);
 static tile_fit tile_rect(const wm_desktop *desktop, const wm_window *window,
-                          const tile_request *request);
+                          const tile_placement *request);
 static wm_rect tile_frame(const wm_rect *full, tile_mode mode);
 static wm_point span(int start, int length, int part);
 static bool tile_window(wm_desktop *desktop, wm_window *window, tile_mode mode);
-
-bool tile_window_at(wm_desktop *desktop, wm_window *window, const tile_placement *placement)
-{
-    tile_request request = {placement->point, placement->mode, placement->restore_position};
-    return tile(desktop, window, &request);
-}
 
 void tile_toggle(wm_desktop *desktop, wm_window *window, tile_mode mode)
 {
@@ -60,7 +47,7 @@ void tile_update_size(wm_desktop *desktop, wm_window *window)
     if (window->tile == TILE_NONE) {
         return;
     }
-    tile_request request = {frame_center(desktop, window), window->tile, false};
+    tile_placement request = {frame_center(desktop, window), window->tile, false};
     tile_fit fit = tile_rect(desktop, window, &request);
     if (fit.fits) {
         window->client = fit.client;
@@ -68,7 +55,7 @@ void tile_update_size(wm_desktop *desktop, wm_window *window)
     }
 }
 
-static bool tile(wm_desktop *desktop, wm_window *window, const tile_request *request)
+bool tile_window_at(wm_desktop *desktop, wm_window *window, const tile_placement *request)
 {
     if (!window_can_tile(window)) {
         return false;
@@ -92,7 +79,7 @@ static bool tile(wm_desktop *desktop, wm_window *window, const tile_request *req
 }
 
 static tile_fit tile_rect(const wm_desktop *desktop, const wm_window *window,
-                          const tile_request *request)
+                          const tile_placement *request)
 {
     tile_fit fit = {false, {0, 0, 0, 0}};
     wm_rect full = monitors_work_area_at(desktop, request->point);
@@ -142,6 +129,6 @@ static wm_point span(int start, int length, int part)
 
 static bool tile_window(wm_desktop *desktop, wm_window *window, tile_mode mode)
 {
-    tile_request request = {frame_center(desktop, window), mode, true};
-    return tile(desktop, window, &request);
+    tile_placement request = {frame_center(desktop, window), mode, true};
+    return tile_window_at(desktop, window, &request);
 }

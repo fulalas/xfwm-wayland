@@ -57,7 +57,6 @@ struct tablet_input {
     struct wl_list tablets;
     struct wl_list tools;
     struct wl_list pads;
-    struct wl_listener new_input;
     struct wl_listener keyboard_focus;
     struct wl_listener axis;
     struct wl_listener proximity;

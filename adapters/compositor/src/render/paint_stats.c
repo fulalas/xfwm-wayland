@@ -5,7 +5,7 @@
 #include "util/clock.h"
 #include "paint_stats.h"
 
-static const int64_t REPORT_PERIOD_NS = 5 * 1000000000LL;
+static const int64_t REPORT_PERIOD_NS = 5 * (int64_t) CLOCK_NS_PER_SECOND;
 
 paint_stats paint_stats_init(void)
 {

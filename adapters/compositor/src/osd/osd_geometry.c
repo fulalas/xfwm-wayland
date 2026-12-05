@@ -42,7 +42,7 @@ wm_point osd_center_origin(wm_size size, const wm_rect *area)
 
 wm_rect osd_fit_preview(wm_size content, const wm_rect *slot)
 {
-    if (content.width <= 0 || content.height <= 0 || slot->width <= 0 || slot->height <= 0) {
+    if (wm_size_is_empty(content) || wm_rect_is_empty(slot)) {
         return (wm_rect){slot->x, slot->y, 0, 0};
     }
     double scale_x = (double) slot->width / content.width;

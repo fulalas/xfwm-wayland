@@ -236,9 +236,7 @@ static void handle_commit(struct wl_listener *listener, void *data)
 static void handle_icon_changed(void *self)
 {
     xwayland_view *xv = self;
-    if (xv->view != NULL) {
-        view_icon_changed(xv->view);
-    }
+    view_icon_changed(xv->view);
 }
 
 static void detach_surface(xwayland_view *xv)

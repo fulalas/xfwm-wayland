@@ -57,21 +57,11 @@ const char *view_title(const view *v)
     return v->target.title;
 }
 
-wm_rect view_client_rect(const view *v)
-{
-    return v->target.state.client;
-}
-
 wm_rect view_output_area(const view *v)
 {
     wm_rect client = v->target.state.client;
     output *o = outputs_for_rect(v->server->outputs, &client);
     return o != NULL ? output_usable(o) : client;
-}
-
-bool view_is_fullscreen(const view *v)
-{
-    return v->target.state.fullscreen;
 }
 
 pid_t view_pid(const view *v)

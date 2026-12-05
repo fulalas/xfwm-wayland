@@ -99,19 +99,20 @@ static void handle_get_xdg_output(struct wl_client *client, struct wl_resource *
     xdg_outputs *outputs = wl_resource_get_user_data(resource);
     int version = wl_resource_get_version(resource);
     output_handle *handle = calloc(1, sizeof(*handle));
-    struct wl_resource *xdg_resource =
-        handle != NULL ? wl_resource_create(client, &zxdg_output_v1_interface, version, id) : NULL;
-    if (xdg_resource == NULL) {
-        free(handle);
+    if (handle == NULL) {
         wl_client_post_no_memory(client);
         return;
     }
     handle->owner = outputs;
-    handle->resource = xdg_resource;
     handle->output = wlr_output_from_resource(output_resource);
     wl_list_init(&handle->link);
     wl_list_init(&handle->output_destroy.link);
-    wl_resource_set_implementation(xdg_resource, &output_impl, handle, handle_resource_destroy);
+    handle->resource = resource_bind(client, &zxdg_output_v1_interface, version, id, &output_impl,
+                                     handle, handle_resource_destroy);
+    if (handle->resource == NULL) {
+        free(handle);
+        return;
+    }
     if (handle->output == NULL) {
         return;
     }

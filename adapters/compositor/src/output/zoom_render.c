@@ -12,7 +12,6 @@
 #include <wlr/util/log.h>
 #include <wlr/util/transform.h>
 
-#include "output_brightness.h"
 #include "output_private.h"
 #include "output_repaint.h"
 #include "render/render_sync.h"
@@ -78,8 +77,6 @@ static bool render_frame(const zoom *z, output *o)
     struct wlr_scene_output_state_options options = {
         .swapchain = o->zoom.swapchain,
     };
-    output_tell_scene_color(o, &state);
-    output_brightness_frame(o, &state);
     bool ok = build_composited_state(o, &state, &options);
     if (ok) {
         keep_source(o, &state);

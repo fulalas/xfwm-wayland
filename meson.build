@@ -26,6 +26,13 @@ endif
 xdg_config_dir = xdg_config_dir / 'xdg'
 xfwm_config_dir = xdg_config_dir / 'xfwm-wayland'
 
+glib_dep = dependency('glib-2.0')
+gio_unix_dep = dependency('gio-unix-2.0')
+cairo_dep = dependency('cairo')
+pixbuf_dep = dependency('gdk-pixbuf-2.0')
+xkbcommon_dep = dependency('xkbcommon')
+rsvg_dep = dependency('librsvg-2.0', version: '>= 2.52')
+
 subdir('core')
 subdir('adapters/appearance')
 subdir('adapters/compositor')

@@ -64,7 +64,7 @@ void window_ops_raise_or_lower(wm_desktop *desktop, wm_window *window)
 
 void window_ops_send_to_workspace(wm_desktop *desktop, wm_window *window, int workspace)
 {
-    if (workspace >= 0 && workspace < desktop->workspaces.count) {
+    if (workspaces_is_valid(desktop, workspace)) {
         stack_raise(desktop, window);
         visibility_set_workspace(desktop, window, workspace);
         window_placed(window);

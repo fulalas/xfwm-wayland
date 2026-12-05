@@ -6,6 +6,9 @@
 
 #include "setting_source.h"
 
+extern const char display_off_prefix[];
+
 uint32_t display_off_ms_from(const setting_source *settings, bool battery);
+bool display_off_key(const char *key);
 
 #endif

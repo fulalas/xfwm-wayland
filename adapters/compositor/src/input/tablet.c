@@ -1,5 +1,4 @@
 #include <stdlib.h>
-#include <wlr/backend.h>
 #include <wlr/types/wlr_cursor.h>
 #include <wlr/types/wlr_seat.h>
 #include <wlr/types/wlr_tablet_tool.h>
@@ -9,7 +8,6 @@
 #include "util/listener.h"
 #include "tablet_private.h"
 
-static void handle_new_input(struct wl_listener *listener, void *data);
 static void handle_keyboard_focus(struct wl_listener *listener, void *data);
 static void handle_axis(struct wl_listener *listener, void *data);
 static void handle_proximity(struct wl_listener *listener, void *data);
@@ -37,8 +35,6 @@ tablet_input *tablet_input_create(seat *s)
         free(tablets);
         return NULL;
     }
-    listener_connect(&tablets->new_input, &s->server->backend->events.new_input,
-                     handle_new_input);
     listener_connect(&tablets->keyboard_focus, &s->wlr_seat->keyboard_state.events.focus_change,
                      handle_keyboard_focus);
     connect_cursor(tablets, s->cursor);
@@ -47,7 +43,9 @@ tablet_input *tablet_input_create(seat *s)
 
 void tablet_input_destroy(tablet_input *tablets)
 {
-    listener_disconnect(&tablets->new_input);
+    if (tablets == NULL) {
+        return;
+    }
     listener_disconnect(&tablets->keyboard_focus);
     listener_disconnect(&tablets->axis);
     listener_disconnect(&tablets->proximity);
@@ -68,10 +66,8 @@ void tablet_input_destroy(tablet_input *tablets)
     free(tablets);
 }
 
-static void handle_new_input(struct wl_listener *listener, void *data)
+void tablet_input_add(tablet_input *tablets, struct wlr_input_device *device)
 {
-    tablet_input *tablets = wl_container_of(listener, tablets, new_input);
-    struct wlr_input_device *device = data;
     if (device->type == WLR_INPUT_DEVICE_TABLET) {
         add_tablet(tablets, device);
     } else if (device->type == WLR_INPUT_DEVICE_TABLET_PAD) {

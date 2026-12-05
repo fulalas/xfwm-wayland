@@ -15,9 +15,7 @@ foreach name, extra_sources : model_tests
   model_test = executable(
     'test_model_' + name,
     ['test_' + name + '.c'] + extra_sources,
-    link_with: wm_core,
-    include_directories: [core_inc],
-    dependencies: [check_dep, m_dep],
+    dependencies: [wm_core_dep, check_dep],
   )
   test('model_' + name, model_test, suite: 'model')
 endforeach

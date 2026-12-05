@@ -4,11 +4,6 @@
 #include <stddef.h>
 #include <string.h>
 
-struct style_state {
-    xfce_style current;
-    xfce_style pending;
-};
-
 typedef struct color_role {
     const char *name;
     size_t offset;
@@ -31,21 +26,6 @@ static bool styles_equal(const xfce_style *a, const xfce_style *b);
 static bool symbols_equal(const xfce_style *a, const xfce_style *b);
 static bool colors_equal(const xfce_style *a, const xfce_style *b);
 static bool color_equal(const xfce_color *a, const xfce_color *b);
-
-style_state *style_state_create(void)
-{
-    return g_new0(style_state, 1);
-}
-
-void style_state_destroy(style_state *state)
-{
-    g_free(state);
-}
-
-xfce_style style_state_current(const style_state *state)
-{
-    return state->current;
-}
 
 bool style_state_pending_differs(const style_state *state)
 {

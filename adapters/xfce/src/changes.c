@@ -4,7 +4,9 @@
 #include <stdbool.h>
 #include <string.h>
 
+#include "display_off.h"
 #include "window_rules.h"
+#include "workspace_rows.h"
 
 static const char *const channel_names[CHANNEL_COUNT] = {
     [CHANNEL_XFWM4] = "xfwm4",
@@ -105,8 +107,8 @@ static unsigned shortcut_flags(const char *property)
 
 static unsigned power_flags(const char *property)
 {
-    if (g_str_has_prefix(property, "/xfce4-power-manager/dpms")
-        || strcmp(property, "/xfce4-power-manager/presentation-mode") == 0) {
+    if (g_str_has_prefix(property, display_off_prefix)
+        && display_off_key(property + strlen(display_off_prefix))) {
         return CHANGE_POWER;
     }
     return 0;
@@ -114,9 +116,5 @@ static unsigned power_flags(const char *property)
 
 static unsigned panel_flags(const char *property)
 {
-    if (!g_str_has_prefix(property, "/plugins/plugin-")) {
-        return 0;
-    }
-    const char *rest = strchr(property + strlen("/plugins/"), '/');
-    return rest == NULL || strcmp(rest, "/rows") == 0 ? CHANGE_SETTINGS : 0;
+    return pager_rows_property(property) ? CHANGE_SETTINGS : 0;
 }

@@ -49,7 +49,7 @@ static cairo_surface_t *paint_frame(void *self, const frame_paint_request *reque
 
 static wm_size measure_title(void *self, const char *title)
 {
-    return appearance_title_measure(appearance_title_style(self), title);
+    return appearance_text_measure(&appearance_title_style(self)->font, title);
 }
 
 static shadow_template make_shadow_template(void *self)

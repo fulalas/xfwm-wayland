@@ -20,7 +20,6 @@ typedef struct timing_surface {
     struct wl_listener client_commit;
 } timing_surface;
 
-timing_surface *timing_surface_get(present_sync *sync, struct wlr_surface *surface);
-timing_surface *timing_surface_create(present_sync *sync, struct wlr_surface *surface);
+timing_surface *timing_surface_ensure(present_sync *sync, struct wlr_surface *surface);
 
 #endif

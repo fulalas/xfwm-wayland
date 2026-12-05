@@ -190,6 +190,24 @@ static void test_move_window_down_a_row(void)
     wm_desktop_destroy(desktop);
 }
 
+static void test_two_deletes_keep_names(void)
+{
+    fake_world world;
+    wm_config config = fake_config();
+    config.workspaces.count = 4;
+    const char *start[] = {"A", "B", "C", "D"};
+    for (int i = 0; i < 4; i++) {
+        snprintf(config.workspaces.names[i], WM_WORKSPACE_NAME_MAX, "%s", start[i]);
+    }
+    wm_desktop *desktop = fake_desktop_start(&world, &config);
+    wm_desktop_remove_workspace(desktop, 1);
+    wm_desktop_remove_workspace(desktop, 1);
+    CHECK_INT_EQ(2, world.workspaces.count);
+    CHECK(world.workspaces.names[0] != NULL && strcmp(world.workspaces.names[0], "A") == 0);
+    CHECK(world.workspaces.names[1] != NULL && strcmp(world.workspaces.names[1], "D") == 0);
+    wm_desktop_destroy(desktop);
+}
+
 static void test_pager_renames_and_resizes(void)
 {
     fake_world world;
@@ -201,8 +219,8 @@ static void test_pager_renames_and_resizes(void)
     wm_desktop_rename_workspaces(desktop, names, 2);
     CHECK_INT_EQ(3, world.stored_name_count);
     world.stored_name_count = 0;
-    const char *none[] = {""};
-    wm_desktop_rename_workspaces(desktop, none, 1);
+    const char *same[] = {"Web"};
+    wm_desktop_rename_workspaces(desktop, same, 1);
     CHECK_INT_EQ(0, world.stored_name_count);
     wm_desktop_set_workspace_count(desktop, 6);
     CHECK_INT_EQ(6, world.workspaces.count);
@@ -401,6 +419,7 @@ static const check_case CASES[] = {
     {"changing_rows_republishes_layout", test_changing_rows_republishes_layout},
     {"rows_stop_at_edges_without_wrap", test_rows_stop_at_edges_without_wrap},
     {"move_window_down_a_row", test_move_window_down_a_row},
+    {"two_deletes_keep_names", test_two_deletes_keep_names},
     {"pager_renames_and_resizes", test_pager_renames_and_resizes},
     {"toggle_returns_to_previous", test_toggle_returns_to_previous},
     {"switch_out_of_range_without_wrap_cycle", test_switch_out_of_range_without_wrap_cycle},

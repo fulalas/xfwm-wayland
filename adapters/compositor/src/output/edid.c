@@ -42,9 +42,22 @@ void edid_release(edid_blob *blob)
     *blob = (edid_blob){0};
 }
 
+edid_blob edid_copy(const uint8_t *data, size_t size)
+{
+    edid_blob blob = {0};
+    if (size > 0) {
+        blob.data = malloc(size);
+    }
+    if (blob.data != NULL) {
+        memcpy(blob.data, data, size);
+        blob.size = size;
+    }
+    return blob;
+}
+
 int edid_create_fd(const edid_blob *blob)
 {
-    return sealed_memfd_create("edid", blob->data, blob->size);
+    return blob->size > 0 ? sealed_memfd_create("edid", blob->data, blob->size) : -1;
 }
 
 static edid_blob read_if_edid(int fd, uint32_t property_id, uint64_t value)
@@ -57,15 +70,8 @@ static edid_blob read_if_edid(int fd, uint32_t property_id, uint64_t value)
 
 static edid_blob read_blob(int fd, uint32_t blob_id)
 {
-    edid_blob blob = {0};
     drmModePropertyBlobRes *source = drmModeGetPropertyBlob(fd, blob_id);
-    if (source != NULL && source->length > 0) {
-        blob.data = malloc(source->length);
-        blob.size = blob.data != NULL ? source->length : 0;
-    }
-    if (blob.data != NULL) {
-        memcpy(blob.data, source->data, blob.size);
-    }
+    edid_blob blob = source != NULL ? edid_copy(source->data, source->length) : (edid_blob){0};
     drmModeFreePropertyBlob(source);
     return blob;
 }

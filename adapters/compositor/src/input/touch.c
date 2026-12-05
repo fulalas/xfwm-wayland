@@ -72,6 +72,9 @@ touch_input *touch_input_create(seat *s)
 
 void touch_input_destroy(touch_input *touch)
 {
+    if (touch == NULL) {
+        return;
+    }
     for (int i = 0; i < TOUCH_POINTS_MAX; i++) {
         point_release(&touch->points[i]);
     }

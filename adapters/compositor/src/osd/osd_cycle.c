@@ -65,6 +65,9 @@ osd_cycle *osd_cycle_create(compositor *server, struct wlr_scene_tree *parent)
 
 void osd_cycle_destroy(osd_cycle *cycle)
 {
+    if (cycle == NULL) {
+        return;
+    }
     cancel_repaint(cycle);
     destroy_previews(cycle);
     if (cycle->tree != NULL) {

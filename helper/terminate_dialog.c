@@ -7,6 +7,8 @@
 #include <gtk/gtk.h>
 #include <stdio.h>
 
+#include "protocol_text.h"
+
 static GtkWidget *create_dialog(const char *title);
 
 int terminate_dialog_run(char **argv)
@@ -20,7 +22,7 @@ int terminate_dialog_run(char **argv)
     terminate = gtk_dialog_run(GTK_DIALOG(dialog)) == GTK_RESPONSE_YES;
     gtk_widget_destroy(dialog);
     g_free(title);
-    puts(terminate ? "yes" : "no");
+    puts(terminate ? PROTOCOL_TERMINATE_YES : "no");
     return 0;
 }
 

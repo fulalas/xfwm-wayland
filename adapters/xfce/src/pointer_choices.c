@@ -27,18 +27,20 @@ static const pointer_accel_profile accel_profiles[] = {
     POINTER_ACCEL_PROFILE_FLAT,
 };
 
-static const pointer_click_method click_methods[] = {
+static const int click_methods[] = {
     POINTER_CLICK_METHOD_BUTTON_AREAS,
     POINTER_CLICK_METHOD_CLICKFINGER,
 };
 
-static const pointer_scroll_method scroll_methods[] = {
+static const int scroll_methods[] = {
     POINTER_SCROLL_METHOD_TWO_FINGER,
     POINTER_SCROLL_METHOD_EDGE,
     POINTER_SCROLL_METHOD_ON_BUTTON_DOWN,
 };
 
 static flag_list read_flags(const char *flags);
+static int pick_method(const char *flags, const int *methods, int count, int when_empty,
+                       int when_none);
 static bool all_numbers(gchar **parts);
 
 pointer_accel_profile pointer_accel_profile_from_text(const char *flags)
@@ -53,28 +55,14 @@ pointer_accel_profile pointer_accel_profile_from_text(const char *flags)
 
 pointer_click_method pointer_click_method_from_text(const char *flags)
 {
-    flag_list list = read_flags(flags);
-
-    if (list.count == 0) {
-        return POINTER_CLICK_METHOD_DEFAULT;
-    }
-    if (list.first_set == NO_FLAG || list.first_set >= (int) G_N_ELEMENTS(click_methods)) {
-        return POINTER_CLICK_METHOD_NONE;
-    }
-    return click_methods[list.first_set];
+    return pick_method(flags, click_methods, G_N_ELEMENTS(click_methods),
+                       POINTER_CLICK_METHOD_DEFAULT, POINTER_CLICK_METHOD_NONE);
 }
 
 pointer_scroll_method pointer_scroll_method_from_text(const char *flags)
 {
-    flag_list list = read_flags(flags);
-
-    if (list.count == 0) {
-        return POINTER_SCROLL_METHOD_DEFAULT;
-    }
-    if (list.first_set == NO_FLAG || list.first_set >= (int) G_N_ELEMENTS(scroll_methods)) {
-        return POINTER_SCROLL_METHOD_NONE;
-    }
-    return scroll_methods[list.first_set];
+    return pick_method(flags, scroll_methods, G_N_ELEMENTS(scroll_methods),
+                       POINTER_SCROLL_METHOD_DEFAULT, POINTER_SCROLL_METHOD_NONE);
 }
 
 int pointer_rotation_from_wacom(int wacom_rotation)
@@ -143,6 +131,20 @@ static flag_list read_flags(const char *flags)
     }
     g_strfreev(parts);
     return list;
+}
+
+static int pick_method(const char *flags, const int *methods, int count, int when_empty,
+                       int when_none)
+{
+    flag_list list = read_flags(flags);
+
+    if (list.count == 0) {
+        return when_empty;
+    }
+    if (list.first_set == NO_FLAG || list.first_set >= count) {
+        return when_none;
+    }
+    return methods[list.first_set];
 }
 
 static bool all_numbers(gchar **parts)

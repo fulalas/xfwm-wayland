@@ -25,7 +25,6 @@ static void bind_manager(struct wl_client *client, void *data, uint32_t version,
 static void handle_stop(struct wl_client *client, struct wl_resource *manager);
 static bool drop_missing(xfce_output_heads *heads);
 static bool add_new(xfce_output_heads *heads);
-static bool is_known(const xfce_output_heads *heads, const struct wlr_output *wlr_output);
 static bool has_head(const xfce_output_heads *heads, const struct wlr_output *wlr_output);
 static uint32_t current_serial(const xfce_output_heads *heads);
 static void send_done(const xfce_output_heads *heads);
@@ -124,7 +123,7 @@ static bool drop_missing(xfce_output_heads *xh)
     output_head *head;
     output_head *tmp;
     wl_list_for_each_safe(head, tmp, &xh->heads, link) {
-        if (head->wlr_output == NULL || !is_known(xh, head->wlr_output)) {
+        if (head->wlr_output == NULL) {
             output_head_destroy(head);
             dropped = true;
         }
@@ -152,17 +151,6 @@ static bool add_new(xfce_output_heads *xh)
         added = true;
     }
     return added;
-}
-
-static bool is_known(const xfce_output_heads *xh, const struct wlr_output *wlr_output)
-{
-    size_t count = outputs_known_count(xh->server->outputs);
-    for (size_t i = 0; i < count; i++) {
-        if (output_wlr(outputs_known_at(xh->server->outputs, i)) == wlr_output) {
-            return true;
-        }
-    }
-    return false;
 }
 
 static bool has_head(const xfce_output_heads *xh, const struct wlr_output *wlr_output)

@@ -22,7 +22,6 @@ typedef struct output_clock {
 
 struct present_sync {
     compositor *server;
-    struct wl_event_loop *loop;
     struct wl_list outputs;
     struct wl_list fifo_surfaces;
     struct wl_list timing_surfaces;

@@ -4,6 +4,7 @@
 
 #include "icon_resolver.h"
 #include "protocol_io.h"
+#include "protocol_text.h"
 #include "style_report.h"
 
 typedef struct style_service {
@@ -73,7 +74,7 @@ static void on_icon(void *self, const icon_query *query)
 
     (void) self;
     g_snprintf(id, sizeof(id), "%u", query->id);
-    protocol_write("icon", id, path ? path : "");
+    protocol_write(PROTOCOL_ICON, id, path ? path : "");
     g_free(path);
 }
 

@@ -19,7 +19,7 @@ executable(
     appearance_dep,
     xfce_dep,
     wm_core_dep,
-    dependency('glib-2.0'),
+    glib_dep,
   ],
   install: true,
 )

@@ -16,6 +16,14 @@ typedef struct monitor_memory {
     size_t count;
 } monitor_memory;
 
+typedef enum strut_side {
+    STRUT_LEFT,
+    STRUT_RIGHT,
+    STRUT_TOP,
+    STRUT_BOTTOM,
+    STRUT_COUNT,
+} strut_side;
+
 size_t monitors_count(const wm_desktop *desktop);
 wm_rect monitors_full_rect(const wm_desktop *desktop, size_t index);
 size_t monitors_index_at(const wm_desktop *desktop, wm_point point);
@@ -26,6 +34,8 @@ wm_rect monitors_full_at(const wm_desktop *desktop, wm_point point);
 bool monitors_primary_full(const wm_desktop *desktop, wm_rect *full);
 wm_rect monitors_work_area_at(const wm_desktop *desktop, wm_point point);
 wm_rect monitors_work_area_of(const wm_desktop *desktop, size_t index);
+void monitors_strut_strips(const wm_rect *monitor, const wm_rect *work,
+                           wm_rect strips[STRUT_COUNT]);
 wm_rect monitors_screen_bounds(const wm_desktop *desktop);
 wm_point monitors_pointer(const wm_desktop *desktop);
 void monitors_remember(wm_desktop *desktop);

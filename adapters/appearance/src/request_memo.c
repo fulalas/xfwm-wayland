@@ -2,7 +2,6 @@
 
 #include <glib.h>
 
-static ui_style style_of(const theme_request *request);
 static bool styles_equal(const ui_style *a, const ui_style *b);
 static bool symbols_equal(const ui_style *a, const ui_style *b);
 static bool colors_equal(const ui_style *a, const ui_style *b);
@@ -16,7 +15,6 @@ void appearance_request_memo_store(request_memo *memo, const theme_request *requ
         .name = g_strdup(request->name),
         .title_font = g_strdup(request->title_font),
         .max_output_scale = request->max_output_scale,
-        .style = style_of(request),
     };
 }
 
@@ -27,7 +25,8 @@ void appearance_request_memo_clear(request_memo *memo)
     *memo = (request_memo) { .is_set = false };
 }
 
-bool appearance_request_memo_matches(const request_memo *memo, const theme_request *request)
+bool appearance_request_memo_matches(const request_memo *memo, const theme_request *request,
+                                     const ui_style *loaded_style)
 {
     ui_style style;
 
@@ -36,11 +35,11 @@ bool appearance_request_memo_matches(const request_memo *memo, const theme_reque
         || memo->max_output_scale != request->max_output_scale) {
         return false;
     }
-    style = style_of(request);
-    return styles_equal(&memo->style, &style);
+    style = appearance_request_style(request);
+    return styles_equal(loaded_style, &style);
 }
 
-static ui_style style_of(const theme_request *request)
+ui_style appearance_request_style(const theme_request *request)
 {
     return request->style != NULL ? *request->style : appearance_fallback_style();
 }

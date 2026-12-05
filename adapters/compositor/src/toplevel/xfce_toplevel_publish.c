@@ -35,7 +35,7 @@ void xfce_handle_publish(xfce_handle *handle)
     if (wanted.states != current->states) {
         send_states(handle, wanted.states);
     }
-    if (!current->icon_sent || wanted.icon_serial != current->icon_serial) {
+    if (wanted.icon_serial != current->icon_serial) {
         send_icon(handle);
     }
     if (wanted.workspace != current->workspace) {
@@ -57,15 +57,14 @@ static xfce_published wanted_of(const xfce_handle *handle)
     return (xfce_published){
         .states = wanted_states(state),
         .icon_serial = icon_slot_serial(view_icon_slot(v)),
-        .icon_sent = true,
         .workspace = wanted_workspace(handle, state),
     };
 }
 
 static bool is_published(const xfce_published *current, const xfce_published *wanted)
 {
-    return current->states == wanted->states && current->icon_sent &&
-           current->icon_serial == wanted->icon_serial && current->workspace == wanted->workspace;
+    return current->states == wanted->states && current->icon_serial == wanted->icon_serial &&
+           current->workspace == wanted->workspace;
 }
 
 static uint32_t wanted_states(const wm_window_view *state)
@@ -137,7 +136,6 @@ static void send_icon(xfce_handle *handle)
     if (name == NULL && pixels == NULL) {
         xfce_foreign_toplevel_handle_v1_send_no_icon(handle->resource);
     }
-    handle->published.icon_sent = true;
     handle->published.icon_serial = icon_slot_serial(slot);
 }
 

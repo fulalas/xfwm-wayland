@@ -52,7 +52,6 @@ static const struct wlr_data_source *dragged_source(const toplevel_drags *drags)
 static bool source_taken(const toplevel_drags *drags, const struct wlr_data_source *source);
 static toplevel_drag *active_drag(const toplevel_drags *drags);
 static view *drag_view(const toplevel_drag *drag);
-static void start_move(toplevel_drags *drags);
 
 static const struct xdg_toplevel_drag_manager_v1_interface manager_impl = {
     .destroy = resource_handle_destroy,
@@ -92,11 +91,6 @@ void toplevel_drags_destroy(toplevel_drags *drags)
     }
     wl_global_destroy(drags->global);
     free(drags);
-}
-
-void toplevel_drags_started(toplevel_drags *drags)
-{
-    start_move(drags);
 }
 
 bool toplevel_drags_moving(const toplevel_drags *drags)
@@ -171,7 +165,7 @@ static void attach(struct wl_client *client, struct wl_resource *resource,
     listener_connect(&drag->unmap, &surface->events.unmap, handle_unmap);
     listener_connect(&drag->toplevel_destroy, &drag->toplevel->events.destroy,
                      handle_toplevel_destroy);
-    start_move(drag->drags);
+    toplevel_drags_started(drag->drags);
 }
 
 static void destroy_drag(struct wl_client *client, struct wl_resource *resource)
@@ -203,7 +197,7 @@ static void handle_map(struct wl_listener *listener, void *data)
 {
     (void) data;
     toplevel_drag *drag = wl_container_of(listener, drag, map);
-    start_move(drag->drags);
+    toplevel_drags_started(drag->drags);
 }
 
 static void handle_unmap(struct wl_listener *listener, void *data)
@@ -277,7 +271,7 @@ static view *drag_view(const toplevel_drag *drag)
     return xv != NULL ? xv->view : NULL;
 }
 
-static void start_move(toplevel_drags *drags)
+void toplevel_drags_started(toplevel_drags *drags)
 {
     const toplevel_drag *drag = active_drag(drags);
     view *v = drag_view(drag);

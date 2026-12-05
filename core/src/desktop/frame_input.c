@@ -103,9 +103,7 @@ static void easy_edge_press(wm_desktop *desktop, wm_window *window, const wm_but
 
 static void button1_action(wm_desktop *desktop, wm_window *window, const wm_button_event *event)
 {
-    if (!window_is_dont_focus(window)) {
-        focus_set(desktop, window);
-    }
+    focus_offer(desktop, window);
     stack_raise(desktop, window);
     click_request request = {CLICK_FOR_TITLE, window, WM_PART_TITLE, event};
     click_begin(desktop, &request);
@@ -125,9 +123,7 @@ static void edge_button(wm_desktop *desktop, const click_request *request)
     }
     bool easy = frame_input_is_easy_click(desktop, event->pointer.modifiers);
     if (event->button == WM_MOUSE_LEFT || easy) {
-        if (!window_is_dont_focus(window)) {
-            focus_set(desktop, window);
-        }
+        focus_offer(desktop, window);
         stack_raise(desktop, window);
     }
     click_begin(desktop, request);

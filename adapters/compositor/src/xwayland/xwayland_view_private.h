@@ -88,9 +88,8 @@ void xwayland_properties_disconnect(xwayland_view *view);
 wm_window *xwayland_view_window(const xwayland_view *view);
 double xwayland_view_scale(const xwayland_view *view);
 wm_window_desc xwayland_view_describe(const xwayland_view *view);
-uint32_t xwayland_view_capabilities(const xwayland_view *view);
 void xwayland_view_read_properties(xwayland_view *view);
-void xwayland_view_read_motif(xwayland_view *view);
+void xwayland_view_refresh_motif(xwayland_view *view);
 void xwayland_view_read_old_strut(xwayland_view *view);
 void xwayland_view_read_emulated_mode(xwayland_view *view);
 wm_rect xwayland_view_pick_emulated_mode(const xwayland_view *view, const uint32_t *words,
@@ -104,6 +103,7 @@ wm_window *xwayland_view_parent_window(const xwayland_view *view);
 bool xwayland_view_skips_taskbar(const xwayland_view *view);
 void xwayland_view_refresh_skip_taskbar(xwayland_view *view);
 bool xwayland_view_is_urgent(const xwayland_view *view);
+bool xwayland_window_group_of(const struct wlr_xwayland_surface *xsurface, xcb_window_t *group);
 void xwayland_view_report_urgency(xwayland_view *view);
 void xwayland_view_fetch_icon(xwayland_view *view);
 strut xwayland_view_strut(const xwayland_view *view);

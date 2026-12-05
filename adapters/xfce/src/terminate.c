@@ -4,6 +4,7 @@
 
 #include "helper_path.h"
 #include "helper_protocol.h"
+#include "protocol_text.h"
 
 struct terminate_dialogs {
     GList *jobs;
@@ -76,8 +77,8 @@ static GSubprocess *spawn_dialog(const char *title)
     GSubprocess *process = NULL;
 
     if (path) {
-        process = g_subprocess_new(G_SUBPROCESS_FLAGS_STDOUT_PIPE, &error, path, "--terminate",
-                                   title, NULL);
+        process = g_subprocess_new(G_SUBPROCESS_FLAGS_STDOUT_PIPE, &error, path,
+                                   PROTOCOL_TERMINATE_FLAG, title, NULL);
     }
     if (!process) {
         g_warning("Cannot show the terminate dialog: %s",

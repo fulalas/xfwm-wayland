@@ -3,11 +3,11 @@ appearance_src_inc = include_directories('src')
 
 appearance_deps = [
   wm_core_dep,
-  dependency('cairo'),
+  cairo_dep,
   dependency('pangocairo'),
-  dependency('gdk-pixbuf-2.0'),
-  dependency('glib-2.0'),
-  dependency('librsvg-2.0', version: '>= 2.52'),
+  pixbuf_dep,
+  glib_dep,
+  rsvg_dep,
   meson.get_compiler('c').find_library('m', required: false),
 ]
 

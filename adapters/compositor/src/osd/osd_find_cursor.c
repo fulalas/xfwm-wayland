@@ -47,6 +47,9 @@ osd_find_cursor *osd_find_cursor_create(compositor *server, struct wlr_scene_tre
 
 void osd_find_cursor_destroy(osd_find_cursor *find)
 {
+    if (find == NULL) {
+        return;
+    }
     listener_disconnect(&find->frame_done);
     wlr_scene_node_destroy(&find->node->node);
     free(find);

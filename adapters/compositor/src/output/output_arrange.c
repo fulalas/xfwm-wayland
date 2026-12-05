@@ -73,7 +73,5 @@ static void update_max_scale(outputs *outs)
         xwayland_shell_update_scale(outs->server->xwayland);
     }
     const compositor_listener *listener = outs->server->listener;
-    if (listener != NULL && listener->output_scale_changed != NULL) {
-        listener->output_scale_changed(listener->self, max_scale);
-    }
+    listener->output_scale_changed(listener->self, max_scale);
 }

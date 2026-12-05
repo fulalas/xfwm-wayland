@@ -119,14 +119,18 @@ void output_turn_off(output *o)
 {
     output_remember(o);
     output_remove_from_layout(o);
-    if (!o->wlr_output->enabled) {
-        return;
+    if (o->wlr_output->enabled) {
+        output_commit_enabled(o, false);
     }
+}
+
+void output_commit_enabled(output *o, bool on)
+{
     struct wlr_output_state state;
     wlr_output_state_init(&state);
-    wlr_output_state_set_enabled(&state, false);
+    wlr_output_state_set_enabled(&state, on);
     if (!wlr_output_commit_state(o->wlr_output, &state)) {
-        wlr_log(WLR_ERROR, "cannot turn off output %s", o->wlr_output->name);
+        wlr_log(WLR_ERROR, "cannot turn %s output %s", on ? "on" : "off", o->wlr_output->name);
     }
     wlr_output_state_finish(&state);
 }

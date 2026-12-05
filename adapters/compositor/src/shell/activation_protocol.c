@@ -128,16 +128,14 @@ static void handle_get_token(struct wl_client *client, struct wl_resource *resou
         return;
     }
     draft->owner = wl_resource_get_user_data(resource);
-    draft->resource = wl_resource_create(client, &xdg_activation_token_v1_interface,
-                                         wl_resource_get_version(resource), id);
-    if (draft->resource == NULL) {
-        free(draft);
-        wl_client_post_no_memory(client);
-        return;
-    }
     wl_list_init(&draft->seat_destroy.link);
     wl_list_init(&draft->surface_destroy.link);
-    wl_resource_set_implementation(draft->resource, &token_impl, draft, draft_resource_destroy);
+    draft->resource = resource_bind(client, &xdg_activation_token_v1_interface,
+                                    wl_resource_get_version(resource), id, &token_impl, draft,
+                                    draft_resource_destroy);
+    if (draft->resource == NULL) {
+        free(draft);
+    }
 }
 
 static void handle_activate(struct wl_client *client, struct wl_resource *resource,

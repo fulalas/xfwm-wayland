@@ -81,7 +81,7 @@ void wm_request_close(wm_desktop *desktop, wm_window *window)
 
 void wm_request_workspace(wm_desktop *desktop, wm_window *window, int workspace)
 {
-    if (workspace < 0 || workspace >= desktop->workspaces.count) {
+    if (!workspaces_is_valid(desktop, workspace)) {
         return;
     }
     if (window_is_sticky(window)) {

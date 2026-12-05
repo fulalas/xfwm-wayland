@@ -204,9 +204,7 @@ static void handle_destroy(struct wl_listener *listener, void *data)
 static void handle_icon_changed(void *self)
 {
     xdg_view *xv = self;
-    if (xv->view != NULL) {
-        view_icon_changed(xv->view);
-    }
+    view_icon_changed(xv->view);
 }
 
 static void addon_destroy(struct wlr_addon *addon)
@@ -227,7 +225,7 @@ void xdg_view_send_bounds(xdg_view *xv)
 {
     wm_size bounds = wm_desktop_client_bounds(xv->server->desktop, xdg_view_capabilities(xv));
     bool supported = wl_resource_get_version(xv->toplevel->resource) >= BOUNDS_SINCE_VERSION;
-    if (supported && bounds.width > 0 && bounds.height > 0 &&
+    if (supported && !wm_size_is_empty(bounds) &&
         !wm_size_equals(bounds, xv->sent_bounds)) {
         xv->sent_bounds = bounds;
         wlr_xdg_toplevel_set_bounds(xv->toplevel, bounds.width, bounds.height);
@@ -329,7 +327,7 @@ static wm_rect popup_constraint(void *root)
     if (xv->view == NULL) {
         return (wm_rect){0, 0, 0, 0};
     }
-    wm_rect client = view_client_rect(xv->view);
+    wm_rect client = view_state(xv->view)->client;
     wm_rect area = view_output_area(xv->view);
     const struct wlr_box *geometry = &xv->toplevel->base->geometry;
     return (wm_rect){area.x - client.x + geometry->x, area.y - client.y + geometry->y,

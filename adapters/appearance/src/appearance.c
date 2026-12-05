@@ -97,7 +97,7 @@ bool appearance_load(appearance *appearance, const theme_request *request)
 
 bool appearance_is_loaded(const appearance *appearance, const theme_request *request)
 {
-    return appearance_request_memo_matches(&appearance->loaded, request);
+    return appearance_request_memo_matches(&appearance->loaded, request, &appearance->style);
 }
 
 const char *appearance_theme_option(const appearance *appearance, const char *key)
@@ -133,7 +133,7 @@ const title_style *appearance_title_style(const appearance *appearance)
 
 static void apply_style(appearance *appearance, const theme_request *request)
 {
-    appearance->style = request->style != NULL ? *request->style : appearance_fallback_style();
+    appearance->style = appearance_request_style(request);
     appearance->fractional_scale = is_fractional(request->max_output_scale);
     replace_font(appearance, &appearance->ui_font, appearance->style.font);
 }

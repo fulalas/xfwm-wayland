@@ -281,27 +281,28 @@ static void apply_button_layout(wm_config *config, size_t offset, const char *te
 
 static void apply_activate_action(wm_config *config, size_t offset, const char *text)
 {
-    *(wm_activate_action *) field(config, offset) = config_activate_action(text);
+    *(wm_activate_action *) field(config, offset) = config_lookup(&config_activate_actions, text);
 }
 
 static void apply_double_click_action(wm_config *config, size_t offset, const char *text)
 {
-    *(wm_double_click_action *) field(config, offset) = config_double_click_action(text);
+    *(wm_double_click_action *) field(config, offset) =
+        config_lookup(&config_double_click_actions, text);
 }
 
 static void apply_placement_mode(wm_config *config, size_t offset, const char *text)
 {
-    *(wm_placement_mode *) field(config, offset) = config_placement_mode(text);
+    *(wm_placement_mode *) field(config, offset) = config_lookup(&config_placement_modes, text);
 }
 
 static void apply_alignment(wm_config *config, size_t offset, const char *text)
 {
-    *(wm_alignment *) field(config, offset) = config_alignment(text);
+    *(wm_alignment *) field(config, offset) = config_lookup(&config_alignments, text);
 }
 
 static void apply_title_shadow(wm_config *config, size_t offset, const char *text)
 {
-    *(wm_title_shadow *) field(config, offset) = config_title_shadow(text);
+    *(wm_title_shadow *) field(config, offset) = config_lookup(&config_title_shadows, text);
 }
 
 static void apply_easy_click(wm_config *config, size_t offset, const char *text)
@@ -311,7 +312,7 @@ static void apply_easy_click(wm_config *config, size_t offset, const char *text)
 
 static void apply_vblank_mode(wm_config *config, size_t offset, const char *text)
 {
-    *(wm_vblank_mode *) field(config, offset) = config_vblank_mode(text);
+    *(wm_vblank_mode *) field(config, offset) = config_lookup(&config_vblank_modes, text);
 }
 
 static void apply_render_time(wm_config *config, size_t offset, const char *text)

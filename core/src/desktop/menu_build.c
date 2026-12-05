@@ -1,11 +1,13 @@
 #include "menu.h"
 
+#include "allowed_actions.h"
 #include "desktop_state.h"
 #include "monitor_move.h"
 
 typedef struct menu_builder {
     const wm_desktop *desktop;
     const wm_window *window;
+    uint32_t allowed;
     wm_menu_level *level;
 } menu_builder;
 
@@ -26,7 +28,7 @@ static void build_monitors(const wm_desktop *desktop, const wm_window *window,
 
 void menu_build(const wm_desktop *desktop, const wm_window *window, wm_menu_level *level)
 {
-    menu_builder builder = {desktop, window, level};
+    menu_builder builder = {desktop, window, allowed_actions_of(window), level};
     level->count = 0;
     build_window_ops(&builder);
     add_separator(&builder);
@@ -75,28 +77,28 @@ static void add_separator(menu_builder *builder)
 static void build_window_ops(menu_builder *builder)
 {
     const wm_window *window = builder->window;
+    uint32_t allowed = builder->allowed;
     bool fullscreen = window_is_fullscreen(window);
     if (window_has_state(window, WM_STATE_MAXIMIZED)) {
         add(builder, WM_MENU_UNMAXIMIZE, !fullscreen);
     } else {
-        add(builder, WM_MENU_MAXIMIZE, !fullscreen && window_can_maximize(window));
+        add(builder, WM_MENU_MAXIMIZE, allowed & WM_ALLOW_MAXIMIZE);
     }
     if (window_is_minimized(window)) {
         add(builder, WM_MENU_MINIMIZE_OTHERS, true);
         add(builder, WM_MENU_SHOW, true);
     } else {
-        add(builder, WM_MENU_MINIMIZE, window_can_hide(window));
+        add(builder, WM_MENU_MINIMIZE, allowed & WM_ALLOW_MINIMIZE);
         add(builder, WM_MENU_MINIMIZE_OTHERS, true);
     }
-    add(builder, WM_MENU_MOVE, window_has_flag(window, WINDOW_HAS_MOVE) && !fullscreen);
-    bool resizable = window_can_resize(window) && !window_is_maximized(window);
-    add(builder, WM_MENU_RESIZE, resizable && !fullscreen);
+    add(builder, WM_MENU_MOVE, (allowed & WM_ALLOW_MOVE) && !fullscreen);
+    add(builder, WM_MENU_RESIZE, (allowed & WM_ALLOW_RESIZE) && !fullscreen);
 }
 
 static void build_layers(menu_builder *builder)
 {
     const wm_window *window = builder->window;
-    bool sensitive = !is_transient(window) && window_is_regular_focusable(window)
+    bool sensitive = !is_transient(window) && (builder->allowed & WM_ALLOW_ABOVE)
                      && !window_is_fullscreen(window);
     bool above = window_has_state(window, WM_STATE_ABOVE);
     bool below = window_has_state(window, WM_STATE_BELOW);
@@ -109,7 +111,7 @@ static void build_layers(menu_builder *builder)
 static void build_states(menu_builder *builder)
 {
     const wm_window *window = builder->window;
-    bool border = window_has_flag(window, WINDOW_HAS_BORDER);
+    bool border = builder->allowed & WM_ALLOW_SHADE;
     if (window_is_shaded(window)) {
         add(builder, WM_MENU_UNSHADE, border);
     } else {
@@ -126,7 +128,7 @@ static void build_states(menu_builder *builder)
 static void build_placement(menu_builder *builder)
 {
     const wm_window *window = builder->window;
-    bool stick = !is_transient(window) && window_has_flag(window, WINDOW_HAS_STICK);
+    bool stick = builder->allowed & WM_ALLOW_STICK;
     bool sticky = window_is_sticky(window);
     wm_menu_mark mark = sticky ? WM_MENU_MARK_CHECK_ON : WM_MENU_MARK_CHECK_OFF;
     add_item(builder, (wm_menu_item) {WM_MENU_STICK, NULL, stick, false, mark});
@@ -159,7 +161,7 @@ static wm_menu_mark radio(bool on)
 static void build_workspaces(const wm_desktop *desktop, const wm_window *window,
                              wm_menu_level *level)
 {
-    bool sensitive = !is_transient(window) && window_has_flag(window, WINDOW_HAS_STICK)
+    bool sensitive = (allowed_actions_of(window) & WM_ALLOW_CHANGE_WORKSPACE)
                      && !window_is_sticky(window);
     for (int i = 0; i < desktop->workspaces.count && i < WM_MENU_ITEM_MAX; i++) {
         const char *name = desktop->config.workspaces.names[i];

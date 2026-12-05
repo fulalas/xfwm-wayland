@@ -101,35 +101,35 @@ static void feed(style_state *state, const char *line)
 
 static void test_style_empty_until_end(void)
 {
-    style_state *state = style_state_create();
-    xfce_style style = style_state_current(state);
+    style_state *state = g_new0(style_state, 1);
+    xfce_style style = state->current;
 
     CHECK(!style.is_from_gtk);
     CHECK_INT_EQ(0, style.symbol_count);
     feed(state, "style-begin");
     feed(state, "symbol\tactive_text_color\t#111111111111");
-    CHECK(!style_state_current(state).is_from_gtk);
+    CHECK(!state->current.is_from_gtk);
     feed(state, "style-end");
-    style = style_state_current(state);
+    style = state->current;
     CHECK(style.is_from_gtk);
     CHECK(strcmp(style.symbols[0].value, "#111111111111") == 0);
-    style_state_destroy(state);
+    g_free(state);
 }
 
 static void test_style_colors_and_font(void)
 {
-    style_state *state = style_state_create();
+    style_state *state = g_new0(style_state, 1);
     xfce_style style;
 
     feed(state, "style-begin");
     feed(state, "color\tselected_background\t#0000ffff");
     feed(state, "font\tSans 12");
     feed(state, "style-end");
-    style = style_state_current(state);
+    style = state->current;
     CHECK_DOUBLE_NEAR(1.0, style.selected_background.blue, 1e-9);
     CHECK_DOUBLE_NEAR(0.0, style.selected_background.red, 1e-9);
     CHECK(strcmp(style.font, "Sans 12") == 0);
-    style_state_destroy(state);
+    g_free(state);
 }
 
 static void feed_report(style_state *state, const char *font)
@@ -144,7 +144,7 @@ static void feed_report(style_state *state, const char *font)
 
 static void test_style_change_detected_only_on_difference(void)
 {
-    style_state *state = style_state_create();
+    style_state *state = g_new0(style_state, 1);
 
     feed_report(state, "Sans 10");
     CHECK(style_state_pending_differs(state));
@@ -154,7 +154,7 @@ static void test_style_change_detected_only_on_difference(void)
     feed(state, "style-end");
     feed_report(state, "Sans 11");
     CHECK(style_state_pending_differs(state));
-    style_state_destroy(state);
+    g_free(state);
 }
 
 static void test_change_flags(void)

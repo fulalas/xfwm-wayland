@@ -43,11 +43,7 @@ display_saved display_profile_read(const display_lookup *lookup)
 
 static char *entry_name(const display_lookup *lookup)
 {
-    display_key duplicate = {
-        .profile = lookup->profile, .connector = lookup->connector, .leaf = "DuplicateEDID",
-    };
-
-    if (display_table_bool(lookup->table, &duplicate)) {
+    if (is_duplicate(lookup->table, lookup->profile, lookup->connector)) {
         return g_strdup(lookup->connector);
     }
     return entry_with_edid(lookup);

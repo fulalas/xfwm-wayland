@@ -136,7 +136,7 @@ static void move_resize(xwayland_shell *shell, const xcb_client_message_event_t 
 static void request_extents(xwayland_shell *shell, const xcb_client_message_event_t *message)
 {
     xwayland_view *xv = find_view(shell, message->window);
-    uint32_t capabilities = xv != NULL ? xwayland_view_capabilities(xv) : WM_CAP_ALL;
+    uint32_t capabilities = xv != NULL ? xv->motif_capabilities : WM_CAP_ALL;
     wm_extents estimate = wm_desktop_frame_extents(shell->server->desktop, capabilities);
     x11_window_target target = {&shell->link, message->window, xwayland_shell_scale(shell)};
     ewmh_frame_extents extents = x11_window_props_extents(&target, &estimate);
@@ -267,13 +267,8 @@ static void emulated_mode_changed(xwayland_shell *shell, xcb_window_t window)
 static void motif_changed(xwayland_shell *shell, xcb_window_t window)
 {
     xwayland_view *xv = find_view(shell, window);
-    if (xv == NULL || xv->view == NULL) {
-        return;
-    }
-    xwayland_view_read_motif(xv);
-    wm_window *wm = xwayland_view_window(xv);
-    if (wm != NULL) {
-        wm_window_set_capabilities(shell->server->desktop, wm, xwayland_view_capabilities(xv));
+    if (xv != NULL && xv->view != NULL) {
+        xwayland_view_refresh_motif(xv);
     }
 }
 

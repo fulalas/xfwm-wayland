@@ -17,6 +17,7 @@ static void init_target(view *view);
 static void begin_handshake(view *view);
 static void end_handshake(view *view);
 static int handle_handshake_timeout(void *data);
+static void settle_handshake(view *v, bool apply_geometry);
 static void report_committed_size(view *view, wm_size size);
 static wm_size rect_size(const wm_rect *rect);
 static bool view_build_scene(view *view);
@@ -120,27 +121,19 @@ void view_committed(view *v, wm_size size)
 
 void view_configure_settled(view *v)
 {
-    view_handshake *h = &v->handshake;
-    bool was_awaiting = h->awaiting;
-    end_handshake(v);
-    if (!wm_size_equals(h->committed, h->requested)) {
-        report_committed_size(v, h->committed);
-    }
-    if (was_awaiting && v->presented) {
-        view_apply_geometry(v);
-    }
+    settle_handshake(v, v->handshake.awaiting);
 }
 
 void view_request_state(view *v, const wm_state_change *change)
 {
-    if (v->window != NULL) {
+    if (v != NULL && v->window != NULL) {
         wm_request_state(v->server->desktop, v->window, change);
     }
 }
 
 void view_request_move(view *v)
 {
-    if (v->window != NULL) {
+    if (v != NULL && v->window != NULL) {
         seat_release_pointer_grab(v->server->seat);
         wm_request_move(v->server->desktop, v->window);
     }
@@ -148,7 +141,7 @@ void view_request_move(view *v)
 
 void view_request_resize(view *v, uint32_t wlr_edges)
 {
-    if (v->window != NULL) {
+    if (v != NULL && v->window != NULL) {
         seat_release_pointer_grab(v->server->seat);
         wm_request_resize(v->server->desktop, v->window, input_mapping_edges_from_wlr(wlr_edges));
     }
@@ -161,6 +154,9 @@ wm_state_change view_state_change(uint32_t states, bool enabled)
 
 void view_icon_changed(view *v)
 {
+    if (v == NULL) {
+        return;
+    }
     if (v->window != NULL) {
         wm_window_icon_changed(v->server->desktop, v->window);
     }
@@ -169,7 +165,7 @@ void view_icon_changed(view *v)
 
 void view_report_not_responding(view *v)
 {
-    if (v->window != NULL) {
+    if (v != NULL && v->window != NULL) {
         wm_window_not_responding(v->server->desktop, v->window);
     }
 }
@@ -197,15 +193,20 @@ static void end_handshake(view *v)
 
 static int handle_handshake_timeout(void *data)
 {
-    view *v = data;
+    settle_handshake(data, true);
+    return 0;
+}
+
+static void settle_handshake(view *v, bool apply_geometry)
+{
+    view_handshake *h = &v->handshake;
     end_handshake(v);
-    if (!wm_size_equals(v->handshake.committed, v->handshake.requested)) {
-        report_committed_size(v, v->handshake.committed);
+    if (!wm_size_equals(h->committed, h->requested)) {
+        report_committed_size(v, h->committed);
     }
-    if (v->presented) {
+    if (apply_geometry && v->presented) {
         view_apply_geometry(v);
     }
-    return 0;
 }
 
 static void report_committed_size(view *v, wm_size size)

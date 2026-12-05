@@ -86,7 +86,7 @@ static void handle_move(struct wl_listener *listener, void *data)
 {
     xdg_view *xv = wl_container_of(listener, xv, requests.move);
     const struct wlr_xdg_toplevel_move_event *event = data;
-    if (xv->view != NULL && seat_holds_grab_serial(xv->server->seat, event->serial)) {
+    if (seat_holds_grab_serial(xv->server->seat, event->serial)) {
         view_request_move(xv->view);
     }
 }
@@ -95,7 +95,7 @@ static void handle_resize(struct wl_listener *listener, void *data)
 {
     xdg_view *xv = wl_container_of(listener, xv, requests.resize);
     const struct wlr_xdg_toplevel_resize_event *event = data;
-    if (xv->view != NULL && seat_holds_grab_serial(xv->server->seat, event->serial)) {
+    if (seat_holds_grab_serial(xv->server->seat, event->serial)) {
         view_request_resize(xv->view, event->edges);
     }
 }
@@ -147,9 +147,7 @@ static void handle_ping_timeout(struct wl_listener *listener, void *data)
 {
     (void) data;
     xdg_view *xv = wl_container_of(listener, xv, requests.ping_timeout);
-    if (xv->view != NULL) {
-        view_report_not_responding(xv->view);
-    }
+    view_report_not_responding(xv->view);
 }
 
 static void request_state(xdg_view *xv, wm_state_change change)

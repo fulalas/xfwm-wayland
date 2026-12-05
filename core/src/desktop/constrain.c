@@ -23,7 +23,7 @@ static void set_frame_x(constrain_box *box, int x);
 static void set_frame_y(constrain_box *box, int y);
 static void keep_on_monitor(constrain_box *box);
 static void keep_off_struts(constrain_box *box);
-static void keep_off_top_strut(constrain_box *box);
+static void keep_off_top_strut(constrain_box *box, wm_rect top);
 static bool intersects_strip(const constrain_box *box, wm_rect strip);
 static bool title_overlaps(const constrain_box *box, wm_segment band);
 
@@ -110,30 +110,28 @@ static void keep_on_monitor(constrain_box *box)
 static void keep_off_struts(constrain_box *box)
 {
     const wm_rect *work = &box->work;
-    const wm_rect *monitor = &box->monitor;
     int visible = box->min_visible;
-    wm_rect right = {wm_rect_right(work), monitor->y,
-                     wm_rect_right(monitor) - wm_rect_right(work), monitor->height};
-    if (intersects_strip(box, right) && box->frame.x >= wm_rect_right(work) - visible) {
+    wm_rect strips[STRUT_COUNT];
+    monitors_strut_strips(&box->monitor, work, strips);
+    if (intersects_strip(box, strips[STRUT_RIGHT])
+        && box->frame.x >= wm_rect_right(work) - visible) {
         set_frame_x(box, wm_rect_right(work) - visible);
     }
-    wm_rect left = {monitor->x, monitor->y, work->x - monitor->x, monitor->height};
-    if (intersects_strip(box, left) && wm_rect_right(&box->frame) <= work->x + visible) {
+    if (intersects_strip(box, strips[STRUT_LEFT])
+        && wm_rect_right(&box->frame) <= work->x + visible) {
         set_frame_x(box, work->x + visible - box->frame.width);
     }
-    wm_rect bottom = {monitor->x, wm_rect_bottom(work), monitor->width,
-                      wm_rect_bottom(monitor) - wm_rect_bottom(work)};
-    if (intersects_strip(box, bottom) && box->frame.y >= wm_rect_bottom(work) - visible) {
+    if (intersects_strip(box, strips[STRUT_BOTTOM])
+        && box->frame.y >= wm_rect_bottom(work) - visible) {
         set_frame_y(box, wm_rect_bottom(work) - visible);
     }
-    keep_off_top_strut(box);
+    keep_off_top_strut(box, strips[STRUT_TOP]);
 }
 
-static void keep_off_top_strut(constrain_box *box)
+static void keep_off_top_strut(constrain_box *box, wm_rect top)
 {
     const wm_rect *work = &box->work;
     const wm_rect *monitor = &box->monitor;
-    wm_rect top = {monitor->x, monitor->y, monitor->width, work->y - monitor->y};
     if (!intersects_strip(box, top)) {
         return;
     }
@@ -147,7 +145,7 @@ static void keep_off_top_strut(constrain_box *box)
 
 static bool intersects_strip(const constrain_box *box, wm_rect strip)
 {
-    return strip.width > 0 && strip.height > 0 && wm_rect_intersects(&strip, &box->frame);
+    return wm_rect_intersects(&strip, &box->frame);
 }
 
 static bool title_overlaps(const constrain_box *box, wm_segment band)

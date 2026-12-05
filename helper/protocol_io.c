@@ -74,7 +74,7 @@ static void handle_line(listener *listener, const char *line)
 {
     char **fields = g_strsplit(line, "\t", ICON_FIELD_COUNT + 1);
 
-    if (g_strv_length(fields) == ICON_FIELD_COUNT && strcmp(fields[0], "icon") == 0) {
+    if (g_strv_length(fields) == ICON_FIELD_COUNT && strcmp(fields[0], PROTOCOL_ICON) == 0) {
         handle_icon(listener, fields);
     }
     g_strfreev(fields);

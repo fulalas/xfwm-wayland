@@ -32,8 +32,6 @@ typedef struct input_device {
 static bool seat_create_modules(seat *seat);
 static void seat_destroy_modules(seat *seat);
 static void connect_events(seat *seat);
-static void destroy_pointer_helpers(seat *seat);
-static void destroy_pointer_devices(seat *seat);
 static void handle_new_input(struct wl_listener *listener, void *data);
 static void handle_device_destroy(struct wl_listener *listener, void *data);
 static void handle_session_active(struct wl_listener *listener, void *data);
@@ -295,52 +293,18 @@ static bool seat_create_modules(seat *s)
 
 static void seat_destroy_modules(seat *s)
 {
-    if (s->surface_watch != NULL) {
-        surface_watch_destroy(s->surface_watch);
-    }
-    destroy_pointer_helpers(s);
-    destroy_pointer_devices(s);
-    if (s->shortcuts != NULL) {
-        shortcuts_destroy(s->shortcuts);
-    }
-    if (s->keyboards != NULL) {
-        keyboards_destroy(s->keyboards);
-    }
-    if (s->image != NULL) {
-        cursor_image_destroy(s->image);
-    }
-}
-
-static void destroy_pointer_helpers(seat *s)
-{
-    if (s->virtual_input != NULL) {
-        virtual_input_destroy(s->virtual_input);
-    }
-    if (s->selection != NULL) {
-        selection_destroy(s->selection);
-    }
-    if (s->constraints != NULL) {
-        constraints_destroy(s->constraints);
-    }
-    if (s->gestures != NULL) {
-        gestures_destroy(s->gestures);
-    }
-}
-
-static void destroy_pointer_devices(seat *s)
-{
-    if (s->tablet != NULL) {
-        tablet_input_destroy(s->tablet);
-    }
-    if (s->absolute != NULL) {
-        absolute_input_destroy(s->absolute);
-    }
-    if (s->touch != NULL) {
-        touch_input_destroy(s->touch);
-    }
-    if (s->pointer != NULL) {
-        pointer_input_destroy(s->pointer);
-    }
+    surface_watch_destroy(s->surface_watch);
+    virtual_input_destroy(s->virtual_input);
+    selection_destroy(s->selection);
+    constraints_destroy(s->constraints);
+    gestures_destroy(s->gestures);
+    tablet_input_destroy(s->tablet);
+    absolute_input_destroy(s->absolute);
+    touch_input_destroy(s->touch);
+    pointer_input_destroy(s->pointer);
+    shortcuts_destroy(s->shortcuts);
+    keyboards_destroy(s->keyboards);
+    cursor_image_destroy(s->image);
 }
 
 static void handle_new_input(struct wl_listener *listener, void *data)
@@ -410,6 +374,7 @@ static void release_device_presses(seat *s, struct wlr_input_device *device)
 
 static void add_device(seat *s, struct wlr_input_device *device)
 {
+    tablet_input_add(s->tablet, device);
     switch (device->type) {
     case WLR_INPUT_DEVICE_KEYBOARD:
         keyboards_add(s->keyboards, wlr_keyboard_from_input_device(device));

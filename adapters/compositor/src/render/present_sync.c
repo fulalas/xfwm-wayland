@@ -24,7 +24,6 @@ present_sync *present_sync_create(compositor *server)
         return NULL;
     }
     sync->server = server;
-    sync->loop = server->loop;
     wl_list_init(&sync->outputs);
     wl_list_init(&sync->fifo_surfaces);
     wl_list_init(&sync->timing_surfaces);

@@ -57,9 +57,7 @@ static void title_menu_action(wm_desktop *desktop, const click_state *click, cli
     if (type == CLICK_UNDEFINED) {
         return;
     }
-    if (!window_is_dont_focus(window)) {
-        focus_set(desktop, window);
-    }
+    focus_offer(desktop, window);
     if (desktop->config.focus.raise_on_click) {
         stack_raise(desktop, window);
     }

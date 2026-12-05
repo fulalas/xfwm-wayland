@@ -125,8 +125,7 @@ static int user_size(int size, const size_limits *limits)
 
 static void keep_ratio(const wm_size_hints *hints, uint32_t edges, wm_rect *client)
 {
-    if (hints->min_aspect.width <= 0 || hints->min_aspect.height <= 0
-        || hints->max_aspect.width <= 0 || hints->max_aspect.height <= 0) {
+    if (wm_size_is_empty(hints->min_aspect) || wm_size_is_empty(hints->max_aspect)) {
         return;
     }
     ratio_side widen = {hints->min_aspect.width, hints->min_aspect.height, &client->width,

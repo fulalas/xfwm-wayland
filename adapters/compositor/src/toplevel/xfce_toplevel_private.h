@@ -11,7 +11,6 @@
 typedef struct xfce_published {
     uint32_t states;
     unsigned icon_serial;
-    bool icon_sent;
     struct wl_resource *workspace;
 } xfce_published;
 

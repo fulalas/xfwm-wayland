@@ -16,6 +16,7 @@ typedef struct xpm_symbols {
 } xpm_symbols;
 
 char *appearance_xpm_entry_color(const char *entry, const xpm_symbols *symbols);
+const char *appearance_xpm_symbol_find(const xpm_symbols *symbols, const char *name);
 GdkPixbuf *appearance_xpm_load(const char *path, const xpm_symbols *symbols);
 
 #endif

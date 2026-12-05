@@ -1,13 +1,12 @@
 #include <stdlib.h>
 #include <wlr/types/wlr_output.h>
 #include <wlr/types/wlr_output_power_management_v1.h>
-#include <wlr/util/log.h>
 
 #include "input/idle.h"
 #include "util/listener.h"
 #include "output.h"
-#include "output_config.h"
 #include "output_power.h"
+#include "output_setting.h"
 
 struct output_power {
     compositor *server;
@@ -50,18 +49,9 @@ static void handle_set_mode(struct wl_listener *listener, void *data)
 
 void output_power_set(compositor *server, output *o, bool on)
 {
-    struct wlr_output *wlr_output = output_wlr(o);
-    if (!output_is_active(o) || wlr_output->enabled == on) {
+    if (!output_is_active(o) || output_wlr(o)->enabled == on) {
         return;
     }
-    struct wlr_output_state state;
-    wlr_output_state_init(&state);
-    wlr_output_state_set_enabled(&state, on);
-    if (!wlr_output_commit_state(wlr_output, &state)) {
-        wlr_log(WLR_ERROR, "cannot change the power mode of output %s", wlr_output->name);
-    }
-    wlr_output_state_finish(&state);
-    outputs_mark_changed(server->outputs);
-    outputs_schedule_frames(server->outputs);
-    output_config_schedule_publish(server->output_config);
+    output_commit_enabled(o, on);
+    outputs_announce_change(server->outputs);
 }

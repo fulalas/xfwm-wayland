@@ -134,11 +134,7 @@ static void handle_decorations(struct wl_listener *listener, void *data)
 {
     (void) data;
     xwayland_view *xv = wl_container_of(listener, xv, properties.decorations);
-    xwayland_view_read_motif(xv);
-    wm_window *window = xwayland_view_window(xv);
-    if (window != NULL) {
-        wm_window_set_capabilities(xv->server->desktop, window, xwayland_view_capabilities(xv));
-    }
+    xwayland_view_refresh_motif(xv);
 }
 
 static void handle_strut_partial(struct wl_listener *listener, void *data)
@@ -185,7 +181,5 @@ static void handle_ping_timeout(struct wl_listener *listener, void *data)
 {
     (void) data;
     xwayland_view *xv = wl_container_of(listener, xv, properties.ping_timeout);
-    if (xv->view != NULL) {
-        view_report_not_responding(xv->view);
-    }
+    view_report_not_responding(xv->view);
 }

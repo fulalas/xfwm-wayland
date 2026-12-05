@@ -1,6 +1,5 @@
 #include "text.h"
 
-static int measure_line_height(const text_font *font);
 static void place_glyphs_freely(PangoContext *context);
 
 text_font appearance_text_font_create(const char *description, bool subpixel)
@@ -14,7 +13,7 @@ text_font appearance_text_font_create(const char *description, bool subpixel)
     if (subpixel) {
         place_glyphs_freely(font.context);
     }
-    font.line_height = measure_line_height(&font);
+    font.line_height = appearance_text_measure(&font, "").height;
     return font;
 }
 
@@ -42,6 +41,15 @@ wm_size appearance_text_layout_size(PangoLayout *layout)
     return (wm_size) { logical.width, logical.height };
 }
 
+wm_size appearance_text_measure(const text_font *font, const char *text)
+{
+    PangoLayout *layout = appearance_text_layout(font, text);
+    wm_size size = appearance_text_layout_size(layout);
+
+    g_object_unref(layout);
+    return size;
+}
+
 int appearance_text_line_height(const text_font *font)
 {
     return font->line_height;
@@ -60,13 +68,4 @@ static void place_glyphs_freely(PangoContext *context)
     pango_cairo_context_set_font_options(context, options);
     cairo_font_options_destroy(options);
     pango_context_set_round_glyph_positions(context, FALSE);
-}
-
-static int measure_line_height(const text_font *font)
-{
-    PangoLayout *layout = appearance_text_layout(font, "");
-    int height = appearance_text_layout_size(layout).height;
-
-    g_object_unref(layout);
-    return height;
 }

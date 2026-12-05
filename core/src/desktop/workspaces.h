@@ -24,5 +24,7 @@ void workspaces_change_count(wm_desktop *desktop, int count);
 void workspaces_insert(wm_desktop *desktop, int position);
 void workspaces_delete(wm_desktop *desktop, int position);
 wm_workspaces_view workspaces_view(const wm_desktop *desktop);
+bool workspaces_is_valid(const wm_desktop *desktop, int workspace);
+void workspaces_store_names(wm_desktop *desktop, const char *const names[WM_WORKSPACE_MAX]);
 
 #endif

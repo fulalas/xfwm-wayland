@@ -1,46 +1,12 @@
 #include <string.h>
 
 #include "check.h"
+#include "property_table.h"
 #include "window_rules.h"
-
-static void value_free(gpointer data)
-{
-    g_value_unset(data);
-    g_free(data);
-}
-
-static GHashTable *properties_new(void)
-{
-    return g_hash_table_new_full(g_str_hash, g_str_equal, NULL, value_free);
-}
-
-static void add_text(GHashTable *properties, const char *key, const char *text)
-{
-    GValue *value = g_new0(GValue, 1);
-    g_value_init(value, G_TYPE_STRING);
-    g_value_set_string(value, text);
-    g_hash_table_insert(properties, (char *) key, value);
-}
-
-static void add_int(GHashTable *properties, const char *key, int number)
-{
-    GValue *value = g_new0(GValue, 1);
-    g_value_init(value, G_TYPE_INT);
-    g_value_set_int(value, number);
-    g_hash_table_insert(properties, (char *) key, value);
-}
-
-static void add_bool(GHashTable *properties, const char *key, bool on)
-{
-    GValue *value = g_new0(GValue, 1);
-    g_value_init(value, G_TYPE_BOOLEAN);
-    g_value_set_boolean(value, on);
-    g_hash_table_insert(properties, (char *) key, value);
-}
 
 static void test_reads_every_field(void)
 {
-    GHashTable *properties = properties_new();
+    GHashTable *properties = property_table_new();
     add_text(properties, "/window-rules/0/title", "Notes*");
     add_text(properties, "/window-rules/0/app_id", "org.xfce.mousepad");
     add_text(properties, "/window-rules/0/match", "glob");
@@ -71,7 +37,7 @@ static void test_reads_every_field(void)
 
 static void test_rules_are_ordered_by_number(void)
 {
-    GHashTable *properties = properties_new();
+    GHashTable *properties = property_table_new();
     add_text(properties, "/window-rules/10/app_id", "ten");
     add_text(properties, "/window-rules/2/app_id", "two");
     add_text(properties, "/window-rules/extra/app_id", "extra");
@@ -86,7 +52,7 @@ static void test_rules_are_ordered_by_number(void)
 
 static void test_defaults_and_bad_values(void)
 {
-    GHashTable *properties = properties_new();
+    GHashTable *properties = property_table_new();
     add_text(properties, "/window-rules/1/app_id", "app");
     add_text(properties, "/window-rules/1/position", "Top_Left");
     add_int(properties, "/window-rules/1/margin", -5);

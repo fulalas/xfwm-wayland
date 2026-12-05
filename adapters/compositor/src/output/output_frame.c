@@ -3,7 +3,6 @@
 #include <wlr/types/wlr_scene.h>
 #include <wlr/types/wlr_tearing_control_v1.h>
 
-#include "output_brightness.h"
 #include "output_private.h"
 #include "output_repaint.h"
 #include "render/scene_buffers.h"
@@ -111,8 +110,6 @@ static bool paint_scene(output *o)
     struct wlr_output_state state;
     wlr_output_state_init(&state);
     struct wlr_scene_output_state_options options = {0};
-    output_tell_scene_color(o, &state);
-    output_brightness_frame(o, &state);
     bool ok = output_repaint_build_state(o, &state, &options) && output_commit_state(o, &state);
     wlr_output_state_finish(&state);
     return ok;
@@ -130,10 +127,10 @@ static bool focused_view_wants_tearing(const output *o)
 {
     compositor *server = o->server;
     view *focused = seat_focused_view(server->seat);
-    if (focused == NULL || !view_is_fullscreen(focused) || server->globals.tearing == NULL) {
+    if (focused == NULL || !view_state(focused)->fullscreen || server->globals.tearing == NULL) {
         return false;
     }
-    wm_rect client = view_client_rect(focused);
+    wm_rect client = view_state(focused)->client;
     struct wlr_surface *surface = view_surface(focused);
     if (surface == NULL || outputs_for_rect(server->outputs, &client) != o) {
         return false;

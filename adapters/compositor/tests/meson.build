@@ -50,87 +50,59 @@ foreach name, sources : compositor_pure_tests
   )
 endforeach
 
-test(
-  'compositor_input_mapping',
-  executable(
-    'test_compositor_input_mapping',
-    ['test_input_mapping.c', '../src/input/input_mapping.c'],
-    include_directories: compositor_test_inc,
-    c_args: compositor_c_args,
-    dependencies: [check_dep, wm_core_dep, wlroots_dep, xkbcommon_dep],
-  ),
-)
+compositor_unit_tests = {
+  'input_mapping': {
+    'sources': ['../src/input/input_mapping.c'],
+    'deps': [check_dep, wm_core_dep, wlroots_dep, xkbcommon_dep],
+    'c_args': compositor_c_args,
+  },
+  'cursor_names': {
+    'sources': ['../src/cursor/cursor_names.c'],
+    'deps': [check_dep, wm_core_dep, wayland_server_dep],
+  },
+  'drag_actions': {
+    'sources': ['../src/input/drag_actions.c'],
+    'deps': [check_dep, wayland_server_dep],
+  },
+  'layer_mapping': {
+    'sources': ['../src/shell/layer_mapping.c', layer_shell_header],
+    'deps': [check_dep, wayland_server_dep],
+  },
+  'input_transform': {
+    'sources': ['../src/input/input_transform.c'],
+    'deps': [check_dep, wlroots_dep, cairo_dep, compositor_m_dep],
+    'c_args': compositor_c_args,
+  },
+  'pointer_prefs_compare': {
+    'sources': ['../src/input/pointer_prefs_compare.c'],
+    'deps': [check_dep, cairo_dep],
+  },
+  'xcursor_file': {
+    'sources': ['../src/cursor/xcursor_file.c'],
+    'deps': [check_dep, glib_dep],
+  },
+  'xwayland_startup': {
+    'sources': ['../src/xwayland/xwayland_startup.c', '../src/util/clock.c'],
+    'deps': [check_dep, wlroots_dep, wayland_server_dep, glib_dep],
+  },
+  'output_identity': {
+    'sources': ['../src/output/output_identity.c'],
+    'deps': [check_dep, display_hash_dep],
+  },
+}
 
-test(
-  'compositor_cursor_names',
-  executable(
-    'test_compositor_cursor_names',
-    ['test_cursor_names.c', '../src/cursor/cursor_names.c'],
-    include_directories: compositor_test_inc,
-    dependencies: [check_dep, wm_core_dep, wayland_server_dep],
-  ),
-)
-
-test(
-  'compositor_drag_actions',
-  executable(
-    'test_compositor_drag_actions',
-    ['test_drag_actions.c', '../src/input/drag_actions.c'],
-    include_directories: compositor_test_inc,
-    dependencies: [check_dep, wayland_server_dep],
-  ),
-)
-
-test(
-  'compositor_layer_mapping',
-  executable(
-    'test_compositor_layer_mapping',
-    ['test_layer_mapping.c', '../src/shell/layer_mapping.c', layer_shell_header],
-    include_directories: compositor_test_inc,
-    dependencies: [check_dep, wayland_server_dep],
-  ),
-)
-
-test(
-  'compositor_input_transform',
-  executable(
-    'test_compositor_input_transform',
-    ['test_input_transform.c', '../src/input/input_transform.c'],
-    include_directories: compositor_test_inc + [compositor_api_inc],
-    c_args: compositor_c_args,
-    dependencies: [check_dep, wlroots_dep, cairo_dep, compositor_m_dep],
-  ),
-)
-
-test(
-  'compositor_pointer_prefs_compare',
-  executable(
-    'test_compositor_pointer_prefs_compare',
-    ['test_pointer_prefs_compare.c', '../src/input/pointer_prefs_compare.c'],
-    include_directories: compositor_test_inc + [compositor_api_inc],
-    dependencies: [check_dep, cairo_dep],
-  ),
-)
-
-test(
-  'compositor_xcursor_file',
-  executable(
-    'test_compositor_xcursor_file',
-    ['test_xcursor_file.c', '../src/cursor/xcursor_file.c'],
-    include_directories: compositor_test_inc,
-    dependencies: [check_dep, glib_dep],
-  ),
-)
-
-test(
-  'compositor_xwayland_startup',
-  executable(
-    'test_compositor_xwayland_startup',
-    ['test_xwayland_startup.c', '../src/xwayland/xwayland_startup.c', '../src/util/clock.c'],
-    include_directories: compositor_test_inc,
-    dependencies: [check_dep, wlroots_dep, wayland_server_dep, glib_dep],
-  ),
-)
+foreach name, unit : compositor_unit_tests
+  test(
+    'compositor_' + name,
+    executable(
+      'test_compositor_' + name,
+      ['test_' + name + '.c'] + unit['sources'],
+      include_directories: compositor_test_inc,
+      c_args: unit.get('c_args', []),
+      dependencies: unit['deps'],
+    ),
+  )
+endforeach
 
 compositor_x11_tests = {
   'x11_gravity': ['../src/xwayland/x11_gravity.c'],
@@ -148,18 +120,8 @@ foreach name, sources : compositor_x11_tests
     executable(
       'test_compositor_' + name,
       ['test_' + name + '.c'] + sources,
-      include_directories: compositor_test_inc + [compositor_api_inc],
+      include_directories: compositor_test_inc,
       dependencies: [check_dep, wm_core_dep, xcb_dep, glib_dep, cairo_dep],
     ),
   )
 endforeach
-
-test(
-  'compositor_output_identity',
-  executable(
-    'test_compositor_output_identity',
-    ['test_output_identity.c', '../src/output/output_identity.c'],
-    include_directories: compositor_test_inc + [compositor_api_inc],
-    dependencies: [check_dep, display_hash_dep],
-  ),
-)

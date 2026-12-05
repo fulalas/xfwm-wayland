@@ -1,5 +1,4 @@
 helper_gtk_dep = dependency('gtk+-3.0')
-helper_gio_unix_dep = dependency('gio-unix-2.0')
 
 executable(
   'xfwm-wayland-helper',
@@ -13,7 +12,7 @@ executable(
     'terminate_dialog.c',
     'ui_style.c',
   ),
-  dependencies: [helper_gtk_dep, helper_gio_unix_dep],
+  dependencies: [helper_gtk_dep, gio_unix_dep],
   install: true,
   install_dir: get_option('libexecdir'),
 )

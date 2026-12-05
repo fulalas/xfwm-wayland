@@ -41,6 +41,8 @@ typedef struct window_properties {
 static void prepare_reads(window_properties *properties, const x11_link *link);
 static x11_property property_of(xcb_window_t window, xcb_atom_t atom);
 static x11_read cardinals(x11_property property, uint32_t *values, uint32_t size);
+static uint32_t read_cardinals(const xwayland_view *xv, x11_atom_id atom, uint32_t *values,
+                               uint32_t size);
 static void apply_motif(xwayland_view *xv, const uint32_t *hints, uint32_t count);
 static void apply_old_strut(xwayland_view *xv, const uint32_t *sides, uint32_t count);
 static void apply_remote_host(xwayland_view *xv, const char *machine);
@@ -67,40 +69,28 @@ void xwayland_view_read_properties(xwayland_view *xv)
         xwayland_view_pick_emulated_mode(xv, properties.emulated, reads[READ_EMULATED].count);
 }
 
-void xwayland_view_read_motif(xwayland_view *xv)
+void xwayland_view_refresh_motif(xwayland_view *xv)
 {
-    const x11_link *link = &xv->server->xwayland->link;
     uint32_t motif[X11_MOTIF_HINT_WORDS];
-    x11_property property =
-        property_of(xv->xsurface->window_id, x11_link_atom(link, ATOM_MOTIF_WM_HINTS));
-    x11_read read = cardinals(property, motif, X11_MOTIF_HINT_WORDS);
-    x11_link_read(link, &read, 1);
-    apply_motif(xv, motif, read.count);
+    apply_motif(xv, motif, read_cardinals(xv, ATOM_MOTIF_WM_HINTS, motif, X11_MOTIF_HINT_WORDS));
+    wm_window *window = xwayland_view_window(xv);
+    if (window != NULL) {
+        wm_window_set_capabilities(xv->server->desktop, window, xv->motif_capabilities);
+    }
 }
 
 void xwayland_view_read_old_strut(xwayland_view *xv)
 {
-    xwayland_shell *shell = xv->server->xwayland;
     uint32_t sides[OLD_STRUT_SIDES];
-    x11_read read = {{0}, X11_READ_CARDINALS, sides, 0, 0};
-    if (shell != NULL) {
-        x11_property property = property_of(xv->xsurface->window_id,
-                                             x11_link_atom(&shell->link, ATOM_NET_WM_STRUT));
-        read = cardinals(property, sides, OLD_STRUT_SIDES);
-        x11_link_read(&shell->link, &read, 1);
-    }
-    apply_old_strut(xv, sides, read.count);
+    apply_old_strut(xv, sides, read_cardinals(xv, ATOM_NET_WM_STRUT, sides, OLD_STRUT_SIDES));
 }
 
 void xwayland_view_read_emulated_mode(xwayland_view *xv)
 {
-    const x11_link *link = &xv->server->xwayland->link;
     uint32_t words[X11_EMULATED_MODE_WORDS];
-    x11_property property = property_of(
-        xv->xsurface->window_id, x11_link_atom(link, ATOM_XWAYLAND_RANDR_EMU_MONITOR_RECTS));
-    x11_read read = cardinals(property, words, X11_EMULATED_MODE_WORDS);
-    x11_link_read(link, &read, 1);
-    wm_rect rect = xwayland_view_pick_emulated_mode(xv, words, read.count);
+    uint32_t count = read_cardinals(xv, ATOM_XWAYLAND_RANDR_EMU_MONITOR_RECTS, words,
+                                    X11_EMULATED_MODE_WORDS);
+    wm_rect rect = xwayland_view_pick_emulated_mode(xv, words, count);
     if (!wm_rect_equals(&rect, &xv->emulated_x)) {
         xv->emulated_x = rect;
         xwayland_view_apply_fullscreen_area(xv);
@@ -192,6 +182,16 @@ static x11_read cardinals(x11_property property, uint32_t *values, uint32_t size
     return (x11_read){property, X11_READ_CARDINALS, values, size, 0};
 }
 
+static uint32_t read_cardinals(const xwayland_view *xv, x11_atom_id atom, uint32_t *values,
+                               uint32_t size)
+{
+    const x11_link *link = &xv->server->xwayland->link;
+    x11_property property = property_of(xv->xsurface->window_id, x11_link_atom(link, atom));
+    x11_read read = cardinals(property, values, size);
+    x11_link_read(link, &read, 1);
+    return read.count;
+}
+
 static void apply_motif(xwayland_view *xv, const uint32_t *hints, uint32_t count)
 {
     xv->motif_capabilities = x11_motif_capabilities(hints, count);
@@ -234,9 +234,8 @@ static void apply_user_time(xwayland_view *xv, const x11_link *link, const x11_r
 static bool is_group_transient(const x11_link *link, const xwayland_view *xv, const x11_read *read)
 {
     xcb_connection_t *connection = x11_link_connection(link);
-    const xcb_icccm_wm_hints_t *hints = xv->xsurface->hints;
-    bool grouped = hints != NULL && (hints->flags & XCB_ICCCM_WM_HINT_WINDOW_GROUP) != 0;
-    if (read->count != 1 || !grouped || connection == NULL) {
+    xcb_window_t group;
+    if (read->count != 1 || !xwayland_window_group_of(xv->xsurface, &group) || connection == NULL) {
         return false;
     }
     uint32_t transient_for = *(const uint32_t *) read->data;

@@ -84,7 +84,7 @@ void visibility_minimize_others(wm_desktop *desktop, wm_window *window)
 
 void visibility_set_workspace(wm_desktop *desktop, wm_window *window, int workspace)
 {
-    if (workspace < 0 || workspace >= desktop->workspaces.count) {
+    if (!workspaces_is_valid(desktop, workspace)) {
         return;
     }
     move_group_to(desktop, window, workspace);

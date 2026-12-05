@@ -111,6 +111,9 @@ pointer_input *pointer_input_create(seat *s)
 
 void pointer_input_destroy(pointer_input *p)
 {
+    if (p == NULL) {
+        return;
+    }
     end_grab(p);
     listener_disconnect(&p->motion);
     listener_disconnect(&p->motion_absolute);

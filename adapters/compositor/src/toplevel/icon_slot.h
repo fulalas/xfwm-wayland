@@ -5,6 +5,10 @@
 
 #include "server/server.h"
 
+enum {
+    ICON_SLOT_SIZE = 64,
+};
+
 typedef struct icon_slot icon_slot;
 
 typedef struct icon_listener {

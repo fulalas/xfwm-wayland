@@ -87,7 +87,7 @@ static void resize_horizontally(wm_desktop *desktop, wm_window *window, uint32_t
     wm_extents extents = frame_extents(desktop, window);
     wm_rect *client = &window->client;
     int delta = desktop->pointer.x - session->mouse_origin.x;
-    int right_edge = client->x + client->width;
+    int right_edge = wm_rect_right(client);
     if (edges & WM_EDGE_LEFT) {
         int old_width = client->width;
         client->width = session->origin_size.width - delta;
@@ -96,7 +96,7 @@ static void resize_horizontally(wm_desktop *desktop, wm_window *window, uint32_t
         client->width = right_edge - client->x;
     } else if (edges & WM_EDGE_RIGHT) {
         client->width = session->origin_size.width + delta;
-        int edge = client->x + client->width + extents.right;
+        int edge = wm_rect_right(client) + extents.right;
         client->width = snap_closest_edge_x(desktop, window, edge) - client->x - extents.right;
     }
 }
@@ -107,7 +107,7 @@ static void resize_vertically(wm_desktop *desktop, wm_window *window, uint32_t e
     wm_extents extents = frame_extents(desktop, window);
     wm_rect *client = &window->client;
     int delta = desktop->pointer.y - session->mouse_origin.y;
-    int bottom_edge = client->y + client->height;
+    int bottom_edge = wm_rect_bottom(client);
     if (edges & WM_EDGE_TOP) {
         int old_height = client->height;
         client->height = session->origin_size.height - delta;
@@ -116,7 +116,7 @@ static void resize_vertically(wm_desktop *desktop, wm_window *window, uint32_t e
         client->height = bottom_edge - client->y;
     } else if (edges & WM_EDGE_BOTTOM) {
         client->height = session->origin_size.height + delta;
-        int edge = client->y + client->height + extents.bottom;
+        int edge = wm_rect_bottom(client) + extents.bottom;
         client->height = snap_closest_edge_y(desktop, window, edge) - client->y - extents.bottom;
     }
 }
@@ -124,8 +124,8 @@ static void resize_vertically(wm_desktop *desktop, wm_window *window, uint32_t e
 static void apply_constraints(wm_desktop *desktop, wm_window *window, uint32_t edges)
 {
     wm_rect *client = &window->client;
-    int right_edge = client->x + client->width;
-    int bottom_edge = client->y + client->height;
+    int right_edge = wm_rect_right(client);
+    int bottom_edge = wm_rect_bottom(client);
     int x = client->x;
     int y = client->y;
     placement_constrain(desktop, window);

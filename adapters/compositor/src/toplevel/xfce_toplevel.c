@@ -1,9 +1,10 @@
+#include <limits.h>
 #include <stdlib.h>
-#include <string.h>
 #include <wlr/types/wlr_foreign_toplevel_management_v1.h>
 #include <wlr/util/log.h>
 
 #include "util/listener.h"
+#include "workspace/ext_workspace_resource.h"
 #include "util/resource.h"
 #include "xfce-foreign-toplevel-management-private-v1-protocol.h"
 #include "xfce_toplevel_private.h"
@@ -11,8 +12,6 @@
 enum {
     MANAGER_VERSION = 1,
 };
-
-static const char WORKSPACE_INTERFACE[] = "ext_workspace_handle_v1";
 
 typedef struct manager_binding {
     xfce_toplevels *toplevels;
@@ -26,7 +25,8 @@ static void handle_manager_resource_destroy(struct wl_resource *manager);
 static void handle_resource_created(struct wl_listener *listener, void *data);
 static void handle_republish(void *data);
 static bool is_bound(const toplevel_entry *entry, const struct wl_resource *wlr_resource);
-static xfce_handle *create_handle(struct wl_resource *manager, uint32_t id);
+static xfce_handle *create_handle(struct wl_client *client, struct wl_resource *manager,
+                                  uint32_t id);
 static void attach_handle(xfce_handle *handle, toplevel_entry *entry,
                           struct wl_resource *wlr_resource);
 static void handle_resource_destroy(struct wl_resource *resource);
@@ -112,12 +112,8 @@ static void handle_get_handle(struct wl_client *client, struct wl_resource *mana
                                "the toplevel handle already has an xfce handle");
         return;
     }
-    xfce_handle *handle = create_handle(manager, id);
-    if (handle == NULL) {
-        wl_client_post_no_memory(client);
-        return;
-    }
-    if (entry != NULL) {
+    xfce_handle *handle = create_handle(client, manager, id);
+    if (handle != NULL && entry != NULL) {
         attach_handle(handle, entry, wlr_resource);
     }
 }
@@ -133,7 +129,7 @@ static void handle_resource_created(struct wl_listener *listener, void *data)
 {
     manager_binding *binding = wl_container_of(listener, binding, resource_created);
     xfce_toplevels *x = binding->toplevels;
-    if (strcmp(wl_resource_get_class(data), WORKSPACE_INTERFACE) != 0 || x->republish != NULL) {
+    if (!ext_workspace_resource_is_handle(data) || x->republish != NULL) {
         return;
     }
     x->republish = wl_event_loop_add_idle(x->server->loop, handle_republish, x);
@@ -159,17 +155,12 @@ static bool is_bound(const toplevel_entry *entry, const struct wl_resource *wlr_
     return false;
 }
 
-static xfce_handle *create_handle(struct wl_resource *manager, uint32_t id)
+static xfce_handle *create_handle(struct wl_client *client, struct wl_resource *manager,
+                                  uint32_t id)
 {
     xfce_handle *handle = calloc(1, sizeof(*handle));
     if (handle == NULL) {
-        return NULL;
-    }
-    handle->resource = wl_resource_create(wl_resource_get_client(manager),
-                                          &xfce_foreign_toplevel_handle_v1_interface,
-                                          wl_resource_get_version(manager), id);
-    if (handle->resource == NULL) {
-        free(handle);
+        wl_client_post_no_memory(client);
         return NULL;
     }
     const manager_binding *binding = wl_resource_get_user_data(manager);
@@ -177,8 +168,13 @@ static xfce_handle *create_handle(struct wl_resource *manager, uint32_t id)
     wl_list_init(&handle->link);
     wl_list_init(&handle->wlr_destroy.link);
     wl_list_init(&handle->workspace_destroy.link);
-    wl_resource_set_implementation(handle->resource, xfce_handle_requests(), handle,
-                                   handle_resource_destroy);
+    handle->resource = resource_bind(client, &xfce_foreign_toplevel_handle_v1_interface,
+                                     wl_resource_get_version(manager), id,
+                                     xfce_handle_requests(), handle, handle_resource_destroy);
+    if (handle->resource == NULL) {
+        free(handle);
+        return NULL;
+    }
     return handle;
 }
 
@@ -188,6 +184,7 @@ static void attach_handle(xfce_handle *handle, toplevel_entry *entry,
     handle->entry = entry;
     handle->wlr_resource = wlr_resource;
     handle->published.states = UINT32_MAX;
+    handle->published.icon_serial = UINT_MAX;
     wl_list_insert(entry->xfce_handles.prev, &handle->link);
     handle->wlr_destroy.notify = handle_wlr_destroy;
     wl_resource_add_destroy_listener(handle->wlr_resource, &handle->wlr_destroy);

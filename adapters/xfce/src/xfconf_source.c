@@ -36,6 +36,11 @@ setting_source xfconf_source_view(xfconf_source *source)
     return (setting_source) { .self = source, .lookup = lookup };
 }
 
+GHashTable *xfconf_source_table(xfconf_source *source)
+{
+    return source->texts;
+}
+
 static GHashTable *read_properties(XfconfChannel *channel, const char *prefix)
 {
     char *base;

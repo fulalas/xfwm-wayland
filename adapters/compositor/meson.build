@@ -22,13 +22,9 @@ if wlroots_dep.get_variable(pkgconfig: 'have_xwayland', default_value: 'false') 
   error(wlroots_name + ' was built without Xwayland support')
 endif
 wayland_server_dep = dependency('wayland-server')
-xkbcommon_dep = dependency('xkbcommon')
 libinput_dep = dependency('libinput')
 pixman_dep = dependency('pixman-1')
-cairo_dep = dependency('cairo')
-glib_dep = dependency('glib-2.0')
 json_glib_dep = dependency('json-glib-1.0')
-rsvg_dep = dependency('librsvg-2.0', version: '>= 2.52')
 xcb_dep = dependency('xcb')
 xcb_ewmh_dep = dependency('xcb-ewmh')
 xcb_icccm_dep = dependency('xcb-icccm')
@@ -161,19 +157,18 @@ endforeach
 compositor_c_args = ['-DWLR_USE_UNSTABLE']
 xwayland_startup_dir = xfwm_config_dir / 'xwayland-startup.d'
 compositor_c_args += '-DXWAYLAND_STARTUP_DIR="' + xwayland_startup_dir + '"'
-wlroots_has_hold = meson.get_compiler('c').has_function('wlr_xwayland_hold_clients',
-  prefix: '#define WLR_USE_UNSTABLE\n#include <wlr/xwayland/xwayland.h>',
-  dependencies: wlroots_dep)
-compositor_c_args += '-DHAVE_WLR_XWAYLAND_HOLD=' + (wlroots_has_hold ? '1' : '0')
-wlroots_has_workspace_from_resource = meson.get_compiler('c').has_function(
-  'wlr_ext_workspace_handle_v1_from_resource',
-  prefix: '#define WLR_USE_UNSTABLE\n#include <wlr/types/wlr_ext_workspace_v1.h>',
-  dependencies: wlroots_dep)
-compositor_c_args += '-DHAVE_WLR_EXT_WORKSPACE_FROM_RESOURCE=' + (wlroots_has_workspace_from_resource ? '1' : '0')
-wlroots_has_color_destroy = meson.get_compiler('c').has_function('wlr_color_manager_v1_destroy',
-  prefix: '#define WLR_USE_UNSTABLE\n#include <wlr/types/wlr_color_management_v1.h>',
-  dependencies: wlroots_dep)
-compositor_c_args += '-DHAVE_WLR_COLOR_MANAGER_DESTROY=' + (wlroots_has_color_destroy ? '1' : '0')
+foreach probe : [
+  ['wlr_xwayland_hold_clients', 'wlr/xwayland/xwayland.h', 'HAVE_WLR_XWAYLAND_HOLD'],
+  ['wlr_ext_workspace_handle_v1_from_resource', 'wlr/types/wlr_ext_workspace_v1.h',
+   'HAVE_WLR_EXT_WORKSPACE_FROM_RESOURCE'],
+  ['wlr_color_manager_v1_destroy', 'wlr/types/wlr_color_management_v1.h',
+   'HAVE_WLR_COLOR_MANAGER_DESTROY'],
+]
+  found = meson.get_compiler('c').has_function(probe[0],
+    prefix: '#define WLR_USE_UNSTABLE\n#include <' + probe[1] + '>',
+    dependencies: wlroots_dep)
+  compositor_c_args += '-D' + probe[2] + '=' + (found ? '1' : '0')
+endforeach
 
 compositor_sources = files(
   'src/input/absolute_input.c',

@@ -137,8 +137,7 @@ static void place_part(struct wlr_scene_buffer *part, const shadow_piece *piece)
     if (part == NULL) {
         return;
     }
-    bool visible = piece->dest.width > 0 && piece->dest.height > 0 &&
-                   piece->source.width > 0 && piece->source.height > 0;
+    bool visible = !wm_rect_is_empty(&piece->dest) && !wm_rect_is_empty(&piece->source);
     wlr_scene_node_set_enabled(&part->node, visible);
     if (!visible) {
         return;

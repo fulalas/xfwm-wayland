@@ -7,15 +7,6 @@ static void draw_shadow(cairo_t *cr, PangoLayout *layout, wm_title_shadow shadow
 static void show_at(cairo_t *cr, PangoLayout *layout, wm_point offset);
 static int state_index(wm_frame_state state);
 
-wm_size appearance_title_measure(const title_style *style, const char *title)
-{
-    PangoLayout *layout = appearance_text_layout(&style->font, title);
-    wm_size size = appearance_text_layout_size(layout);
-
-    g_object_unref(layout);
-    return size;
-}
-
 void appearance_title_draw(cairo_t *cr, const title_style *style,
                            const frame_paint_request *request)
 {

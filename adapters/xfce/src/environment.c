@@ -20,6 +20,7 @@
 #include "shortcuts.h"
 #include "shortcuts_portal.h"
 #include "spawn.h"
+#include "terminate.h"
 #include "window_rules.h"
 #include "x11_settings.h"
 #include "xfconf_source.h"
@@ -33,6 +34,7 @@ struct xfce_environment {
     power_source *power;
     screensaver_service *screensaver;
     gtk_bridge *bridge;
+    terminate_dialogs *dialogs;
     session_launch *session;
     session_delegate *delegate;
     char *theme_name;
@@ -91,6 +93,7 @@ xfce_environment *xfce_environment_create(const xfce_listener *listener)
     environment->channels = channels_create(&watch);
     environment->dispatcher = dispatcher_create(&target);
     environment->bridge = gtk_bridge_create(&bridge_listener);
+    environment->dialogs = terminate_dialogs_create();
     environment->portal = shortcuts_portal_create(&portal_listener);
     environment->power = power_source_create(&power_listener);
     environment->screensaver = screensaver_service_create(&screensaver_listener);
@@ -108,6 +111,7 @@ void xfce_environment_destroy(xfce_environment *environment)
     power_source_destroy(environment->power);
     screensaver_service_destroy(environment->screensaver);
     gtk_bridge_destroy(environment->bridge);
+    terminate_dialogs_destroy(environment->dialogs);
     dispatcher_destroy(environment->dispatcher);
     channels_destroy(environment->channels);
     keymap_store_destroy(environment->keymap);
@@ -357,7 +361,7 @@ static uint32_t display_off_ms_of(void *self)
         return 0;
     }
     xfconf_source *source = xfconf_source_create(
-        channels_get(environment->channels, CHANNEL_POWER_MANAGER), "/xfce4-power-manager/");
+        channels_get(environment->channels, CHANNEL_POWER_MANAGER), display_off_prefix);
     setting_source view = xfconf_source_view(source);
     uint32_t ms = display_off_ms_from(&view, power_source_on_battery(environment->power));
 
@@ -439,14 +443,14 @@ static void ask_terminate(void *self, const terminate_request *request)
 {
     xfce_environment *environment = self;
 
-    gtk_bridge_ask_terminate(environment->bridge, request);
+    terminate_dialogs_ask(environment->dialogs, request);
 }
 
 static void cancel_terminate(void *self, void *context)
 {
     xfce_environment *environment = self;
 
-    gtk_bridge_cancel_terminate(environment->bridge, context);
+    terminate_dialogs_cancel(environment->dialogs, context);
 }
 
 static display_plan load_displays(void *self, const display_set *connected)
@@ -467,10 +471,6 @@ static void register_session_client(void *self, const session_client_request *re
 {
     xfce_environment *environment = self;
 
-    if (!environment->delegate) {
-        request->done(request->context, SESSION_CLIENT_UNMANAGED, request->reason);
-        return;
-    }
     session_delegate_register(environment->delegate, request);
 }
 
@@ -478,9 +478,7 @@ static void release_session_client(void *self, void *context, session_client_end
 {
     xfce_environment *environment = self;
 
-    if (environment->delegate) {
-        session_delegate_release(environment->delegate, context, end);
-    }
+    session_delegate_release(environment->delegate, context, end);
 }
 
 static void x11_settings_of(void *self, const x11_setting_sink *sink)

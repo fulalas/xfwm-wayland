@@ -8,6 +8,11 @@
 static const char general_prefix[] = "/general/";
 static const char workspace_names_property[] = "/general/workspace_names";
 
+typedef struct default_store {
+    XfconfChannel *xfwm4;
+    GHashTable *existing;
+} default_store;
+
 static void apply_workspace_names(wm_config *config, XfconfChannel *xfwm4);
 static void apply_pager_rows(wm_config *config, XfconfChannel *panel);
 static void store_default(void *self, const config_default *entry);
@@ -35,10 +40,16 @@ wm_config settings_load(const channels *channels, const setting_source *theme)
 
 void settings_store_missing_defaults(XfconfChannel *xfwm4)
 {
-    config_default_visitor visitor = { .self = xfwm4, .visit = store_default };
+    default_store store = { .xfwm4 = xfwm4 };
+    config_default_visitor visitor = { .self = &store, .visit = store_default };
 
-    if (xfwm4) {
-        config_visit_defaults(&visitor);
+    if (!xfwm4) {
+        return;
+    }
+    store.existing = xfconf_channel_get_properties(xfwm4, "/general");
+    config_visit_defaults(&visitor);
+    if (store.existing) {
+        g_hash_table_destroy(store.existing);
     }
 }
 
@@ -119,13 +130,13 @@ static void apply_pager_rows(wm_config *config, XfconfChannel *panel)
 
 static void store_default(void *self, const config_default *entry)
 {
-    XfconfChannel *xfwm4 = self;
+    const default_store *store = self;
     char *property = g_strconcat(general_prefix, entry->name, NULL);
     GValue value = G_VALUE_INIT;
 
-    if (!xfconf_channel_has_property(xfwm4, property)) {
+    if (!store->existing || !g_hash_table_contains(store->existing, property)) {
         init_default_value(&value, entry);
-        xfconf_channel_set_property(xfwm4, property, &value);
+        xfconf_channel_set_property(store->xfwm4, property, &value);
         g_value_unset(&value);
     }
     g_free(property);

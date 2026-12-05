@@ -248,7 +248,7 @@ static void source_copy_frame(struct wlr_ext_image_capture_source_v1 *base,
 static void render(window_capture_source *s)
 {
     wm_rect frame = view_shown_frame(s->view);
-    if (frame.width <= 0 || frame.height <= 0) {
+    if (wm_rect_is_empty(&frame)) {
         return;
     }
     capture_mode mode = mode_for(s, &frame);

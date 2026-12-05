@@ -289,8 +289,8 @@ static void add_switch(wm_state_change *change, uint32_t state, wm_rule_switch r
 static bool workspace_applies(const wm_desktop *desktop, const wm_window *window,
                               const wm_window_rule *effect)
 {
-    return effect->has_workspace && effect->workspace >= 0
-           && effect->workspace < desktop->workspaces.count && !window_is_sticky(window);
+    return effect->has_workspace && workspaces_is_valid(desktop, effect->workspace)
+           && !window_is_sticky(window);
 }
 
 static void place_new(wm_desktop *desktop, wm_window *window, const wm_window_rule *effect)

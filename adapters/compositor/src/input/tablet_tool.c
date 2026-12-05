@@ -191,9 +191,8 @@ static void handle_set_cursor(struct wl_listener *listener, void *data)
 {
     tablet_tool *tool = wl_container_of(listener, tool, set_cursor);
     const struct wlr_tablet_v2_event_cursor *event = data;
-    struct wlr_surface *focus = tool->v2->focused_surface;
-    if (tool->route != TOOL_ROUTE_CLIENT || focus == NULL ||
-        event->seat_client->client != wl_resource_get_client(focus->resource)) {
+    if (tool->route != TOOL_ROUTE_CLIENT ||
+        !cursor_image_tablet_accepts(tool->v2, event->seat_client)) {
         return;
     }
     cursor_surface surface = {event->surface, event->hotspot_x, event->hotspot_y};

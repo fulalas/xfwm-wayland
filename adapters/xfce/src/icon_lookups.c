@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "dispatcher.h"
+#include "helper_protocol.h"
 #include "icon_cache.h"
 #include "icon_surface.h"
 
@@ -18,6 +19,7 @@ typedef struct icon_pending {
     void (*done)(void *context, cairo_surface_t *icon);
     void *context;
     char *key;
+    char *line;
     char *known_path;
     char *decode_path;
 } icon_pending;
@@ -44,15 +46,14 @@ static const char *known_path(icon_lookups *lookups, const char *key);
 static void remember_path(icon_lookups *lookups, icon_pending *pending, const char *path);
 static void forget_key(void *data, void *unused);
 static void cancel_in(GQueue *queue, void *context);
-static icon_pending *take_pending(icon_lookups *lookups, unsigned id);
+static GList *find_pending(const icon_lookups *lookups, unsigned id);
 static void on_answers_ready(void *self, unsigned flags);
 static void complete(icon_lookups *lookups, icon_pending *pending, const char *path);
 static void finish(icon_pending *pending, cairo_surface_t *icon);
-static bool decoding(const icon_lookups *lookups, const char *path, int size);
+static GList *find_decoding(const icon_lookups *lookups, const char *path, int size);
 static void start_decode(icon_lookups *lookups, const char *path, int size);
 static void decode_in_thread(GTask *task, void *source, void *data, GCancellable *cancel);
 static void on_decoded(GObject *source, GAsyncResult *result, void *data);
-static icon_pending *take_decoded(icon_lookups *lookups, const decode_job *job);
 static void free_job(void *data);
 static void destroy_surface(void *surface);
 
@@ -84,19 +85,20 @@ void icon_lookups_destroy(icon_lookups *lookups)
     g_free(lookups);
 }
 
-unsigned icon_lookups_add(icon_lookups *lookups, const icon_request *request)
+const char *icon_lookups_add(icon_lookups *lookups, const icon_request *request)
 {
     icon_pending *pending = new_pending(lookups, request);
     const char *path = known_path(lookups, pending->key);
 
     if (!path) {
+        pending->line = helper_icon_request_format(pending->id, request);
         g_queue_push_tail(&lookups->pending, pending);
-        return pending->id;
+        return pending->line;
     }
     pending->known_path = g_strdup(path);
     g_queue_push_tail(&lookups->answered, pending);
     dispatcher_post(lookups->answers, ANSWERS_READY);
-    return ICON_LOOKUP_KNOWN;
+    return NULL;
 }
 
 void icon_lookups_cancel(icon_lookups *lookups, void *context)
@@ -106,23 +108,24 @@ void icon_lookups_cancel(icon_lookups *lookups, void *context)
     cancel_in(&lookups->decoding, context);
 }
 
-bool icon_lookups_pending(const icon_lookups *lookups, unsigned id)
+void icon_lookups_foreach_line(const icon_lookups *lookups,
+                               void (*send)(void *data, const char *line), void *data)
 {
     for (GList *link = lookups->pending.head; link; link = link->next) {
-        if (((const icon_pending *) link->data)->id == id) {
-            return true;
-        }
+        send(data, ((const icon_pending *) link->data)->line);
     }
-    return false;
 }
 
 void icon_lookups_finish(icon_lookups *lookups, unsigned id, const char *path)
 {
-    icon_pending *pending = take_pending(lookups, id);
+    GList *link = find_pending(lookups, id);
+    icon_pending *pending;
 
-    if (!pending) {
+    if (!link) {
         return;
     }
+    pending = link->data;
+    g_queue_delete_link(&lookups->pending, link);
     remember_path(lookups, pending, path);
     complete(lookups, pending, path);
 }
@@ -154,6 +157,7 @@ static void free_pending(void *data)
     icon_pending *pending = data;
 
     g_free(pending->key);
+    g_free(pending->line);
     g_free(pending->known_path);
     g_free(pending->decode_path);
     g_free(pending);
@@ -200,13 +204,11 @@ static void cancel_in(GQueue *queue, void *context)
     }
 }
 
-static icon_pending *take_pending(icon_lookups *lookups, unsigned id)
+static GList *find_pending(const icon_lookups *lookups, unsigned id)
 {
     for (GList *link = lookups->pending.head; link; link = link->next) {
-        icon_pending *pending = link->data;
-        if (pending->id == id) {
-            g_queue_delete_link(&lookups->pending, link);
-            return pending;
+        if (((const icon_pending *) link->data)->id == id) {
+            return link;
         }
     }
     return NULL;
@@ -238,7 +240,7 @@ static void complete(icon_lookups *lookups, icon_pending *pending, const char *p
         cairo_surface_destroy(icon);
         return;
     }
-    started = decoding(lookups, path, pending->size);
+    started = find_decoding(lookups, path, pending->size) != NULL;
     pending->decode_path = g_strdup(path);
     g_queue_push_tail(&lookups->decoding, pending);
     if (!started) {
@@ -252,15 +254,15 @@ static void finish(icon_pending *pending, cairo_surface_t *icon)
     free_pending(pending);
 }
 
-static bool decoding(const icon_lookups *lookups, const char *path, int size)
+static GList *find_decoding(const icon_lookups *lookups, const char *path, int size)
 {
     for (GList *link = lookups->decoding.head; link; link = link->next) {
         const icon_pending *pending = link->data;
         if (pending->size == size && strcmp(pending->decode_path, path) == 0) {
-            return true;
+            return link;
         }
     }
-    return false;
+    return NULL;
 }
 
 static void start_decode(icon_lookups *lookups, const char *path, int size)
@@ -289,7 +291,7 @@ static void on_decoded(GObject *source, GAsyncResult *result, void *data)
     icon_lookups *lookups = data;
     const decode_job *job = g_task_get_task_data(task);
     cairo_surface_t *icon;
-    icon_pending *pending;
+    GList *link;
 
     (void) source;
     if (g_cancellable_is_cancelled(g_task_get_cancellable(task))) {
@@ -299,22 +301,12 @@ static void on_decoded(GObject *source, GAsyncResult *result, void *data)
     if (icon) {
         icon_cache_store(lookups->cache, job->path, job->size, icon);
     }
-    while ((pending = take_decoded(lookups, job))) {
+    while ((link = find_decoding(lookups, job->path, job->size))) {
+        icon_pending *pending = link->data;
+        g_queue_delete_link(&lookups->decoding, link);
         finish(pending, icon);
     }
     destroy_surface(icon);
-}
-
-static icon_pending *take_decoded(icon_lookups *lookups, const decode_job *job)
-{
-    for (GList *link = lookups->decoding.head; link; link = link->next) {
-        icon_pending *pending = link->data;
-        if (pending->size == job->size && strcmp(pending->decode_path, job->path) == 0) {
-            g_queue_delete_link(&lookups->decoding, link);
-            return pending;
-        }
-    }
-    return NULL;
 }
 
 static void free_job(void *data)

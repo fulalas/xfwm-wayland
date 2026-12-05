@@ -7,6 +7,7 @@
 #include "stack.h"
 #include "visibility.h"
 
+#include <stdio.h>
 #include <string.h>
 
 static int resolve_target(const wm_desktop *desktop, int workspace);
@@ -131,6 +132,34 @@ void workspaces_delete(wm_desktop *desktop, int position)
     remove_id(&desktop->workspaces, position);
     workspaces_change_count(desktop, count - 1);
     store_shifted_names(desktop, position, -1);
+}
+
+bool workspaces_is_valid(const wm_desktop *desktop, int workspace)
+{
+    return workspace >= 0 && workspace < desktop->workspaces.count;
+}
+
+void workspaces_store_names(wm_desktop *desktop, const char *const names[WM_WORKSPACE_MAX])
+{
+    const wm_workspace_config *config = &desktop->config.workspaces;
+    size_t count = 0;
+    bool changed = false;
+    for (int i = 0; i < WM_WORKSPACE_MAX; i++) {
+        if (*names[i] != '\0') {
+            count = (size_t) i + 1;
+        }
+        changed |= strncmp(names[i], config->names[i], WM_WORKSPACE_NAME_MAX) != 0;
+    }
+    if (!changed) {
+        return;
+    }
+    const wm_commands *commands = &desktop->ports.commands;
+    commands->store_workspace_names(commands->self, names, count);
+    char stored[WM_WORKSPACE_MAX][WM_WORKSPACE_NAME_MAX];
+    for (int i = 0; i < WM_WORKSPACE_MAX; i++) {
+        snprintf(stored[i], sizeof(stored[i]), "%s", names[i]);
+    }
+    memcpy(desktop->config.workspaces.names, stored, sizeof(stored));
 }
 
 wm_workspaces_view workspaces_view(const wm_desktop *desktop)
@@ -341,19 +370,10 @@ static void store_shifted_names(wm_desktop *desktop, int position, int delta)
 {
     const wm_workspace_config *config = &desktop->config.workspaces;
     const char *names[WM_WORKSPACE_MAX];
-    size_t count = 0;
-    bool changed = false;
     for (int i = 0; i < WM_WORKSPACE_MAX; i++) {
         int source = i < position ? i : i - delta;
         bool inserted = delta > 0 && i == position;
         names[i] = inserted || source >= WM_WORKSPACE_MAX ? "" : config->names[source];
-        if (*names[i] != '\0') {
-            count = (size_t) i + 1;
-        }
-        changed |= strncmp(names[i], config->names[i], WM_WORKSPACE_NAME_MAX) != 0;
     }
-    if (changed) {
-        const wm_commands *commands = &desktop->ports.commands;
-        commands->store_workspace_names(commands->self, names, count);
-    }
+    workspaces_store_names(desktop, names);
 }

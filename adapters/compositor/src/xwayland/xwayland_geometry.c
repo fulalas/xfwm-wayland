@@ -52,7 +52,7 @@ wm_point xwayland_view_requested_position(const xwayland_view *xv)
 
 wm_point xwayland_view_gravity_offset(const xwayland_view *xv)
 {
-    uint32_t capabilities = xwayland_view_capabilities(xv);
+    uint32_t capabilities = xv->motif_capabilities;
     wm_extents extents = wm_desktop_frame_extents(xv->server->desktop, capabilities);
     return x11_gravity_place((wm_point){0, 0}, xwayland_view_gravity(xv), &extents);
 }

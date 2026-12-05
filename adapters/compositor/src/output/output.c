@@ -17,6 +17,7 @@
 #include "shell/layer_shell.h"
 #include "util/listener.h"
 #include "output_brightness.h"
+#include "output_config.h"
 #include "output_private.h"
 #include "output_repaint.h"
 #include "zoom.h"
@@ -104,6 +105,13 @@ void outputs_schedule_frames(outputs *outs)
     wl_list_for_each(o, &outs->list, link) {
         wlr_output_schedule_frame(o->wlr_output);
     }
+}
+
+void outputs_announce_change(outputs *outs)
+{
+    outputs_mark_changed(outs);
+    outputs_schedule_frames(outs);
+    output_config_schedule_publish(outs->server->output_config);
 }
 
 bool outputs_renderer_changed(outputs *outs)

@@ -88,9 +88,7 @@ bool compositor_start(compositor *c, wm_desktop *desktop)
     displays_start(c->displays);
     idle_reload_display_off(c->idle);
     outputs_schedule_arrange(c->outputs);
-    if (c->listener != NULL && c->listener->started != NULL) {
-        c->listener->started(c->listener->self);
-    }
+    c->listener->started(c->listener->self);
     return true;
 }
 
@@ -195,6 +193,12 @@ static bool ports_are_complete(const compositor_options *options)
     }
     if (options->services == NULL || !services_are_complete(options->services)) {
         wlr_log(WLR_ERROR, "the services port is missing an entry");
+        return false;
+    }
+    const compositor_listener *listener = options->listener;
+    if (listener == NULL || listener->started == NULL || listener->output_scale_changed == NULL ||
+        listener->quit_requested == NULL || listener->x11_display_changed == NULL) {
+        wlr_log(WLR_ERROR, "the listener port is missing an entry");
         return false;
     }
     return true;
@@ -317,9 +321,7 @@ static void handle_backend_destroy(struct wl_listener *listener, void *data)
     compositor *c = wl_container_of(listener, c, backend_destroy);
     listener_disconnect(&c->backend_destroy);
     c->backend = NULL;
-    if (c->listener != NULL && c->listener->quit_requested != NULL) {
-        c->listener->quit_requested(c->listener->self);
-    }
+    c->listener->quit_requested(c->listener->self);
 }
 
 static int handle_timer(void *data)

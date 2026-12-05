@@ -12,7 +12,7 @@ typedef struct global_action {
     global_handler run;
 } global_action;
 
-static void run_workspace_action(wm_desktop *desktop, wm_action action);
+static bool run_workspace_action(wm_desktop *desktop, wm_action action);
 static void add_workspace(wm_desktop *desktop);
 static void delete_workspace(wm_desktop *desktop);
 static void add_adjacent_workspace(wm_desktop *desktop);
@@ -46,36 +46,39 @@ static const struct {
     {WM_ACTION_DOWN_WORKSPACE, DIRECTION_DOWN},
 };
 
-void actions_run_global(wm_desktop *desktop, wm_action action)
+bool actions_run_global(wm_desktop *desktop, wm_action action)
 {
     if (action >= WM_ACTION_WORKSPACE_1 && action <= WM_ACTION_WORKSPACE_12) {
         int target = (int) (action - WM_ACTION_WORKSPACE_1);
         if (target < desktop->workspaces.count) {
             workspaces_switch(desktop, target, NULL);
         }
-        return;
+        return true;
     }
     for (size_t i = 0; i < sizeof(GLOBAL_ACTIONS) / sizeof(GLOBAL_ACTIONS[0]); i++) {
         if (GLOBAL_ACTIONS[i].action == action) {
             GLOBAL_ACTIONS[i].run(desktop);
-            return;
+            return true;
         }
     }
-    run_workspace_action(desktop, action);
+    return run_workspace_action(desktop, action);
 }
 
-static void run_workspace_action(wm_desktop *desktop, wm_action action)
+static bool run_workspace_action(wm_desktop *desktop, wm_action action)
 {
     for (size_t i = 0; i < sizeof(STEP_ACTIONS) / sizeof(STEP_ACTIONS[0]); i++) {
         if (STEP_ACTIONS[i].action == action) {
             workspaces_switch(desktop, desktop->workspaces.current + STEP_ACTIONS[i].step, NULL);
+            return true;
         }
     }
     for (size_t i = 0; i < sizeof(DIRECTION_ACTIONS) / sizeof(DIRECTION_ACTIONS[0]); i++) {
         if (DIRECTION_ACTIONS[i].action == action) {
             workspaces_move(desktop, DIRECTION_ACTIONS[i].direction, NULL);
+            return true;
         }
     }
+    return false;
 }
 
 static void add_workspace(wm_desktop *desktop)

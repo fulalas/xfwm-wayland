@@ -44,14 +44,9 @@ bool effects_has_shadow(const wm_desktop *desktop, const wm_window *window)
            && (frame_is_shown(desktop, window) || window->opaque);
 }
 
-wm_rect effects_shadow_rect(const wm_desktop *desktop, const wm_window *window)
+wm_rect effects_shadow_rect(const wm_desktop *desktop, const wm_rect *frame)
 {
-    if (!effects_has_shadow(desktop, window)) {
-        return (wm_rect) {0, 0, 0, 0};
-    }
-    wm_rect shown = window_shown_client(window);
-    wm_rect frame = frame_rect_for_client(desktop, window, &shown);
-    return wm_shadow_rect(&frame, &desktop->config.compositing);
+    return wm_shadow_rect(frame, &desktop->config.compositing);
 }
 
 void effects_increase_opacity(wm_desktop *desktop, wm_window *window)

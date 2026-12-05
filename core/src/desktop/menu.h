@@ -6,7 +6,6 @@
 #include "wm/desktop.h"
 
 typedef struct menu_session {
-    bool active;
     bool shown;
     bool dirty;
     bool pressed_on_menu;

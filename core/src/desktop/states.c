@@ -133,8 +133,7 @@ void states_update_fullscreen_size(wm_desktop *desktop, wm_window *window)
     if (window_is_fullscreen(window)) {
         wm_rect frame = frame_rect_for_client(desktop, window, &window->pre_fullscreen);
         wm_rect screen = monitors_screen_bounds(desktop);
-        bool has_area = window->fullscreen_area.width > 0 && window->fullscreen_area.height > 0
-                        && wm_rect_intersects(&window->fullscreen_area, &screen);
+        bool has_area = wm_rect_intersects(&window->fullscreen_area, &screen);
         window->client = has_area ? window->fullscreen_area
                                   : monitors_full_at(desktop, wm_rect_center(&frame));
     } else {
@@ -171,7 +170,7 @@ static void set_layer_states(wm_desktop *desktop, wm_window *window, uint32_t st
 static bool fits_fullscreen(const wm_desktop *desktop, const wm_window *window)
 {
     const wm_size *max = &window->hints.max;
-    if (max->width <= 0 || max->height <= 0) {
+    if (wm_size_is_empty(*max)) {
         return true;
     }
     wm_rect monitor = monitors_full_at(desktop, frame_center(desktop, window));

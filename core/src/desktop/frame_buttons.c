@@ -17,7 +17,6 @@ static wm_part hovered_part(const wm_pointer_event *event);
 void frame_buttons_press(wm_desktop *desktop, wm_button button, const wm_button_event *event)
 {
     frame_buttons_state *state = &desktop->buttons;
-    state->pressing = true;
     state->window = event->pointer.target.window;
     state->button = button;
     state->mouse_button = event->button;
@@ -26,7 +25,7 @@ void frame_buttons_press(wm_desktop *desktop, wm_button button, const wm_button_
 
 bool frame_buttons_is_pressing(const wm_desktop *desktop)
 {
-    return desktop->buttons.pressing;
+    return desktop->buttons.window != NULL;
 }
 
 wm_dispatch frame_buttons_motion(wm_desktop *desktop, const wm_pointer_event *event)
@@ -43,8 +42,8 @@ wm_dispatch frame_buttons_button(wm_desktop *desktop, const wm_button_event *eve
     if (event->pressed) {
         return WM_CONSUMED;
     }
-    state->pressing = false;
     wm_window *window = state->window;
+    state->window = NULL;
     if (window->buttons[state->button] != WM_BUTTON_PRESSED) {
         return WM_CONSUMED;
     }
@@ -78,7 +77,6 @@ void frame_buttons_window_gone(wm_desktop *desktop, const wm_window *window)
 {
     frame_buttons_state *state = &desktop->buttons;
     if (state->window == window) {
-        state->pressing = false;
         state->window = NULL;
     }
     if (state->hover_window == window) {

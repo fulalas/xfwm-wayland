@@ -23,6 +23,7 @@ void decorations_destroy(decorations *decorations);
 void decorations_paint(decorations *decorations, const decor_paint *paint);
 bool decorations_same_alignment(wm_point a, wm_point b, double scale);
 void decorations_invalidate(decorations *decorations);
+void decorations_drop_spares(decorations *decorations);
 void decorations_hide(decorations *decorations);
 void decorations_set_opacity(decorations *decorations, float opacity);
 struct wlr_scene_tree *decorations_mirror(decorations *decorations, struct wlr_scene_tree *parent);

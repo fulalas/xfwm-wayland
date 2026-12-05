@@ -10,5 +10,6 @@ typedef struct xfconf_source xfconf_source;
 xfconf_source *xfconf_source_create(XfconfChannel *channel, const char *prefix);
 void xfconf_source_destroy(xfconf_source *source);
 setting_source xfconf_source_view(xfconf_source *source);
+GHashTable *xfconf_source_table(xfconf_source *source);
 
 #endif

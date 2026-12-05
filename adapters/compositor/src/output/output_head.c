@@ -11,7 +11,6 @@
 #include "xfce-output-management-private-v1-protocol.h"
 
 static void handle_output_destroy(struct wl_listener *listener, void *data);
-static bool copy_edid(edid_blob *copy, const edid_blob *source);
 static void send_edid(const output_head *head, struct wl_resource *resource);
 
 static const struct xfce_output_head_private_v1_interface head_implementation = {
@@ -26,7 +25,10 @@ output_head *output_head_create(output *o, struct wl_list *heads)
     }
     head->wlr_output = output_wlr(o);
     head->name = strdup(head->wlr_output->name);
-    if (head->name == NULL || !copy_edid(&head->edid, &output_display_of(o)->edid)) {
+    const edid_blob *edid = &output_display_of(o)->edid;
+    head->edid = edid_copy(edid->data, edid->size);
+    if (head->name == NULL || head->edid.size != edid->size) {
+        edid_release(&head->edid);
         free(head->name);
         free(head);
         return NULL;
@@ -75,24 +77,9 @@ static void handle_output_destroy(struct wl_listener *listener, void *data)
     head->wlr_output = NULL;
 }
 
-static bool copy_edid(edid_blob *copy, const edid_blob *source)
-{
-    *copy = (edid_blob){0};
-    if (source->size == 0) {
-        return true;
-    }
-    copy->data = malloc(source->size);
-    if (copy->data == NULL) {
-        return false;
-    }
-    memcpy(copy->data, source->data, source->size);
-    copy->size = source->size;
-    return true;
-}
-
 static void send_edid(const output_head *head, struct wl_resource *resource)
 {
-    int fd = head->edid.size > 0 ? edid_create_fd(&head->edid) : -1;
+    int fd = edid_create_fd(&head->edid);
     if (fd >= 0) {
         xfce_output_head_private_v1_send_edid(resource, fd, (uint32_t) head->edid.size);
         close(fd);

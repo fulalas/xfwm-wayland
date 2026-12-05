@@ -4,12 +4,10 @@
 #include "display_plan.h"
 #include "display_table.h"
 #include "display_write.h"
-#include "value_text.h"
+#include "xfconf_source.h"
 
 static const char active_profile_property[] = "/ActiveProfile";
 
-static GHashTable *read_table(XfconfChannel *channel);
-static void add_text(void *key, void *value, void *table);
 static void replace_default_profile(XfconfChannel *channel, const display_set *current,
                                     const GPtrArray *writes);
 static void reset_output(XfconfChannel *channel, const char *connector);
@@ -17,49 +15,28 @@ static void store(XfconfChannel *channel, const profile_write *write);
 
 display_plan display_store_load(XfconfChannel *channel, const display_set *connected)
 {
-    GHashTable *table = read_table(channel);
-    display_plan plan = display_profile_plan(table, connected);
+    xfconf_source *source = xfconf_source_create(channel, "");
+    display_plan plan = display_profile_plan(xfconf_source_table(source), connected);
 
-    g_hash_table_destroy(table);
+    xfconf_source_destroy(source);
     return plan;
 }
 
 void display_store_save(XfconfChannel *channel, const display_set *current)
 {
     GPtrArray *writes;
-    GHashTable *table;
+    xfconf_source *source;
 
     if (!channel) {
         return;
     }
     writes = display_profile_writes(current);
-    table = read_table(channel);
-    if (!display_profile_is_saved(table, writes)) {
+    source = xfconf_source_create(channel, "");
+    if (!display_profile_is_saved(xfconf_source_table(source), writes)) {
         replace_default_profile(channel, current, writes);
     }
-    g_hash_table_destroy(table);
+    xfconf_source_destroy(source);
     g_ptr_array_unref(writes);
-}
-
-static GHashTable *read_table(XfconfChannel *channel)
-{
-    GHashTable *table = display_table_new();
-    GHashTable *properties = channel ? xfconf_channel_get_properties(channel, NULL) : NULL;
-
-    if (properties) {
-        g_hash_table_foreach(properties, add_text, table);
-        g_hash_table_destroy(properties);
-    }
-    return table;
-}
-
-static void add_text(void *key, void *value, void *table)
-{
-    char *text = value_text_of(value);
-
-    if (text) {
-        g_hash_table_insert(table, g_strdup(key), text);
-    }
 }
 
 static void replace_default_profile(XfconfChannel *channel, const display_set *current,

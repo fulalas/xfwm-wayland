@@ -42,9 +42,7 @@ void move_session_motion(wm_desktop *desktop, uint32_t time_ms)
     move_session *session = &desktop->session;
     wm_window *window = session->window;
     wm_point previous = {window->client.x, window->client.y};
-    if (desktop->workspaces.count > 1 && !session->is_transient) {
-        wrap_at_screen_edges(desktop, window, time_ms);
-    }
+    wrap_at_screen_edges(desktop, window, time_ms);
     if (window->restore_size_pos) {
         restore_size(desktop, window);
     }

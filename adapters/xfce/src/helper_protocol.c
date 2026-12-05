@@ -24,12 +24,12 @@ typedef struct message_shape {
 } message_shape;
 
 static const message_shape message_shapes[] = {
-    { "style-begin", HELPER_MESSAGE_STYLE_BEGIN, 1 },
-    { "symbol", HELPER_MESSAGE_SYMBOL, 3 },
-    { "color", HELPER_MESSAGE_COLOR, 3 },
-    { "font", HELPER_MESSAGE_FONT, 2 },
-    { "style-end", HELPER_MESSAGE_STYLE_END, 1 },
-    { "icon", HELPER_MESSAGE_ICON, 3 },
+    { PROTOCOL_STYLE_BEGIN, HELPER_MESSAGE_STYLE_BEGIN, 1 },
+    { PROTOCOL_SYMBOL, HELPER_MESSAGE_SYMBOL, 3 },
+    { PROTOCOL_COLOR, HELPER_MESSAGE_COLOR, 3 },
+    { PROTOCOL_FONT, HELPER_MESSAGE_FONT, 2 },
+    { PROTOCOL_STYLE_END, HELPER_MESSAGE_STYLE_END, 1 },
+    { PROTOCOL_ICON, HELPER_MESSAGE_ICON, 3 },
 };
 
 static bool fill_message(char **fields, helper_message *message);
@@ -69,7 +69,7 @@ char *helper_icon_request_format(unsigned id, const icon_request *request)
 {
     GString *line = g_string_new(NULL);
 
-    g_string_printf(line, "icon\t%u\t%d\t", id, request->size);
+    g_string_printf(line, PROTOCOL_ICON "\t%u\t%d\t", id, request->size);
     append_escaped(line, request->app_id ? request->app_id : "");
     g_string_append_c(line, '\t');
     append_escaped(line, request->icon_name ? request->icon_name : "");
@@ -79,7 +79,8 @@ char *helper_icon_request_format(unsigned id, const icon_request *request)
 
 bool helper_terminate_answer(const char *output)
 {
-    return output && (strcmp(output, "yes") == 0 || g_str_has_prefix(output, "yes\n"));
+    return output && (strcmp(output, PROTOCOL_TERMINATE_YES) == 0
+                      || g_str_has_prefix(output, PROTOCOL_TERMINATE_YES "\n"));
 }
 
 static bool fill_message(char **fields, helper_message *message)

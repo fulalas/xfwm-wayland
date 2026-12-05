@@ -28,23 +28,18 @@ static const struct wlr_addon_interface addon_impl = {
     .destroy = addon_destroy,
 };
 
-timing_surface *timing_surface_get(present_sync *sync, struct wlr_surface *surface)
+timing_surface *timing_surface_ensure(present_sync *sync, struct wlr_surface *surface)
 {
     struct wlr_addon *addon = wlr_addon_find(&surface->addons, sync, &addon_impl);
-    if (addon == NULL) {
-        return NULL;
+    if (addon != NULL) {
+        timing_surface *ts = wl_container_of(addon, ts, addon);
+        return ts;
     }
-    timing_surface *ts = wl_container_of(addon, ts, addon);
-    return ts;
-}
-
-timing_surface *timing_surface_create(present_sync *sync, struct wlr_surface *surface)
-{
     timing_surface *ts = calloc(1, sizeof(*ts));
     if (ts == NULL) {
         return NULL;
     }
-    ts->timer = wl_event_loop_add_timer(sync->loop, handle_timer, ts);
+    ts->timer = wl_event_loop_add_timer(sync->server->loop, handle_timer, ts);
     if (ts->timer == NULL) {
         wlr_log(WLR_ERROR, "cannot create the commit timer of a surface");
         free(ts);

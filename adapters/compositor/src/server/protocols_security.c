@@ -2,6 +2,7 @@
 #include <wlr/types/wlr_security_context_v1.h>
 
 #include "protocols.h"
+#include "xwayland-keyboard-grab-unstable-v1-protocol.h"
 #include "xwayland/xwayland.h"
 
 static const char *const privileged_interfaces[] = {
@@ -46,8 +47,7 @@ static bool filter_global(const struct wl_client *client, const struct wl_global
                           void *data)
 {
     compositor *server = data;
-    if (strcmp(wl_global_get_interface(global)->name, "zwp_xwayland_keyboard_grab_manager_v1") ==
-        0) {
+    if (wl_global_get_interface(global) == &zwp_xwayland_keyboard_grab_manager_v1_interface) {
         return server->xwayland != NULL && client == xwayland_shell_client(server->xwayland);
     }
     if (server->globals.security_context == NULL) {

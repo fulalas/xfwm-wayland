@@ -36,6 +36,15 @@ int pager_rows_from(GHashTable *plugins)
     return CLAMP(rows ? int_of(rows) : 1, 1, WM_WORKSPACE_MAX);
 }
 
+bool pager_rows_property(const char *property)
+{
+    if (!g_str_has_prefix(property, plugin_prefix)) {
+        return false;
+    }
+    const char *rest = strchr(property + strlen(plugin_prefix), '/');
+    return rest == NULL || strcmp(rest, "/rows") == 0;
+}
+
 static int plugin_id(const char *key)
 {
     if (!g_str_has_prefix(key, plugin_prefix)) {

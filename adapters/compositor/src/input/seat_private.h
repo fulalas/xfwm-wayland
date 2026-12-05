@@ -8,6 +8,8 @@
 #include "seat.h"
 
 struct wlr_keyboard;
+struct wlr_seat_client;
+struct wlr_tablet_v2_tablet_tool;
 struct xcursor_cache;
 
 typedef struct cursor_image cursor_image;
@@ -44,7 +46,7 @@ typedef struct seat_focus {
 } seat_focus;
 
 enum {
-    INPUT_SERIALS_MAX = 8,
+    INPUT_SERIALS_MAX = 32,
 };
 
 struct seat {
@@ -122,6 +124,8 @@ typedef struct cursor_surface {
 void cursor_image_reload(cursor_image *image);
 void cursor_image_refresh(cursor_image *image);
 void cursor_image_set_surface(cursor_image *image, const cursor_surface *surface);
+bool cursor_image_tablet_accepts(const struct wlr_tablet_v2_tablet_tool *tool,
+                                 const struct wlr_seat_client *client);
 void cursor_image_set_core_shape(cursor_image *image, wm_cursor_shape shape);
 void cursor_image_use_core(cursor_image *image);
 void cursor_image_use_client(cursor_image *image);
@@ -136,6 +140,7 @@ void touch_input_cancel_all(touch_input *touch);
 bool touch_input_position(touch_input *touch, int32_t id, layout_point *position);
 tablet_input *tablet_input_create(seat *seat);
 void tablet_input_destroy(tablet_input *tablet);
+void tablet_input_add(tablet_input *tablet, struct wlr_input_device *device);
 void tablet_input_release_tips(tablet_input *tablet, const struct wlr_input_device *device,
                                uint32_t time_ms);
 bool tablet_input_holds_serial(const tablet_input *tablet, uint32_t serial);

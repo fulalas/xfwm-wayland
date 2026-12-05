@@ -24,45 +24,45 @@ static wm_config apply(const fake_entry *stored, const fake_entry *theme)
 
 static void test_activate_action(void)
 {
-    CHECK_INT_EQ(WM_ACTIVATE_BRING, config_activate_action("bring"));
-    CHECK_INT_EQ(WM_ACTIVATE_SWITCH, config_activate_action("Switch"));
-    CHECK_INT_EQ(WM_ACTIVATE_NONE, config_activate_action("none"));
-    CHECK_INT_EQ(WM_ACTIVATE_NONE, config_activate_action("garbage"));
+    CHECK_INT_EQ(WM_ACTIVATE_BRING, config_lookup(&config_activate_actions, "bring"));
+    CHECK_INT_EQ(WM_ACTIVATE_SWITCH, config_lookup(&config_activate_actions, "Switch"));
+    CHECK_INT_EQ(WM_ACTIVATE_NONE, config_lookup(&config_activate_actions, "none"));
+    CHECK_INT_EQ(WM_ACTIVATE_NONE, config_lookup(&config_activate_actions, "garbage"));
 }
 
 static void test_double_click_action(void)
 {
-    CHECK_INT_EQ(WM_DOUBLE_CLICK_MAXIMIZE, config_double_click_action("maximize"));
-    CHECK_INT_EQ(WM_DOUBLE_CLICK_SHADE, config_double_click_action("shade"));
-    CHECK_INT_EQ(WM_DOUBLE_CLICK_FILL, config_double_click_action("fill"));
-    CHECK_INT_EQ(WM_DOUBLE_CLICK_ABOVE, config_double_click_action("above"));
-    CHECK_INT_EQ(WM_DOUBLE_CLICK_HIDE, config_double_click_action("hide"));
-    CHECK_INT_EQ(WM_DOUBLE_CLICK_NONE, config_double_click_action("none"));
+    CHECK_INT_EQ(WM_DOUBLE_CLICK_MAXIMIZE, config_lookup(&config_double_click_actions, "maximize"));
+    CHECK_INT_EQ(WM_DOUBLE_CLICK_SHADE, config_lookup(&config_double_click_actions, "shade"));
+    CHECK_INT_EQ(WM_DOUBLE_CLICK_FILL, config_lookup(&config_double_click_actions, "fill"));
+    CHECK_INT_EQ(WM_DOUBLE_CLICK_ABOVE, config_lookup(&config_double_click_actions, "above"));
+    CHECK_INT_EQ(WM_DOUBLE_CLICK_HIDE, config_lookup(&config_double_click_actions, "hide"));
+    CHECK_INT_EQ(WM_DOUBLE_CLICK_NONE, config_lookup(&config_double_click_actions, "none"));
 }
 
 static void test_placement_and_alignment(void)
 {
-    CHECK_INT_EQ(WM_PLACE_MOUSE, config_placement_mode("mouse"));
-    CHECK_INT_EQ(WM_PLACE_CENTER, config_placement_mode("center"));
-    CHECK_INT_EQ(WM_ALIGN_LEFT, config_alignment("left"));
-    CHECK_INT_EQ(WM_ALIGN_RIGHT, config_alignment("RIGHT"));
-    CHECK_INT_EQ(WM_ALIGN_CENTER, config_alignment("center"));
+    CHECK_INT_EQ(WM_PLACE_MOUSE, config_lookup(&config_placement_modes, "mouse"));
+    CHECK_INT_EQ(WM_PLACE_CENTER, config_lookup(&config_placement_modes, "center"));
+    CHECK_INT_EQ(WM_ALIGN_LEFT, config_lookup(&config_alignments, "left"));
+    CHECK_INT_EQ(WM_ALIGN_RIGHT, config_lookup(&config_alignments, "RIGHT"));
+    CHECK_INT_EQ(WM_ALIGN_CENTER, config_lookup(&config_alignments, "center"));
 }
 
 static void test_title_shadow(void)
 {
-    CHECK_INT_EQ(WM_TITLE_SHADOW_NONE, config_title_shadow("false"));
-    CHECK_INT_EQ(WM_TITLE_SHADOW_UNDER, config_title_shadow("true"));
-    CHECK_INT_EQ(WM_TITLE_SHADOW_UNDER, config_title_shadow("under"));
-    CHECK_INT_EQ(WM_TITLE_SHADOW_FRAME, config_title_shadow("frame"));
+    CHECK_INT_EQ(WM_TITLE_SHADOW_NONE, config_lookup(&config_title_shadows, "false"));
+    CHECK_INT_EQ(WM_TITLE_SHADOW_UNDER, config_lookup(&config_title_shadows, "true"));
+    CHECK_INT_EQ(WM_TITLE_SHADOW_UNDER, config_lookup(&config_title_shadows, "under"));
+    CHECK_INT_EQ(WM_TITLE_SHADOW_FRAME, config_lookup(&config_title_shadows, "frame"));
 }
 
 static void test_vblank_mode(void)
 {
-    CHECK_INT_EQ(WM_VBLANK_AUTO, config_vblank_mode("auto"));
-    CHECK_INT_EQ(WM_VBLANK_OFF, config_vblank_mode("off"));
-    CHECK_INT_EQ(WM_VBLANK_ADAPTIVE, config_vblank_mode("adaptive"));
-    CHECK_INT_EQ(WM_VBLANK_AUTO, config_vblank_mode("glx"));
+    CHECK_INT_EQ(WM_VBLANK_AUTO, config_lookup(&config_vblank_modes, "auto"));
+    CHECK_INT_EQ(WM_VBLANK_OFF, config_lookup(&config_vblank_modes, "off"));
+    CHECK_INT_EQ(WM_VBLANK_ADAPTIVE, config_lookup(&config_vblank_modes, "adaptive"));
+    CHECK_INT_EQ(WM_VBLANK_AUTO, config_lookup(&config_vblank_modes, "glx"));
 }
 
 static void test_render_time(void)

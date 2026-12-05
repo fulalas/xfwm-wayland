@@ -100,8 +100,8 @@ static int initial_workspace(const wm_desktop *desktop, wm_window *window,
 
 static int requested_workspace(const wm_desktop *desktop, const wm_window_desc *desc)
 {
-    bool known = desc->workspace >= 0 && desc->workspace < desktop->workspaces.count;
-    return desc->has_workspace && known ? desc->workspace : desktop->workspaces.current;
+    bool known = desc->has_workspace && workspaces_is_valid(desktop, desc->workspace);
+    return known ? desc->workspace : desktop->workspaces.current;
 }
 
 static map_request launch_request(wm_desktop *desktop, const wm_window_desc *desc)

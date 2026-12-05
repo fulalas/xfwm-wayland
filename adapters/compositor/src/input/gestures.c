@@ -50,6 +50,9 @@ gestures *gestures_create(seat *s)
 
 void gestures_destroy(gestures *g)
 {
+    if (g == NULL) {
+        return;
+    }
     listener_disconnect(&g->swipe_begin);
     listener_disconnect(&g->swipe_update);
     listener_disconnect(&g->swipe_end);

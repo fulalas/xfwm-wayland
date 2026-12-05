@@ -6,6 +6,7 @@
 #include <wlr/types/wlr_scene.h>
 
 #include "util/clock.h"
+#include "output_brightness.h"
 #include "output_private.h"
 #include "render/present_sync.h"
 
@@ -70,6 +71,8 @@ void output_repaint_reset_timing(output *o)
 bool output_repaint_build_state(output *o, struct wlr_output_state *state,
                                 struct wlr_scene_output_state_options *options)
 {
+    output_tell_scene_color(o, state);
+    output_brightness_frame(o, state);
     int64_t start_ns = clock_now_ns() - o->repaint.wake_lateness_ns;
     options->timer = gpu_timed(o) ? &o->repaint.render_timer : NULL;
     if (!wlr_scene_output_build_state(o->scene_output, state, options)) {

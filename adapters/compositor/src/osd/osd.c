@@ -35,21 +35,11 @@ osd *osd_create(compositor *server)
 
 void osd_destroy(osd *o)
 {
-    if (o->menu != NULL) {
-        osd_menu_destroy(o->menu);
-    }
-    if (o->cycle != NULL) {
-        osd_cycle_destroy(o->cycle);
-    }
-    if (o->outline != NULL) {
-        osd_outline_destroy(o->outline);
-    }
-    if (o->size != NULL) {
-        osd_size_destroy(o->size);
-    }
-    if (o->find_cursor != NULL) {
-        osd_find_cursor_destroy(o->find_cursor);
-    }
+    osd_menu_destroy(o->menu);
+    osd_cycle_destroy(o->cycle);
+    osd_outline_destroy(o->outline);
+    osd_size_destroy(o->size);
+    osd_find_cursor_destroy(o->find_cursor);
     free(o);
 }
 
@@ -100,7 +90,7 @@ void osd_show_find_cursor(osd *o)
 
 bool osd_is_modal(const osd *o)
 {
-    return osd_menu_is_shown(o->menu) || osd_cycle_is_shown(o->cycle);
+    return o != NULL && (osd_menu_is_shown(o->menu) || osd_cycle_is_shown(o->cycle));
 }
 
 wm_pointer_target osd_target_at(const osd *o, node_role role, wm_point point)
@@ -121,7 +111,7 @@ wm_pointer_target osd_target_at(const osd *o, node_role role, wm_point point)
 
 void osd_view_icon_changed(osd *o, view *v)
 {
-    if (o != NULL && o->cycle != NULL) {
+    if (o != NULL) {
         osd_cycle_icon_changed(o->cycle, v);
     }
 }

@@ -69,9 +69,7 @@ static void handle_apply(struct wl_listener *listener, void *data)
     if (committed) {
         displays_configured(c->server->displays, client);
     }
-    outputs_mark_changed(c->server->outputs);
-    outputs_schedule_frames(c->server->outputs);
-    output_config_schedule_publish(c);
+    outputs_announce_change(c->server->outputs);
 }
 
 static void handle_test(struct wl_listener *listener, void *data)

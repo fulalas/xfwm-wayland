@@ -128,6 +128,16 @@ void decorations_invalidate(decorations *d)
     }
 }
 
+void decorations_drop_spares(decorations *d)
+{
+    if (d == NULL) {
+        return;
+    }
+    for (int i = 0; i < FRAME_BAND_COUNT; i++) {
+        release_spares(d->spare[i]);
+    }
+}
+
 void decorations_hide(decorations *d)
 {
     set_trees_enabled(d, false);

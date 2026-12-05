@@ -42,6 +42,9 @@ osd_size *osd_size_create(compositor *server, struct wlr_scene_tree *parent)
 
 void osd_size_destroy(osd_size *label)
 {
+    if (label == NULL) {
+        return;
+    }
     wlr_scene_node_destroy(&label->node->node);
     free(label);
 }

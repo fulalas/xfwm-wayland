@@ -10,6 +10,7 @@
 
 static const double ZOOM_EPSILON = 1e-3;
 
+static bool level_zooms(double level);
 static void mark_view_changed(zoom *zoom);
 static void zoom_leave(zoom *zoom);
 
@@ -31,10 +32,9 @@ void zoom_destroy(zoom *z)
 
 void zoom_set(zoom *z, const wm_zoom_view *view)
 {
-    bool was_active = z->active;
+    bool was_active = level_zooms(z->view.level);
     z->view = *view;
-    z->active = view->level > 1.0 + ZOOM_EPSILON;
-    if (was_active && !z->active) {
+    if (was_active && !level_zooms(view->level)) {
         zoom_leave(z);
     }
     mark_view_changed(z);
@@ -43,7 +43,7 @@ void zoom_set(zoom *z, const wm_zoom_view *view)
 
 bool zoom_is_active(const zoom *z)
 {
-    return z != NULL && z->active;
+    return z != NULL && level_zooms(z->view.level);
 }
 
 void zoom_release(output *o)
@@ -64,6 +64,11 @@ void zoom_release(output *o)
         wlr_output_lock_software_cursors(o->wlr_output, false);
         target->cursor_locked = false;
     }
+}
+
+static bool level_zooms(double level)
+{
+    return level > 1.0 + ZOOM_EPSILON;
 }
 
 static void mark_view_changed(zoom *z)

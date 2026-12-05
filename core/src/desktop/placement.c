@@ -150,8 +150,8 @@ static void mouse_placement(const wm_desktop *desktop, wm_window *window, const 
     wm_rect frame = frame_rect(desktop, window);
     int x = pointer.x + extents.left - frame.width / 2;
     int y = pointer.y + extents.top - frame.height / 2;
-    x = wm_min(x, area->x + area->width - frame.width + extents.left);
-    y = wm_min(y, area->y + area->height - frame.height + extents.top);
+    x = wm_min(x, wm_rect_right(area) - frame.width + extents.left);
+    y = wm_min(y, wm_rect_bottom(area) - frame.height + extents.top);
     window->client.x = wm_max(x, area->x + extents.left);
     window->client.y = wm_max(y, area->y + extents.top);
 }

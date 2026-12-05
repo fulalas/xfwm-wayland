@@ -104,11 +104,16 @@ void focus_new_window(wm_desktop *desktop, wm_window *window)
     focus_set_ignoring_modal(desktop, window);
 }
 
-void focus_and_raise_on_click(wm_desktop *desktop, wm_window *window)
+void focus_offer(wm_desktop *desktop, wm_window *window)
 {
     if (!window_is_dont_focus(window)) {
         focus_set(desktop, window);
     }
+}
+
+void focus_and_raise_on_click(wm_desktop *desktop, wm_window *window)
+{
+    focus_offer(desktop, window);
     if (desktop->config.focus.raise_on_click || !window_has_flag(window, WINDOW_HAS_BORDER)) {
         timers_cancel_kind(desktop, TIMER_RAISE);
         stack_raise(desktop, window);

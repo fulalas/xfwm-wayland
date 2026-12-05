@@ -23,7 +23,6 @@ static void handle_skip_taskbar(struct wl_listener *listener, void *data);
 static void handle_skip_pager(struct wl_listener *listener, void *data);
 static void handle_demands_attention(struct wl_listener *listener, void *data);
 static void request_flag(xwayland_view *view, flag_request request);
-static void request_state(xwayland_view *view, const wm_state_change *change);
 static void sync_skip_taskbar(xwayland_view *view);
 
 void xwayland_requests_connect(xwayland_view *xv)
@@ -93,18 +92,14 @@ static void handle_move(struct wl_listener *listener, void *data)
 {
     (void) data;
     xwayland_view *xv = wl_container_of(listener, xv, requests.move);
-    if (xv->view != NULL) {
-        view_request_move(xv->view);
-    }
+    view_request_move(xv->view);
 }
 
 static void handle_resize(struct wl_listener *listener, void *data)
 {
     xwayland_view *xv = wl_container_of(listener, xv, requests.resize);
     const struct wlr_xwayland_resize_event *event = data;
-    if (xv->view != NULL) {
-        view_request_resize(xv->view, event->edges);
-    }
+    view_request_resize(xv->view, event->edges);
 }
 
 static void handle_minimize(struct wl_listener *listener, void *data)
@@ -122,7 +117,7 @@ static void handle_maximize(struct wl_listener *listener, void *data)
     wanted |= xv->xsurface->maximized_horz ? WM_STATE_MAXIMIZED_HORZ : 0;
     wanted |= xv->xsurface->maximized_vert ? WM_STATE_MAXIMIZED_VERT : 0;
     wm_state_change change = {wanted, WM_STATE_MAXIMIZED & ~wanted};
-    request_state(xv, &change);
+    view_request_state(xv->view, &change);
 }
 
 static void handle_fullscreen(struct wl_listener *listener, void *data)
@@ -195,14 +190,7 @@ static void handle_demands_attention(struct wl_listener *listener, void *data)
 static void request_flag(xwayland_view *xv, flag_request request)
 {
     wm_state_change change = view_state_change(request.state, request.value);
-    request_state(xv, &change);
-}
-
-static void request_state(xwayland_view *xv, const wm_state_change *change)
-{
-    if (xv->view != NULL) {
-        view_request_state(xv->view, change);
-    }
+    view_request_state(xv->view, &change);
 }
 
 static void sync_skip_taskbar(xwayland_view *xv)

@@ -88,10 +88,10 @@ static int wrap_if_resisted(wm_desktop *desktop, wm_window *carried, const wrap_
 
 static bool is_enabled(const wm_desktop *desktop, const wm_window *carried)
 {
-    if (carried != NULL && !desktop->config.move.wrap_windows) {
-        return false;
-    }
-    return desktop->config.move.wrap_resistance > 0 && desktop->workspaces.count > 1;
+    const wm_move_config *move = &desktop->config.move;
+    bool wanted = carried == NULL ? move->wrap_workspaces
+                                  : move->wrap_windows && !desktop->session.is_transient;
+    return wanted && move->wrap_resistance > 0 && desktop->workspaces.count > 1;
 }
 
 static wrap_edges screen_edges(const wm_desktop *desktop)

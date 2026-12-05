@@ -133,7 +133,5 @@ static void report_display(const xwayland_shell *shell, const char *previous)
     }
     wlr_log(WLR_ERROR, "XWayland moved from DISPLAY %s to %s", previous, shell->display_name);
     const compositor_listener *listener = shell->server->listener;
-    if (listener != NULL && listener->x11_display_changed != NULL) {
-        listener->x11_display_changed(listener->self);
-    }
+    listener->x11_display_changed(listener->self);
 }

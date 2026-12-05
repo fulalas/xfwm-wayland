@@ -7,7 +7,6 @@
 #include "wm/desktop.h"
 
 typedef struct frame_buttons_state {
-    bool pressing;
     wm_window *window;
     wm_button button;
     uint32_t mouse_button;

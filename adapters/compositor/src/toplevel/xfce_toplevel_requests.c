@@ -25,7 +25,9 @@ static void handle_move_to_workspace(struct wl_client *client, struct wl_resourc
                                      struct wl_resource *workspace);
 static void handle_get_icon_pixels(struct wl_client *client, struct wl_resource *resource,
                                    uint32_t id, uint32_t size, uint32_t scale);
-static void request_state(struct wl_resource *resource, wm_state_change change);
+static void request_flag(struct wl_resource *resource, uint32_t state, bool on);
+static void seat_request(struct wl_resource *resource, struct wl_resource *seat,
+                         void (*request)(wm_desktop *, wm_window *));
 static wm_window *window_of(struct wl_resource *resource);
 static compositor *server_of(struct wl_resource *resource);
 static size_t output_index(const outputs *outputs, const struct wlr_output *wlr_output);
@@ -57,71 +59,63 @@ const struct xfce_foreign_toplevel_handle_v1_interface *xfce_handle_requests(voi
 static void handle_set_shaded(struct wl_client *client, struct wl_resource *resource)
 {
     (void) client;
-    request_state(resource, (wm_state_change){WM_STATE_SHADED, 0});
+    request_flag(resource, WM_STATE_SHADED, true);
 }
 
 static void handle_unset_shaded(struct wl_client *client, struct wl_resource *resource)
 {
     (void) client;
-    request_state(resource, (wm_state_change){0, WM_STATE_SHADED});
+    request_flag(resource, WM_STATE_SHADED, false);
 }
 
 static void handle_set_sticky(struct wl_client *client, struct wl_resource *resource)
 {
     (void) client;
-    request_state(resource, (wm_state_change){WM_STATE_STICKY, 0});
+    request_flag(resource, WM_STATE_STICKY, true);
 }
 
 static void handle_unset_sticky(struct wl_client *client, struct wl_resource *resource)
 {
     (void) client;
-    request_state(resource, (wm_state_change){0, WM_STATE_STICKY});
+    request_flag(resource, WM_STATE_STICKY, false);
 }
 
 static void handle_set_above(struct wl_client *client, struct wl_resource *resource)
 {
     (void) client;
-    request_state(resource, (wm_state_change){WM_STATE_ABOVE, 0});
+    request_flag(resource, WM_STATE_ABOVE, true);
 }
 
 static void handle_unset_above(struct wl_client *client, struct wl_resource *resource)
 {
     (void) client;
-    request_state(resource, (wm_state_change){0, WM_STATE_ABOVE});
+    request_flag(resource, WM_STATE_ABOVE, false);
 }
 
 static void handle_set_below(struct wl_client *client, struct wl_resource *resource)
 {
     (void) client;
-    request_state(resource, (wm_state_change){WM_STATE_BELOW, 0});
+    request_flag(resource, WM_STATE_BELOW, true);
 }
 
 static void handle_unset_below(struct wl_client *client, struct wl_resource *resource)
 {
     (void) client;
-    request_state(resource, (wm_state_change){0, WM_STATE_BELOW});
+    request_flag(resource, WM_STATE_BELOW, false);
 }
 
 static void handle_move(struct wl_client *client, struct wl_resource *resource,
                         struct wl_resource *seat)
 {
     (void) client;
-    wm_window *window = window_of(resource);
-    compositor *server = server_of(resource);
-    if (window != NULL && seat_resource_is_ours(server, seat)) {
-        wm_request_keyboard_move(server->desktop, window);
-    }
+    seat_request(resource, seat, wm_request_keyboard_move);
 }
 
 static void handle_resize(struct wl_client *client, struct wl_resource *resource,
                           struct wl_resource *seat)
 {
     (void) client;
-    wm_window *window = window_of(resource);
-    compositor *server = server_of(resource);
-    if (window != NULL && seat_resource_is_ours(server, seat)) {
-        wm_request_keyboard_resize(server->desktop, window);
-    }
+    seat_request(resource, seat, wm_request_keyboard_resize);
 }
 
 static void handle_move_to_output(struct wl_client *client, struct wl_resource *resource,
@@ -153,9 +147,9 @@ static void handle_move_to_workspace(struct wl_client *client, struct wl_resourc
 static void handle_get_icon_pixels(struct wl_client *client, struct wl_resource *resource,
                                    uint32_t id, uint32_t size, uint32_t scale)
 {
+    (void) client;
     struct wl_resource *answer = xfce_icon_pixels_create(resource, id);
     if (answer == NULL) {
-        wl_client_post_no_memory(client);
         return;
     }
     const xfce_handle *handle = wl_resource_get_user_data(resource);
@@ -164,11 +158,22 @@ static void handle_get_icon_pixels(struct wl_client *client, struct wl_resource 
     xfce_icon_pixels_answer(answer, pixels, (icon_size){size, scale});
 }
 
-static void request_state(struct wl_resource *resource, wm_state_change change)
+static void request_flag(struct wl_resource *resource, uint32_t state, bool on)
+{
+    const xfce_handle *handle = wl_resource_get_user_data(resource);
+    if (handle->entry != NULL) {
+        wm_state_change change = view_state_change(state, on);
+        view_request_state(handle->entry->view, &change);
+    }
+}
+
+static void seat_request(struct wl_resource *resource, struct wl_resource *seat,
+                         void (*request)(wm_desktop *, wm_window *))
 {
     wm_window *window = window_of(resource);
-    if (window != NULL) {
-        wm_request_state(server_of(resource)->desktop, window, &change);
+    compositor *server = server_of(resource);
+    if (window != NULL && seat_resource_is_ours(server, seat)) {
+        request(server->desktop, window);
     }
 }
 

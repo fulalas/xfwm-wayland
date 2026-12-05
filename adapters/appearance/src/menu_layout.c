@@ -90,10 +90,8 @@ static int menu_width(const text_font *font, const wm_menu_level *level)
 static int text_width(const text_font *font, const wm_menu_level *level, size_t index)
 {
     char *text = appearance_menu_item_text(level, index);
-    PangoLayout *layout = appearance_text_layout(font, text);
-    int width = appearance_text_layout_size(layout).width;
+    int width = appearance_text_measure(font, text).width;
 
-    g_object_unref(layout);
     g_free(text);
     return width;
 }

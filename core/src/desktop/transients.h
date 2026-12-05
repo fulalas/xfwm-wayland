@@ -11,7 +11,6 @@ bool transient_is_descendant_of(const wm_window *window, const wm_window *ancest
 bool transient_is_modal(const wm_window *window);
 bool transient_is_modal_for(const wm_window *modal, const wm_window *parent);
 bool transient_same_application(const wm_window *a, const wm_window *b);
-bool transient_parent_allowed(const wm_window *window, const wm_window *parent);
 wm_window *transient_modal_for(const wm_desktop *desktop, const wm_window *window);
 wm_window *transient_root(wm_window *window);
 window_list transient_list(const wm_desktop *desktop, wm_window *window);

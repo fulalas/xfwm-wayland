@@ -1,11 +1,6 @@
-xfce_glib_dep = dependency('glib-2.0')
 xfce_gio_dep = dependency('gio-2.0')
 xfce_gobject_dep = dependency('gobject-2.0')
-xfce_gio_unix_dep = dependency('gio-unix-2.0')
 xfce_xfconf_dep = dependency('libxfconf-0')
-xfce_xkbcommon_dep = dependency('xkbcommon')
-xfce_cairo_dep = dependency('cairo')
-xfce_pixbuf_dep = dependency('gdk-pixbuf-2.0')
 
 xfce_inc = [include_directories('include'), core_inc, compositor_api_inc]
 
@@ -47,19 +42,19 @@ xfce_logic = static_library(
     '../../helper/protocol_text.c',
   ),
   include_directories: [xfce_inc, include_directories('../../helper')],
-  dependencies: [wm_core_dep, xfce_glib_dep, xfce_gobject_dep, xfce_xkbcommon_dep, xfce_cairo_dep,
+  dependencies: [wm_core_dep, glib_dep, xfce_gobject_dep, xkbcommon_dep, cairo_dep,
                  display_hash_dep],
 )
 
 xfce_deps = [
   wm_core_dep,
-  xfce_glib_dep,
+  glib_dep,
   xfce_gio_dep,
-  xfce_gio_unix_dep,
+  gio_unix_dep,
   xfce_xfconf_dep,
-  xfce_xkbcommon_dep,
-  xfce_cairo_dep,
-  xfce_pixbuf_dep,
+  xkbcommon_dep,
+  cairo_dep,
+  pixbuf_dep,
 ]
 
 xfce_lib = static_library(
@@ -94,7 +89,7 @@ xfce_lib = static_library(
     'src/x11_settings.c',
     'src/xfconf_source.c',
   ),
-  include_directories: xfce_inc,
+  include_directories: [xfce_inc, include_directories('../../helper')],
   c_args: ['-DXFCE_HELPER_INSTALL_PATH="@0@"'.format(xfce_helper_install_path),
             '-DXFCE_AUTOSTART_PATH="@0@"'.format(xfwm_config_dir / 'autostart')],
   dependencies: xfce_deps,
@@ -116,7 +111,7 @@ foreach name : xfce_tests
       'tests/test_' + name + '.c',
       include_directories: [xfce_inc, include_directories('src')],
       link_with: xfce_logic,
-      dependencies: [check_dep, xfce_glib_dep, xfce_gobject_dep, xfce_xkbcommon_dep, xfce_cairo_dep],
+      dependencies: [check_dep, glib_dep, xfce_gobject_dep, xkbcommon_dep, cairo_dep],
     ),
   )
 endforeach
@@ -128,7 +123,7 @@ test(
     'tests/test_wire.c',
     include_directories: [xfce_inc, include_directories('src', '../../helper')],
     link_with: xfce_logic,
-    dependencies: [check_dep, xfce_glib_dep, xfce_cairo_dep],
+    dependencies: [check_dep, glib_dep, cairo_dep],
   ),
 )
 
@@ -139,6 +134,6 @@ test(
     'tests/test_x11_settings.c',
     'src/x11_setting_values.c',
     include_directories: [xfce_inc, include_directories('src')],
-    dependencies: [check_dep, xfce_glib_dep, xfce_gobject_dep],
+    dependencies: [check_dep, glib_dep, xfce_gobject_dep],
   ),
 )

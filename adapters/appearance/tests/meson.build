@@ -2,7 +2,7 @@ appearance_fixture = static_library(
   'appearance_fixture',
   'fixture.c',
   include_directories: core_inc,
-  dependencies: [dependency('gdk-pixbuf-2.0'), dependency('cairo')],
+  dependencies: [pixbuf_dep, cairo_dep],
 )
 
 foreach name : ['themerc', 'xpm', 'color_symbols', 'theme_metrics', 'shadow', 'menu_labels',

@@ -4,12 +4,12 @@
 
 #include "icon_convert.h"
 #include "icon_pixels.h"
+#include "icon_slot.h"
 #include "util/listener.h"
 #include "toplevel_icons.h"
 #include "shell/xdg_view.h"
 
 enum {
-    ICON_WANTED_SIZE = 64,
     ICON_BUFFERS_MAX = 16,
 };
 
@@ -85,5 +85,5 @@ static struct wlr_buffer *best_buffer(const struct wlr_xdg_toplevel_icon_v1 *ico
     if (count == 0) {
         return NULL;
     }
-    return buffers[icon_pixels_best_index(sizes, count, ICON_WANTED_SIZE)];
+    return buffers[icon_pixels_best_index(sizes, count, ICON_SLOT_SIZE)];
 }

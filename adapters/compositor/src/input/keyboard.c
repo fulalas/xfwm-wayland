@@ -116,6 +116,9 @@ keyboards *keyboards_create(seat *s)
 
 void keyboards_destroy(keyboards *kbs)
 {
+    if (kbs == NULL) {
+        return;
+    }
     keyboard *kb;
     keyboard *tmp;
     wl_list_for_each_safe(kb, tmp, &kbs->list, link) {
@@ -441,7 +444,7 @@ static wm_dispatch run_core_press(keyboard *kb, const key_chord *chord, const wm
     if (!hid_keys || s->wlr_seat->keyboard_state.focused_surface != focused) {
         return result;
     }
-    if (s->server->osd != NULL && osd_is_modal(s->server->osd)) {
+    if (osd_is_modal(s->server->osd)) {
         wlr_seat_set_keyboard(s->wlr_seat, kb->wlr_keyboard);
         seat_focus_reenter(s);
     } else {

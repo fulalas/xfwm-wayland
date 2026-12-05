@@ -257,7 +257,7 @@ static void place_surface(lock_surface *surface)
         return;
     }
     wm_rect full = output_full(o);
-    bool visible = full.width > 0 && full.height > 0;
+    bool visible = !wm_rect_is_empty(&full);
     wlr_scene_node_set_enabled(&surface->tree->node, visible);
     if (!visible) {
         return;

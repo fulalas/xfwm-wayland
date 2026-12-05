@@ -34,7 +34,9 @@ static void refresh(constraints *constraints);
 static struct wlr_pointer_constraint_v1 *focused_constraint(const constraints *constraints);
 static void activate(constraints *constraints, struct wlr_pointer_constraint_v1 *constraint);
 static void deactivate(constraints *constraints);
+static void release_active(constraints *constraints, bool notify);
 static void warp_to_hint(constraints *constraints);
+static layout_point surface_to_layout(const constraints *constraints, double sx, double sy);
 static bool pointer_in_region(const constraints *constraints,
                               const struct wlr_pointer_constraint_v1 *constraint);
 
@@ -62,6 +64,9 @@ constraints *constraints_create(seat *s)
 
 void constraints_destroy(constraints *c)
 {
+    if (c == NULL) {
+        return;
+    }
     listener_disconnect(&c->new_constraint);
     listener_disconnect(&c->focus_change);
     listener_disconnect(&c->keyboard_focus_change);
@@ -122,11 +127,7 @@ static void handle_active_destroy(struct wl_listener *listener, void *data)
 {
     (void) data;
     constraints *c = wl_container_of(listener, c, active_destroy);
-    listener_disconnect(&c->active_destroy);
-    listener_disconnect(&c->active_region);
-    cancel_region_warp(c);
-    warp_to_hint(c);
-    c->active = NULL;
+    release_active(c, false);
 }
 
 static void handle_active_region(struct wl_listener *listener, void *data)
@@ -154,12 +155,9 @@ static void handle_region_warp(void *data)
     if (count == 0) {
         return;
     }
-    struct wlr_cursor *cursor = c->seat->cursor;
-    double scale = xwayland_surface_scale(c->seat->server, c->active->surface);
-    double origin_x = cursor->x - pointer->sx / scale;
-    double origin_y = cursor->y - pointer->sy / scale;
-    wlr_cursor_warp_closest(cursor, NULL, origin_x + (boxes[0].x1 + boxes[0].x2) / 2.0 / scale,
-                            origin_y + (boxes[0].y1 + boxes[0].y2) / 2.0 / scale);
+    layout_point center = surface_to_layout(c, (boxes[0].x1 + boxes[0].x2) / 2.0,
+                                            (boxes[0].y1 + boxes[0].y2) / 2.0);
+    wlr_cursor_warp_closest(c->seat->cursor, NULL, center.x, center.y);
     pointer_input_motion(c->seat->pointer, (uint32_t) clock_now_ms());
 }
 
@@ -209,14 +207,20 @@ static void activate(constraints *c, struct wlr_pointer_constraint_v1 *constrain
 
 static void deactivate(constraints *c)
 {
-    if (c->active == NULL) {
-        return;
+    if (c->active != NULL) {
+        release_active(c, true);
     }
+}
+
+static void release_active(constraints *c, bool notify)
+{
     listener_disconnect(&c->active_destroy);
     listener_disconnect(&c->active_region);
     cancel_region_warp(c);
     warp_to_hint(c);
-    wlr_pointer_constraint_v1_send_deactivated(c->active);
+    if (notify) {
+        wlr_pointer_constraint_v1_send_deactivated(c->active);
+    }
     c->active = NULL;
 }
 
@@ -230,12 +234,18 @@ static void warp_to_hint(constraints *c)
     if (pointer->focused_surface != active->surface) {
         return;
     }
-    struct wlr_cursor *cursor = c->seat->cursor;
-    double scale = xwayland_surface_scale(c->seat->server, active->surface);
-    double origin_x = cursor->x - pointer->sx / scale;
-    double origin_y = cursor->y - pointer->sy / scale;
-    wlr_cursor_warp(cursor, NULL, origin_x + active->current.cursor_hint.x / scale,
-                    origin_y + active->current.cursor_hint.y / scale);
+    layout_point hint =
+        surface_to_layout(c, active->current.cursor_hint.x, active->current.cursor_hint.y);
+    wlr_cursor_warp(c->seat->cursor, NULL, hint.x, hint.y);
+}
+
+static layout_point surface_to_layout(const constraints *c, double sx, double sy)
+{
+    const struct wlr_seat_pointer_state *pointer = &c->seat->wlr_seat->pointer_state;
+    const struct wlr_cursor *cursor = c->seat->cursor;
+    double scale = xwayland_surface_scale(c->seat->server, c->active->surface);
+    return (layout_point){cursor->x - pointer->sx / scale + sx / scale,
+                          cursor->y - pointer->sy / scale + sy / scale};
 }
 
 static bool pointer_in_region(const constraints *c,

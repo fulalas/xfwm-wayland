@@ -33,6 +33,9 @@ shortcuts *shortcuts_create(seat *s)
 
 void shortcuts_destroy(shortcuts *sc)
 {
+    if (sc == NULL) {
+        return;
+    }
     listener_disconnect(&sc->new_inhibitor);
     free(sc);
 }

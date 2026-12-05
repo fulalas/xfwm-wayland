@@ -44,7 +44,7 @@ VarRef;
 typedef struct
 {
     GString *out;
-    xfwmColorSymbol *color_sym;
+    const xpm_symbols *color_sym;
     guint depth;
 }
 Colorizer;
@@ -58,11 +58,11 @@ typedef struct
 }
 SvgSize;
 
-static gchar *apply_colors (const gchar *, xfwmColorSymbol *, guint);
+static gchar *apply_colors (const gchar *, const xpm_symbols *, guint);
 static const gchar *var_end (const gchar *, const gchar **);
 static const gchar *replace_var (Colorizer *, const gchar *, const gchar *);
 static void append_var (Colorizer *, const VarRef *);
-static const gchar *var_value (const VarRef *, xfwmColorSymbol *);
+static const gchar *var_value (const VarRef *, const xpm_symbols *);
 static void append_rgb (GString *, const ui_color *);
 static guint channel_byte (gdouble);
 static void append_fallback (Colorizer *, const VarRef *);
@@ -78,7 +78,7 @@ static cairo_surface_t *render (const gchar *, const SvgCanvas *);
 static gboolean render_document (RsvgHandle *, cairo_surface_t *, const SvgCanvas *);
 
 cairo_surface_t *
-xfwmSvgLoad (const gchar *filename, xfwmColorSymbol *color_sym, gdouble scale)
+xfwmSvgLoad (const gchar *filename, const xpm_symbols *color_sym, gdouble scale)
 {
     cairo_surface_t *surface;
     gchar *data, *colored;
@@ -95,23 +95,8 @@ xfwmSvgLoad (const gchar *filename, xfwmColorSymbol *color_sym, gdouble scale)
     return surface;
 }
 
-const gchar *
-xfwmColorSymbolFind (const gchar *name, xfwmColorSymbol *color_sym)
-{
-    xfwmColorSymbol *i;
-
-    for (i = color_sym; i && i->name; ++i)
-    {
-        if (!g_ascii_strcasecmp (i->name, name))
-        {
-            return i->value;
-        }
-    }
-    return NULL;
-}
-
 static gchar *
-apply_colors (const gchar *data, xfwmColorSymbol *color_sym, guint depth)
+apply_colors (const gchar *data, const xpm_symbols *color_sym, guint depth)
 {
     Colorizer colorizer;
     const gchar *p, *start;
@@ -194,7 +179,7 @@ append_var (Colorizer *colorizer, const VarRef *var)
 }
 
 static const gchar *
-var_value (const VarRef *var, xfwmColorSymbol *color_sym)
+var_value (const VarRef *var, const xpm_symbols *color_sym)
 {
     const gchar *name_start, *name_end, *value;
     gchar *name;
@@ -202,7 +187,7 @@ var_value (const VarRef *var, xfwmColorSymbol *color_sym)
     name_start = var->start + VAR_PREFIX_LEN;
     name_end = var->comma ? var->comma : var->end;
     name = g_strstrip (g_strndup (name_start, name_end - name_start));
-    value = xfwmColorSymbolFind (name, color_sym);
+    value = appearance_xpm_symbol_find (color_sym, name);
     g_free (name);
 
     return value;

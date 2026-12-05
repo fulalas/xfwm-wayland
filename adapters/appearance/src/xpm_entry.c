@@ -52,7 +52,6 @@ static entry_key word_key(const entry_state *state, const char *word);
 static entry_key key_of_word(const char *word);
 static step_result append_color_word(entry_state *state, const char *word);
 static void commit_color(entry_state *state);
-static const char *find_symbol(const xpm_symbols *symbols, const char *name);
 
 char *appearance_xpm_entry_color(const char *entry, const xpm_symbols *symbols)
 {
@@ -137,7 +136,7 @@ static step_result append_color_word(entry_state *state, const char *word)
 static void commit_color(entry_state *state)
 {
     if (state->key == KEY_SYMBOL) {
-        const char *value = find_symbol(state->symbols, state->color);
+        const char *value = appearance_xpm_symbol_find(state->symbols, state->color);
         if (value != NULL) {
             state->current_key = KEY_SYMBOL;
             g_strlcpy(state->current, value, sizeof state->current);
@@ -150,7 +149,7 @@ static void commit_color(entry_state *state)
     }
 }
 
-static const char *find_symbol(const xpm_symbols *symbols, const char *name)
+const char *appearance_xpm_symbol_find(const xpm_symbols *symbols, const char *name)
 {
     if (symbols == NULL) {
         return NULL;

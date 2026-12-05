@@ -52,8 +52,10 @@ void wm_window_set_size_hints(wm_desktop *desktop, wm_window *window, const wm_s
 
 void wm_window_set_parent(wm_desktop *desktop, wm_window *window, wm_window *parent)
 {
-    bool known = parent == NULL || window_list_contains(&desktop->stack, parent);
-    if (known && transient_parent_allowed(window, parent)) {
+    bool allowed = parent == NULL
+                   || (parent != window && window_list_contains(&desktop->stack, parent)
+                       && !transient_is_descendant_of(parent, window));
+    if (allowed) {
         window->parent = parent;
         refresh_type(desktop, window);
         stack_place_above_parent(desktop, window);
@@ -86,10 +88,10 @@ void wm_window_size_committed(wm_desktop *desktop, wm_window *window, wm_size si
     wm_rect *client = &window->client;
     const wm_rect *configured = &window->configured;
     if (window->moving_edges & WM_EDGE_LEFT) {
-        client->x = configured->x + configured->width - size.width;
+        client->x = wm_rect_right(configured) - size.width;
     }
     if (window->moving_edges & WM_EDGE_TOP) {
-        client->y = configured->y + configured->height - size.height;
+        client->y = wm_rect_bottom(configured) - size.height;
     }
     client->width = size.width;
     client->height = size.height;

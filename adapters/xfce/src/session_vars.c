@@ -1,7 +1,6 @@
 #include "session_vars.h"
 
 #include <glib.h>
-#include <stdbool.h>
 
 const session_variable session_vars_defaults[] = {
     { "XDG_CURRENT_DESKTOP", "XFCE" },
@@ -13,24 +12,18 @@ const session_variable session_vars_defaults[] = {
     { NULL, NULL },
 };
 
-static const char *const exported_names[] = {
+static const char *const display_names[] = {
     "WAYLAND_DISPLAY",
     "DISPLAY",
     "XDG_SESSION_TYPE",
-    "XDG_CURRENT_DESKTOP",
-    "XDG_SESSION_DESKTOP",
-    "DESKTOP_SESSION",
-    "XDG_MENU_PREFIX",
     "XDG_CONFIG_DIRS",
     "XDG_DATA_DIRS",
-    "QT_QPA_PLATFORM",
-    "MOZ_GTK_TITLEBAR_DECORATION",
     NULL,
 };
 
 static const char systemd_option[] = "--systemd";
 
-static bool is_set(const session_lookup *lookup, const char *name);
+static void add_if_set(GPtrArray *argv, const session_lookup *lookup, const char *name);
 
 char **session_vars_activation_argv(const char *tool, const session_lookup *lookup)
 {
@@ -38,18 +31,21 @@ char **session_vars_activation_argv(const char *tool, const session_lookup *look
 
     g_ptr_array_add(argv, g_strdup(tool));
     g_ptr_array_add(argv, g_strdup(systemd_option));
-    for (size_t i = 0; exported_names[i]; i++) {
-        if (is_set(lookup, exported_names[i])) {
-            g_ptr_array_add(argv, g_strdup(exported_names[i]));
-        }
+    for (size_t i = 0; display_names[i]; i++) {
+        add_if_set(argv, lookup, display_names[i]);
+    }
+    for (size_t i = 0; session_vars_defaults[i].name; i++) {
+        add_if_set(argv, lookup, session_vars_defaults[i].name);
     }
     g_ptr_array_add(argv, NULL);
     return (char **) g_ptr_array_free(argv, FALSE);
 }
 
-static bool is_set(const session_lookup *lookup, const char *name)
+static void add_if_set(GPtrArray *argv, const session_lookup *lookup, const char *name)
 {
     const char *value = lookup->get(lookup->self, name);
 
-    return value && *value;
+    if (value && *value) {
+        g_ptr_array_add(argv, g_strdup(name));
+    }
 }

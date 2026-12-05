@@ -55,6 +55,9 @@ static void create_sides(osd_outline *outline)
 
 void osd_outline_destroy(osd_outline *outline)
 {
+    if (outline == NULL) {
+        return;
+    }
     wlr_scene_node_destroy(&outline->tree->node);
     if (outline->color != NULL) {
         wlr_buffer_unlock(outline->color);
@@ -82,7 +85,7 @@ static void place_side(struct wlr_scene_buffer *side, wm_rect rect)
     if (side == NULL) {
         return;
     }
-    bool visible = rect.width > 0 && rect.height > 0;
+    bool visible = !wm_rect_is_empty(&rect);
     wlr_scene_node_set_enabled(&side->node, visible);
     if (visible) {
         wlr_scene_buffer_set_dest_size(side, rect.width, rect.height);

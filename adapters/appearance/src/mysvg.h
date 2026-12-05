@@ -21,17 +21,10 @@
 #include <glib.h>
 #include <cairo.h>
 
-typedef struct
-{
-    gchar *name;
-    const gchar *value;
-}
-xfwmColorSymbol;
+#include "xpm.h"
 
-const gchar             *xfwmColorSymbolFind                    (const gchar *,
-                                                                 xfwmColorSymbol *);
 cairo_surface_t         *xfwmSvgLoad                            (const gchar *,
-                                                                 xfwmColorSymbol *,
+                                                                 const xpm_symbols *,
                                                                  gdouble);
 
 #endif

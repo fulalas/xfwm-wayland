@@ -4,7 +4,6 @@
 #include "icon_slot.h"
 
 enum {
-    ICON_REQUEST_SIZE = 64,
     SIZED_ICON_MAX = 4,
 };
 
@@ -18,7 +17,6 @@ struct icon_slot {
     compositor *server;
     icon_listener listener;
     cairo_surface_t *surface;
-    bool pinned;
     bool app_pixels;
     char *app_name;
     unsigned serial;
@@ -41,6 +39,8 @@ static void forget_sized(icon_slot *slot);
 static void replace_surface(cairo_surface_t **target, cairo_surface_t *surface);
 static void store_name(icon_slot *slot, const char *name);
 static void notify(icon_slot *slot);
+static bool same_name(const char *a, const char *b);
+static bool same_pixels(cairo_surface_t *a, cairo_surface_t *b);
 static void cancel_lookups(icon_slot *slot);
 static void cancel_lookup(icon_slot *slot, void *context);
 
@@ -74,9 +74,12 @@ void icon_slot_set(icon_slot *slot, cairo_surface_t *surface)
 
 void icon_slot_set_app(icon_slot *slot, const app_icon *icon)
 {
+    if (slot->app_pixels && icon->pixels != NULL && same_name(slot->app_name, icon->name) &&
+        same_pixels(slot->surface, icon->pixels)) {
+        return;
+    }
     store_name(slot, icon->name);
     slot->app_pixels = icon->pixels != NULL;
-    slot->pinned = icon->pixels != NULL || icon->name != NULL;
     slot->serial++;
     replace_surface(&slot->surface, icon->pixels);
     const char *app_id = icon->app_id != NULL ? icon->app_id : "";
@@ -94,7 +97,7 @@ void icon_slot_set_app(icon_slot *slot, const app_icon *icon)
 
 void icon_slot_lookup_app(icon_slot *slot, const char *app_id)
 {
-    if (!slot->pinned) {
+    if (!slot->app_pixels && slot->app_name == NULL) {
         request_icon(slot, app_id != NULL ? app_id : "", "");
     }
 }
@@ -120,7 +123,7 @@ cairo_surface_t *icon_slot_surface_at(icon_slot *slot, int pixels)
     if (slot == NULL) {
         return NULL;
     }
-    if (pixels <= 0 || pixels == ICON_REQUEST_SIZE || slot->lookup_name == NULL) {
+    if (pixels <= 0 || pixels == ICON_SLOT_SIZE || slot->lookup_name == NULL) {
         return slot->surface;
     }
     sized_icon *entry = sized_entry(slot, pixels);
@@ -160,7 +163,7 @@ static void request_icon(icon_slot *slot, const char *app_id, const char *icon_n
 
 static void request_main(icon_slot *slot)
 {
-    icon_request request = {.size = ICON_REQUEST_SIZE, .done = handle_icon_found, .context = slot};
+    icon_request request = {.size = ICON_SLOT_SIZE, .done = handle_icon_found, .context = slot};
     lookup(slot, request);
 }
 
@@ -253,9 +256,37 @@ static void store_name(icon_slot *slot, const char *name)
 
 static void notify(icon_slot *slot)
 {
-    if (slot->listener.changed != NULL) {
-        slot->listener.changed(slot->listener.self);
+    slot->listener.changed(slot->listener.self);
+}
+
+static bool same_name(const char *a, const char *b)
+{
+    return a == b || (a != NULL && b != NULL && strcmp(a, b) == 0);
+}
+
+static bool same_pixels(cairo_surface_t *a, cairo_surface_t *b)
+{
+    if (a == b) {
+        return true;
     }
+    if (a == NULL || cairo_surface_get_type(a) != CAIRO_SURFACE_TYPE_IMAGE ||
+        cairo_surface_get_type(b) != CAIRO_SURFACE_TYPE_IMAGE) {
+        return false;
+    }
+    int height = cairo_image_surface_get_height(a);
+    int stride = cairo_image_surface_get_stride(a);
+    if (cairo_image_surface_get_format(a) != cairo_image_surface_get_format(b) ||
+        cairo_image_surface_get_width(a) != cairo_image_surface_get_width(b) ||
+        height != cairo_image_surface_get_height(b) ||
+        stride != cairo_image_surface_get_stride(b)) {
+        return false;
+    }
+    cairo_surface_flush(a);
+    cairo_surface_flush(b);
+    const unsigned char *a_data = cairo_image_surface_get_data(a);
+    const unsigned char *b_data = cairo_image_surface_get_data(b);
+    return a_data != NULL && b_data != NULL &&
+           memcmp(a_data, b_data, (size_t) stride * (size_t) height) == 0;
 }
 
 static void cancel_lookups(icon_slot *slot)

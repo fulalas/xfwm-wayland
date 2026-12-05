@@ -27,7 +27,6 @@ typedef struct fifo_surface {
     struct wl_listener client_commit;
 } fifo_surface;
 
-fifo_surface *fifo_surface_get(present_sync *sync, struct wlr_surface *surface);
-fifo_surface *fifo_surface_create(present_sync *sync, struct wlr_surface *surface);
+fifo_surface *fifo_surface_ensure(present_sync *sync, struct wlr_surface *surface);
 
 #endif

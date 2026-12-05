@@ -33,7 +33,8 @@ void view_refresh(wm_desktop *desktop, wm_window *window)
     view->workspace_id = workspace_id_of(desktop, window);
     view->layer = window->layer;
     view->has_shadow = effects_has_shadow(desktop, window);
-    view->shadow = effects_shadow_rect(desktop, window);
+    view->shadow = view->has_shadow ? effects_shadow_rect(desktop, &view->frame)
+                                    : (wm_rect) {0, 0, 0, 0};
     view->opacity = effects_opacity(desktop, window);
     view->decor = &window->layout;
     view->decor_serial = window->decor_serial;
@@ -118,9 +119,8 @@ static void fill_identity(const wm_window *window, wm_window_view *view)
 
 static unsigned workspace_id_of(const wm_desktop *desktop, const wm_window *window)
 {
-    const workspace_state *workspaces = &desktop->workspaces;
-    bool known = window->workspace >= 0 && window->workspace < workspaces->count;
-    return known ? workspaces->ids[window->workspace] : 0;
+    bool known = workspaces_is_valid(desktop, window->workspace);
+    return known ? desktop->workspaces.ids[window->workspace] : 0;
 }
 
 static uint32_t tile_edges(tile_mode tile)

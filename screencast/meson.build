@@ -47,6 +47,6 @@ test(
       '-DCHOOSER_PATH="@0@"'.format(screencast_chooser_path),
     ],
     link_with: screencast_pick_lib,
-    dependencies: [check_dep, dependency('glib-2.0')],
+    dependencies: [check_dep, glib_dep],
   ),
 )

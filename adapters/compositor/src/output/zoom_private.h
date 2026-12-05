@@ -9,7 +9,6 @@
 struct zoom {
     compositor *server;
     wm_zoom_view view;
-    bool active;
 };
 
 #endif

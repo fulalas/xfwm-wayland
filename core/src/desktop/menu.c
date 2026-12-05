@@ -11,13 +11,12 @@ void menu_show(wm_desktop *desktop, wm_window *window, wm_point point)
     if (!window->visible) {
         return;
     }
-    if (menu->active) {
+    if (menu->window != NULL) {
         menu_close(desktop);
     }
     if (frame_is_shown(desktop, window)) {
         point.y = window->client.y;
     }
-    menu->active = true;
     menu->dirty = true;
     menu->pressed_on_menu = false;
     menu->window = window;
@@ -30,16 +29,15 @@ void menu_show(wm_desktop *desktop, wm_window *window, wm_point point)
 
 bool menu_is_active(const wm_desktop *desktop)
 {
-    return desktop->menu.active;
+    return desktop->menu.window != NULL;
 }
 
 void menu_close(wm_desktop *desktop)
 {
     menu_session *menu = &desktop->menu;
-    if (!menu->active) {
+    if (menu->window == NULL) {
         return;
     }
-    menu->active = false;
     set_menu_button(menu->window, WM_BUTTON_NORMAL);
     menu->window = NULL;
 }
@@ -47,8 +45,7 @@ void menu_close(wm_desktop *desktop)
 void menu_window_gone(wm_desktop *desktop, const wm_window *window)
 {
     menu_session *menu = &desktop->menu;
-    if (menu->active && menu->window == window) {
-        menu->active = false;
+    if (menu->window == window) {
         menu->window = NULL;
     }
 }
@@ -57,10 +54,10 @@ void menu_present(wm_desktop *desktop)
 {
     menu_session *menu = &desktop->menu;
     const wm_presenter *presenter = &desktop->ports.presenter;
-    if (menu->active && menu->dirty) {
+    if (menu->window != NULL && menu->dirty) {
         presenter->menu_shown(presenter->self, &menu->view);
         menu->shown = true;
-    } else if (!menu->active && menu->shown) {
+    } else if (menu->window == NULL && menu->shown) {
         presenter->menu_hidden(presenter->self);
         menu->shown = false;
     }

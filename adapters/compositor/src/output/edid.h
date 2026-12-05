@@ -12,6 +12,7 @@ typedef struct edid_blob {
 } edid_blob;
 
 edid_blob edid_read(struct wlr_output *output);
+edid_blob edid_copy(const uint8_t *data, size_t size);
 void edid_release(edid_blob *blob);
 int edid_create_fd(const edid_blob *blob);
 

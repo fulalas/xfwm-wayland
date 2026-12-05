@@ -13,6 +13,7 @@
 typedef void (*pointer_event)(struct wl_resource *resource, struct wl_resource *seat);
 
 static void handle_resource_destroy(struct wl_resource *resource);
+static void free_record(output_record *record);
 static void handle_output_destroy(struct wl_listener *listener, void *data);
 static void send_identity(output_record *record);
 static bool send_workarea(output_record *record);
@@ -84,17 +85,19 @@ void output_record_orphan(output_record *record)
 {
     wl_resource_set_user_data(record->resource, NULL);
     wl_resource_set_destructor(record->resource, NULL);
-    listener_disconnect(&record->output_destroy);
-    wl_list_remove(&record->link);
-    free(record);
+    free_record(record);
 }
 
 static void handle_resource_destroy(struct wl_resource *resource)
 {
     output_record *record = wl_resource_get_user_data(resource);
-    if (record == NULL) {
-        return;
+    if (record != NULL) {
+        free_record(record);
     }
+}
+
+static void free_record(output_record *record)
+{
     listener_disconnect(&record->output_destroy);
     wl_list_remove(&record->link);
     free(record);
@@ -116,7 +119,7 @@ static void send_identity(output_record *record)
         xfce_output_v1_send_serial(record->resource, wlr_output->serial);
     }
     const edid_blob *edid = &output_display_of(record->output)->edid;
-    int fd = edid->size > 0 ? edid_create_fd(edid) : -1;
+    int fd = edid_create_fd(edid);
     if (fd >= 0) {
         xfce_output_v1_send_edid(record->resource, fd, (uint32_t) edid->size);
         close(fd);

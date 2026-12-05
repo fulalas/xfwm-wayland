@@ -63,8 +63,6 @@ static void handle_client_surface_destroy(struct wl_listener *listener, void *da
 static void apply_client_shape(cursor_image *image);
 static void handle_request_set_cursor(struct wl_listener *listener, void *data);
 static void handle_request_set_shape(struct wl_listener *listener, void *data);
-static bool tablet_focus_owned_by(const struct wlr_tablet_v2_tablet_tool *tool,
-                                  const struct wlr_seat_client *client);
 static bool accepts_request(const cursor_image *image, struct wlr_seat_client *client);
 static bool drag_active(const cursor_image *image);
 
@@ -104,6 +102,9 @@ static void connect_requests(cursor_image *image)
 
 void cursor_image_destroy(cursor_image *image)
 {
+    if (image == NULL) {
+        return;
+    }
     listener_disconnect(&image->request_set_cursor);
     listener_disconnect(&image->request_set_shape);
     listener_disconnect(&image->client_surface_destroy);
@@ -363,7 +364,7 @@ static void handle_request_set_shape(struct wl_listener *listener, void *data)
     cursor_image *image = wl_container_of(listener, image, request_set_shape);
     const struct wlr_cursor_shape_manager_v1_request_set_shape_event *event = data;
     bool tablet = event->device_type == WLR_CURSOR_SHAPE_MANAGER_V1_DEVICE_TYPE_TABLET_TOOL;
-    bool accepted = tablet ? tablet_focus_owned_by(event->tablet_tool, event->seat_client)
+    bool accepted = tablet ? cursor_image_tablet_accepts(event->tablet_tool, event->seat_client)
                            : accepts_request(image, event->seat_client);
     if (accepted) {
         image->drag_cursor_from_source = drag_active(image);
@@ -382,8 +383,8 @@ static void apply_client_shape(cursor_image *image)
     }
 }
 
-static bool tablet_focus_owned_by(const struct wlr_tablet_v2_tablet_tool *tool,
-                                  const struct wlr_seat_client *client)
+bool cursor_image_tablet_accepts(const struct wlr_tablet_v2_tablet_tool *tool,
+                                 const struct wlr_seat_client *client)
 {
     const struct wlr_surface *focus = tool->focused_surface;
     return focus != NULL && client->client == wl_resource_get_client(focus->resource);

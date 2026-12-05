@@ -1,16 +1,5 @@
 #include "ui_style.h"
 
-#include <string.h>
-
-typedef enum style_part {
-    PART_FG,
-    PART_BG,
-    PART_LIGHT,
-    PART_DARK,
-    PART_MID,
-    PART_INVALID,
-} style_part;
-
 enum {
     HUE_SEXTANT = 60,
     HUE_HALF = 180,
@@ -25,23 +14,6 @@ enum {
 static const double lightness_mult = 1.3;
 static const double darkness_mult = 0.7;
 
-static const char *const part_names[] = { "fg", "bg", "light", "dark", "mid" };
-
-typedef struct state_name {
-    const char *name;
-    GtkStateFlags flags;
-} state_name;
-
-static const state_name state_names[] = {
-    { "normal", GTK_STATE_FLAG_NORMAL },
-    { "active", GTK_STATE_FLAG_ACTIVE },
-    { "prelight", GTK_STATE_FLAG_PRELIGHT },
-    { "selected", GTK_STATE_FLAG_SELECTED },
-    { "insensitive", GTK_STATE_FLAG_INSENSITIVE },
-};
-
-static style_part part_from_name(const char *name);
-static gboolean state_from_name(const char *name, GtkStateFlags *flags);
 static GdkRGBA context_color(GtkWidget *widget, style_part part, GtkStateFlags flags);
 static void apply_part(style_part part, GdkRGBA *rgba);
 static void rgba_shade(GdkRGBA *color, double value);
@@ -50,30 +22,24 @@ static double hue_of(double red, double green, double blue);
 static void hls_to_rgb(double *h, double *l, double *s);
 static double hue_component(double m1, double m2, double hue);
 
-gboolean ui_style_color(GtkWidget *widget, const style_query *query, GdkRGBA *rgba)
+void ui_style_color(GtkWidget *widget, const style_query *query, GdkRGBA *rgba)
 {
-    style_part part = part_from_name(query->part);
-    GtkStateFlags flags;
-
-    if (part == PART_INVALID || !state_from_name(query->state, &flags)) {
-        return FALSE;
-    }
-    *rgba = context_color(widget, part, flags);
-    apply_part(part, rgba);
-    return TRUE;
+    *rgba = context_color(widget, query->part, query->state);
+    apply_part(query->part, rgba);
 }
 
 char *ui_style_string(GtkWidget *widget, const style_query *query)
 {
-    style_query bg_query = { .part = "bg", .state = query->state };
-    GdkRGBA color = { 0 };
-    GdkRGBA bg = { 0 };
+    style_query bg_query = { .part = PART_BG, .state = query->state };
+    GdkRGBA color;
+    GdkRGBA bg;
     int red;
     int green;
     int blue;
 
-    if (ui_style_color(widget, query, &color) && color.alpha < 1 &&
-        g_strcmp0(query->part, "bg") && ui_style_color(widget, &bg_query, &bg)) {
+    ui_style_color(widget, query, &color);
+    if (color.alpha < 1 && query->part != PART_BG) {
+        ui_style_color(widget, &bg_query, &bg);
         color.red = color.red * color.alpha + bg.red * (1 - color.alpha);
         color.green = color.green * color.alpha + bg.green * (1 - color.alpha);
         color.blue = color.blue * color.alpha + bg.blue * (1 - color.alpha);
@@ -82,27 +48,6 @@ char *ui_style_string(GtkWidget *widget, const style_query *query)
     green = color.green * COLOR_MAX;
     blue = color.blue * COLOR_MAX;
     return g_strdup_printf("#%02x%02x%02x%02x%02x%02x", red, red, green, green, blue, blue);
-}
-
-static style_part part_from_name(const char *name)
-{
-    for (size_t i = 0; i < G_N_ELEMENTS(part_names); i++) {
-        if (strcmp(part_names[i], name) == 0) {
-            return (style_part) i;
-        }
-    }
-    return PART_INVALID;
-}
-
-static gboolean state_from_name(const char *name, GtkStateFlags *flags)
-{
-    for (size_t i = 0; i < G_N_ELEMENTS(state_names); i++) {
-        if (strcmp(state_names[i].name, name) == 0) {
-            *flags = state_names[i].flags;
-            return TRUE;
-        }
-    }
-    return FALSE;
 }
 
 static GdkRGBA context_color(GtkWidget *widget, style_part part, GtkStateFlags flags)

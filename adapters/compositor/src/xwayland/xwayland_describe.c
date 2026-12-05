@@ -3,15 +3,12 @@
 #include <wlr/xwayland/xwayland.h>
 
 #include "toplevel/icon_convert.h"
+#include "toplevel/icon_slot.h"
 #include "x11_pixmap_icon.h"
 #include "x11_scale.h"
 #include "xwayland.h"
 #include "xwayland_shell_private.h"
 #include "xwayland_view_private.h"
-
-enum {
-    ICON_WANTED_SIZE = 64,
-};
 
 typedef struct type_pair {
     x11_atom_id x11;
@@ -39,8 +36,6 @@ static uint32_t current_states(const xwayland_view *xv);
 static const char *startup_id_of(const xwayland_view *xv);
 static cairo_surface_t *old_style_icon(const xwayland_view *xv);
 static wm_window *group_window(const xwayland_view *xv);
-static bool window_group_of(const struct wlr_xwayland_surface *xs, xcb_window_t *group);
-static bool surface_is_urgent(const struct wlr_xwayland_surface *xsurface);
 static bool has_position(const struct wlr_xwayland_surface *xsurface);
 static strut_range strut_side(uint32_t size, uint32_t start, uint32_t end);
 static void set_maximized(struct wlr_xwayland_surface *xsurface, bool horizontally,
@@ -61,7 +56,7 @@ wm_window_desc xwayland_view_describe(const xwayland_view *xv)
     }
     return (wm_window_desc){
         .type = xwayland_view_type(xv),
-        .capabilities = xwayland_view_capabilities(xv),
+        .capabilities = xv->motif_capabilities,
         .states = current_states(xv),
         .geometry = {position.x, position.y, geometry.width, geometry.height},
         .has_position = positioned,
@@ -77,11 +72,6 @@ wm_window_desc xwayland_view_describe(const xwayland_view *xv)
         .user_time = xv->user_time,
         .opacity_locked = xv->opacity_locked,
     };
-}
-
-uint32_t xwayland_view_capabilities(const xwayland_view *xv)
-{
-    return xv->motif_capabilities;
 }
 
 wm_window_type xwayland_view_type(const xwayland_view *xv)
@@ -169,7 +159,7 @@ wm_window *xwayland_view_parent_window(const xwayland_view *xv)
 static wm_window *group_window(const xwayland_view *xv)
 {
     xcb_window_t group = 0;
-    if (!window_group_of(xv->xsurface, &group)) {
+    if (!xwayland_window_group_of(xv->xsurface, &group)) {
         return NULL;
     }
     wm_window *found = NULL;
@@ -184,14 +174,14 @@ static wm_window *group_window(const xwayland_view *xv)
             return window;
         }
         xcb_window_t other_group = 0;
-        if (found == NULL && window_group_of(xs, &other_group) && other_group == group) {
+        if (found == NULL && xwayland_window_group_of(xs, &other_group) && other_group == group) {
             found = window;
         }
     }
     return found;
 }
 
-static bool window_group_of(const struct wlr_xwayland_surface *xs, xcb_window_t *group)
+bool xwayland_window_group_of(const struct wlr_xwayland_surface *xs, xcb_window_t *group)
 {
     if (xs->hints == NULL || (xs->hints->flags & XCB_ICCCM_WM_HINT_WINDOW_GROUP) == 0) {
         return false;
@@ -202,7 +192,9 @@ static bool window_group_of(const struct wlr_xwayland_surface *xs, xcb_window_t 
 
 bool xwayland_view_is_urgent(const xwayland_view *xv)
 {
-    return surface_is_urgent(xv->xsurface);
+    const struct wlr_xwayland_surface *xs = xv->xsurface;
+    bool hinted = xs->hints != NULL && xcb_icccm_wm_hints_get_urgency(xs->hints) != 0;
+    return hinted || xs->demands_attention;
 }
 
 void xwayland_view_fetch_icon(xwayland_view *xv)
@@ -210,7 +202,7 @@ void xwayland_view_fetch_icon(xwayland_view *xv)
     xcb_ewmh_get_wm_icon_reply_t reply;
     cairo_surface_t *icon = NULL;
     if (wlr_xwayland_surface_fetch_icon(xv->xsurface, &reply)) {
-        icon = icon_convert_ewmh(&reply, ICON_WANTED_SIZE);
+        icon = icon_convert_ewmh(&reply, ICON_SLOT_SIZE);
         xcb_ewmh_get_wm_icon_reply_wipe(&reply);
     }
     if (icon == NULL) {
@@ -311,14 +303,8 @@ static uint32_t current_states(const xwayland_view *xv)
     states |= xwayland_view_skips_taskbar(xv) ? WM_STATE_SKIP_TASKBAR : 0;
     states |= xs->skip_pager ? WM_STATE_SKIP_PAGER : 0;
     states |= xs->modal ? WM_STATE_MODAL : 0;
-    states |= surface_is_urgent(xs) ? WM_STATE_URGENT : 0;
+    states |= xwayland_view_is_urgent(xv) ? WM_STATE_URGENT : 0;
     return states;
-}
-
-static bool surface_is_urgent(const struct wlr_xwayland_surface *xs)
-{
-    bool hinted = xs->hints != NULL && xcb_icccm_wm_hints_get_urgency(xs->hints) != 0;
-    return hinted || xs->demands_attention;
 }
 
 static bool has_position(const struct wlr_xwayland_surface *xs)

@@ -44,17 +44,14 @@ static void handle_get_timer(struct wl_client *client, struct wl_resource *resou
 {
     present_sync *sync = wl_resource_get_user_data(resource);
     struct wlr_surface *surface = wlr_surface_from_resource(surface_resource);
-    timing_surface *ts = timing_surface_get(sync, surface);
-    if (ts != NULL && ts->resource != NULL) {
-        wl_resource_post_error(resource, WP_COMMIT_TIMING_MANAGER_V1_ERROR_COMMIT_TIMER_EXISTS,
-                               "a commit timer already exists for this surface");
-        return;
-    }
-    if (ts == NULL) {
-        ts = timing_surface_create(sync, surface);
-    }
+    timing_surface *ts = timing_surface_ensure(sync, surface);
     if (ts == NULL) {
         wl_resource_post_no_memory(resource);
+        return;
+    }
+    if (ts->resource != NULL) {
+        wl_resource_post_error(resource, WP_COMMIT_TIMING_MANAGER_V1_ERROR_COMMIT_TIMER_EXISTS,
+                               "a commit timer already exists for this surface");
         return;
     }
     ts->resource = resource_bind(client, &wp_commit_timer_v1_interface,

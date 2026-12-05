@@ -76,6 +76,9 @@ selection *selection_create(seat *s)
 
 void selection_destroy(selection *sel)
 {
+    if (sel == NULL) {
+        return;
+    }
     listener_disconnect(&sel->request_set_selection);
     listener_disconnect(&sel->request_set_primary);
     listener_disconnect(&sel->request_start_drag);

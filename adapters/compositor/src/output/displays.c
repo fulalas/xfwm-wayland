@@ -6,7 +6,6 @@
 #include "display_batch.h"
 #include "display_policy.h"
 #include "input/idle.h"
-#include "output_config.h"
 #include "output_private.h"
 #include "output_setting.h"
 #include "xfce_output_heads.h"
@@ -31,7 +30,6 @@ static void enforce(const displays *displays, const display_batch *batch);
 static void switch_on_pass(const display_batch *batch, const bool *enabled, placement_pass pass);
 static void switch_on(output *output);
 static void switch_off(output *output);
-static void announce(const displays *displays);
 static void note_configured(const displays *displays, output *output);
 static void save(const displays *displays);
 static bool any_enabled(const display_batch *batch);
@@ -88,7 +86,7 @@ static void displays_settle(displays *d)
         adopt_plan(d, &batch);
     }
     enforce(d, &batch);
-    announce(d);
+    outputs_announce_change(d->server->outputs);
 }
 
 void displays_set_lid_closed(displays *d, bool closed)
@@ -104,7 +102,7 @@ void displays_set_lid_closed(displays *d, bool closed)
         return;
     }
     enforce(d, &batch);
-    announce(d);
+    outputs_announce_change(d->server->outputs);
 }
 
 void displays_configured(displays *d, struct wl_client *client)
@@ -127,12 +125,7 @@ void displays_reload_primary(displays *d)
     if (batch.count == 0 || display_batch_has_pending(&batch)) {
         return;
     }
-    const compositor_services *services = d->server->services;
-    display_set set = {batch.states, batch.count};
-    display_plan plan = services->load_displays(services->self, &set);
-    for (size_t i = 0; i < batch.count; i++) {
-        output_display_of(batch.outputs[i])->is_primary = plan.displays[i].is_primary;
-    }
+    adopt_plan(d, &batch);
     xfce_outputs_refresh(d->server->xfce_outputs);
 }
 
@@ -220,13 +213,6 @@ static void switch_off(output *o)
     if (output_is_active(o) || output_wlr(o)->enabled) {
         output_turn_off(o);
     }
-}
-
-static void announce(const displays *d)
-{
-    outputs_mark_changed(d->server->outputs);
-    outputs_schedule_frames(d->server->outputs);
-    output_config_schedule_publish(d->server->output_config);
 }
 
 static void note_configured(const displays *d, output *o)
