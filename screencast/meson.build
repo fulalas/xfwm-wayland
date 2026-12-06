@@ -18,7 +18,7 @@ executable(
   'main.c',
   screencast_protocol_files,
   link_with: screencast_pick_lib,
-  dependencies: dependency('wayland-client'),
+  dependencies: wayland_client_dep,
   install: true,
   install_dir: get_option('libexecdir'),
 )

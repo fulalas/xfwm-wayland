@@ -91,6 +91,22 @@ compositor_unit_tests = {
   },
 }
 
+xdg_activation_client_header = custom_target(
+  'test-xdg-activation-v1-client-protocol.h',
+  input: present_protocol_dir / 'xdg-activation' / 'xdg-activation-v1.xml',
+  output: 'xdg-activation-v1-client-protocol.h',
+  command: [wayland_scanner, 'client-header', '@INPUT@', '@OUTPUT@'],
+)
+compositor_unit_tests += {
+  'activation_protocol': {
+    'sources': ['../src/shell/activation_protocol.c', 'activation_test_client.c',
+                '../src/util/clock.c', '../src/util/listener.c', '../src/util/resource.c',
+                xdg_activation_server_files, xdg_activation_client_header],
+    'deps': [check_dep, wlroots_dep, wayland_server_dep, wayland_client_dep],
+    'c_args': compositor_c_args,
+  },
+}
+
 foreach name, unit : compositor_unit_tests
   test(
     'compositor_' + name,

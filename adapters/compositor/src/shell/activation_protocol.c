@@ -62,7 +62,9 @@ static void draft_resource_destroy(struct wl_resource *resource);
 static void handle_seat_destroy(struct wl_listener *listener, void *data);
 static void handle_surface_destroy(struct wl_listener *listener, void *data);
 static token_draft *open_draft(struct wl_resource *resource);
-static bool draft_trusted(const token_draft *draft, struct wl_client *client);
+static struct wlr_seat_client *draft_input_client(const token_draft *draft,
+                                                  struct wl_client *client);
+static bool draft_trusted(const token_draft *draft, const struct wlr_seat_client *input_client);
 static issued_token *issue(activation_protocol *protocol, struct wl_client *client,
                            bool trusted);
 static void drop_oldest_of(activation_protocol *protocol, struct wl_client *client);
@@ -203,13 +205,16 @@ static void draft_commit(struct wl_client *client, struct wl_resource *resource)
     }
     draft->committed = true;
     drop_expired(draft->owner);
-    issued_token *token = issue(draft->owner, client, draft_trusted(draft, client));
+    struct wlr_seat_client *input_client = draft_input_client(draft, client);
+    issued_token *token = issue(draft->owner, client, draft_trusted(draft, input_client));
     if (token == NULL) {
         wl_client_post_no_memory(client);
         return;
     }
     xdg_activation_token_v1_send_done(resource, token->name);
-    draft->owner->handler.issued(draft->owner->handler.self, token->name);
+    if (input_client != NULL) {
+        draft->owner->handler.issued(draft->owner->handler.self, token->name);
+    }
 }
 
 static void draft_resource_destroy(struct wl_resource *resource)
@@ -248,20 +253,27 @@ static token_draft *open_draft(struct wl_resource *resource)
     return draft;
 }
 
-static bool draft_trusted(const token_draft *draft, struct wl_client *client)
+static struct wlr_seat_client *draft_input_client(const token_draft *draft,
+                                                  struct wl_client *client)
 {
+    if (draft->seat == NULL) {
+        return NULL;
+    }
     const activation_request_handler *handler = &draft->owner->handler;
-    if (draft->seat == NULL || draft->surface_lost ||
-        !handler->is_input_serial(handler->self, draft->serial)) {
-        return false;
-    }
     struct wlr_seat_client *seat_client = wlr_seat_client_for_wl_client(draft->seat, client);
-    if (seat_client == NULL ||
-        !wlr_seat_client_validate_event_serial(seat_client, draft->serial)) {
+    bool from_input = seat_client != NULL &&
+                      handler->is_input_serial(handler->self, draft->serial) &&
+                      wlr_seat_client_validate_event_serial(seat_client, draft->serial);
+    return from_input ? seat_client : NULL;
+}
+
+static bool draft_trusted(const token_draft *draft, const struct wlr_seat_client *input_client)
+{
+    if (draft->surface_lost || input_client == NULL) {
         return false;
     }
-    return draft->surface == NULL || draft->seat->keyboard_state.focused_client == seat_client ||
-           draft->seat->pointer_state.focused_client == seat_client;
+    return draft->surface == NULL || draft->seat->keyboard_state.focused_client == input_client ||
+           draft->seat->pointer_state.focused_client == input_client;
 }
 
 static issued_token *issue(activation_protocol *protocol, struct wl_client *client,

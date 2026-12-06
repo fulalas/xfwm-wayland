@@ -22,6 +22,7 @@ if wlroots_dep.get_variable(pkgconfig: 'have_xwayland', default_value: 'false') 
   error(wlroots_name + ' was built without Xwayland support')
 endif
 wayland_server_dep = dependency('wayland-server')
+wayland_client_dep = dependency('wayland-client')
 libinput_dep = dependency('libinput')
 pixman_dep = dependency('pixman-1')
 json_glib_dep = dependency('json-glib-1.0')
@@ -96,6 +97,7 @@ endforeach
 
 present_protocol_dir = wayland_protocols_dep.get_variable('pkgdatadir') / 'staging'
 present_protocol_files = []
+xdg_activation_server_files = []
 foreach protocol : [
   ['fifo', 'fifo-v1'],
   ['commit-timing', 'commit-timing-v1'],
@@ -104,12 +106,16 @@ foreach protocol : [
   ['xdg-toplevel-drag', 'xdg-toplevel-drag-v1'],
 ]
   foreach kind : [['server-header', '-protocol.h'], ['private-code', '-protocol.c']]
-    present_protocol_files += custom_target(
+    generated = custom_target(
       protocol[1] + kind[1],
       input: present_protocol_dir / protocol[0] / protocol[1] + '.xml',
       output: protocol[1] + kind[1],
       command: [wayland_scanner, kind[0], '@INPUT@', '@OUTPUT@'],
     )
+    present_protocol_files += generated
+    if protocol[0] == 'xdg-activation'
+      xdg_activation_server_files += generated
+    endif
   endforeach
 endforeach
 
