@@ -64,11 +64,8 @@ static void test_int_from_text(void)
 
 static void test_keyboard_system_defaults(void)
 {
-    static const fake_entry layout[] = {
-        { "XkbDisable", "true" }, { "XkbLayout", "fr" }, { NULL, NULL },
-    };
     keyboard_sources sources = {
-        .layout = fake_source(layout),
+        .layout = fake_source(no_entries),
         .keyboards = fake_source(no_entries),
     };
     keyboard_prefs prefs = input_keyboard_prefs_from(&sources);
@@ -209,14 +206,14 @@ static void test_system_keymap_environment(void)
 
 static void test_keyboard_system_keymap(void)
 {
-    static const fake_entry defaults[] = { { "XkbLayout", "fr" }, { NULL, NULL } };
-    static const fake_entry custom[] = {
-        { "XkbDisable", "false" }, { "XkbLayout", "fr" }, { NULL, NULL },
+    static const fake_entry empty_layout[] = {
+        { "XkbLayout", "" }, { "XkbVariant", "intl" }, { NULL, NULL },
     };
     system_keymap system = { 0 };
-    system_keymap_read_vconsole(&system, "XKBLAYOUT=us\nXKBVARIANT=dvorak\nXKBOPTIONS=caps:none\n");
+    system_keymap_read_vconsole(&system, "XKBMODEL=pc104\nXKBLAYOUT=us\nXKBVARIANT=dvorak\n"
+                                         "XKBOPTIONS=caps:none\n");
     keyboard_sources sources = {
-        .layout = fake_source(defaults),
+        .layout = fake_source(no_entries),
         .keyboards = fake_source(no_entries),
         .system = &system,
     };
@@ -224,17 +221,60 @@ static void test_keyboard_system_keymap(void)
 
     CHECK(strcmp(prefs.layout, "us") == 0);
     CHECK(strcmp(prefs.variant, "dvorak") == 0);
+    CHECK(strcmp(prefs.model, "pc104") == 0);
     CHECK(strcmp(prefs.options, "caps:none") == 0);
-    sources.layout = fake_source(custom);
+    sources.layout = fake_source(empty_layout);
     prefs = input_keyboard_prefs_from(&sources);
-    CHECK(strcmp(prefs.layout, "fr") == 0);
-    CHECK(strcmp(prefs.variant, "") == 0);
-    CHECK(strcmp(prefs.options, "") == 0);
+    CHECK(strcmp(prefs.layout, "us") == 0);
+    CHECK(strcmp(prefs.variant, "dvorak") == 0);
+    system_keymap_clear(&system);
+}
+
+static void test_keyboard_xfconf_layout(void)
+{
+    static const fake_entry layout[] = {
+        { "XkbDisable", "true" }, { "XkbLayout", "br,es" }, { "XkbVariant", "nativo-us,winkeys" },
+        { NULL, NULL },
+    };
+    system_keymap system = { 0 };
+    system_keymap_read_vconsole(&system, "XKBMODEL=pc104\nXKBLAYOUT=us\nXKBVARIANT=alt-intl\n"
+                                         "XKBOPTIONS=caps:none\n");
+    keyboard_sources sources = {
+        .layout = fake_source(layout),
+        .keyboards = fake_source(no_entries),
+        .system = &system,
+    };
+    keyboard_prefs prefs = input_keyboard_prefs_from(&sources);
+
+    CHECK(strcmp(prefs.layout, "br,es") == 0);
+    CHECK(strcmp(prefs.variant, "nativo-us,winkeys") == 0);
+    CHECK(strcmp(prefs.model, "pc104") == 0);
+    CHECK(strcmp(prefs.options, "caps:none") == 0);
+    system_keymap_clear(&system);
+}
+
+static void test_keyboard_options_merge_system(void)
+{
+    static const fake_entry layout[] = {
+        { "XkbLayout", "br,es" }, { "XkbOptions/Group", "grp:alt_shift_toggle" },
+        { "XkbOptions/Compose", "" }, { NULL, NULL },
+    };
+    system_keymap system = { 0 };
+    system_keymap_read_vconsole(&system, "XKBLAYOUT=us\n"
+                                         "XKBOPTIONS=caps:none,grp:win_space_toggle,compose:menu\n");
+    keyboard_sources sources = {
+        .layout = fake_source(layout),
+        .keyboards = fake_source(no_entries),
+        .system = &system,
+    };
+    keyboard_prefs prefs = input_keyboard_prefs_from(&sources);
+
+    CHECK(strcmp(prefs.options, "caps:none,compose:menu,grp:alt_shift_toggle") == 0);
     system_keymap_clear(&system);
 }
 
 static const fake_entry custom_layout[] = {
-    { "XkbDisable", "false" }, { "XkbLayout", "us,ru" }, { "XkbVariant", ",phonetic" },
+    { "XkbLayout", "us,ru" }, { "XkbVariant", ",phonetic" },
     { "XkbModel", "pc105" }, { "XkbOptions/Group", "grp:alt_shift_toggle" },
     { "XkbOptions/Compose", "compose:ralt" }, { NULL, NULL },
 };
@@ -365,6 +405,8 @@ int main(void)
         { "system_keymap_choose", test_system_keymap_choose },
         { "system_keymap_environment", test_system_keymap_environment },
         { "keyboard_system_keymap", test_keyboard_system_keymap },
+        { "keyboard_xfconf_layout", test_keyboard_xfconf_layout },
+        { "keyboard_options_merge_system", test_keyboard_options_merge_system },
         { "keyboard_custom_layout", test_keyboard_custom_layout },
         { "keyboard_repeat_disabled", test_keyboard_repeat_disabled },
         { "pointer_libinput_properties", test_pointer_libinput_properties },
