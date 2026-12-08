@@ -90,6 +90,9 @@ void keyboards_destroy(keyboards *keyboards);
 void keyboards_add(keyboards *keyboards, struct wlr_keyboard *keyboard);
 void keyboards_add_virtual(keyboards *keyboards, struct wlr_keyboard *keyboard);
 void keyboards_reload(keyboards *keyboards);
+void keyboards_lock_group(keyboards *keyboards, uint32_t group);
+void keyboards_view_focused(keyboards *keyboards, view *view);
+void keyboards_window_gone(keyboards *keyboards, const void *owner);
 void seat_note_input_serial(seat *seat, uint32_t serial);
 size_t keyboards_forwarded_keys(const keyboards *keyboards, const struct wlr_keyboard *keyboard,
                                 uint32_t *keys);

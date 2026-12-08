@@ -25,6 +25,7 @@ enum change_flag {
     CHANGE_POWER = 1 << 6,
     CHANGE_WINDOW_RULES = 1 << 7,
     CHANGE_ICON_THEME = 1 << 8,
+    CHANGE_KEYBOARD_GROUP = 1 << 9,
 };
 
 const char *channel_name(channel_id id);

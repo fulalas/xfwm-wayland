@@ -4,6 +4,7 @@
 #include <glib.h>
 
 #include "accessibility.h"
+#include "active_layout.h"
 #include "channels.h"
 #include "dispatcher.h"
 #include "display_off.h"
@@ -41,6 +42,7 @@ struct xfce_environment {
     char *title_font;
     char **startup_environment;
     system_keymap system_keymap;
+    active_layout active_layout;
 };
 
 typedef struct change_notice {
@@ -63,6 +65,9 @@ static bool idle_inhibited_of(void *self);
 static void on_screensaver_activity(void *self);
 static void notify(xfce_environment *environment, void (*callback)(void *self));
 static keyboard_prefs keyboard_prefs_of(void *self);
+static void keyboard_layout_changed(void *self, const keyboard_layout *layout);
+static void sync_keyboard_group(xfce_environment *environment);
+static void request_keyboard_group(xfce_environment *environment, int group);
 static pointer_prefs pointer_prefs_of(void *self, const char *device_name);
 static cursor_prefs cursor_prefs_of(void *self);
 static accessibility_prefs accessibility_prefs_of(void *self);
@@ -181,6 +186,7 @@ compositor_services xfce_environment_services(xfce_environment *environment)
     return (compositor_services) {
         .self = environment,
         .keyboard_prefs = keyboard_prefs_of,
+        .keyboard_layout_changed = keyboard_layout_changed,
         .pointer_prefs = pointer_prefs_of,
         .cursor_prefs = cursor_prefs_of,
         .accessibility_prefs = accessibility_prefs_of,
@@ -279,8 +285,13 @@ static void reload_keymap(xfce_environment *environment)
 static void on_channel_changed(void *self, channel_id id, const char *property)
 {
     xfce_environment *environment = self;
+    unsigned flags = change_flags_for(id, property);
 
-    dispatcher_post(environment->dispatcher, change_flags_for(id, property));
+    if (flags == CHANGE_KEYBOARD_GROUP) {
+        sync_keyboard_group(environment);
+        return;
+    }
+    dispatcher_post(environment->dispatcher, flags);
 }
 
 static void on_dispatch(void *self, unsigned flags)
@@ -402,6 +413,32 @@ static keyboard_prefs keyboard_prefs_of(void *self)
     xfce_environment *environment = self;
 
     return input_prefs_keyboard(environment->channels, &environment->system_keymap);
+}
+
+static void keyboard_layout_changed(void *self, const keyboard_layout *layout)
+{
+    xfce_environment *environment = self;
+    XfconfChannel *channel = channels_get(environment->channels, CHANNEL_KEYBOARD_LAYOUT);
+
+    request_keyboard_group(environment,
+                           active_layout_report(&environment->active_layout, channel, layout));
+}
+
+static void sync_keyboard_group(xfce_environment *environment)
+{
+    XfconfChannel *channel = channels_get(environment->channels, CHANNEL_KEYBOARD_LAYOUT);
+
+    request_keyboard_group(environment,
+                           active_layout_requested(&environment->active_layout, channel));
+}
+
+static void request_keyboard_group(xfce_environment *environment, int group)
+{
+    const xfce_listener *listener = &environment->listener;
+
+    if (group >= 0 && listener->keyboard_group_requested) {
+        listener->keyboard_group_requested(listener->self, (uint32_t) group);
+    }
 }
 
 static pointer_prefs pointer_prefs_of(void *self, const char *device_name)

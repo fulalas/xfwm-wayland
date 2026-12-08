@@ -51,6 +51,14 @@ foreach name, sources : compositor_pure_tests
 endforeach
 
 compositor_unit_tests = {
+  'group_memory': {
+    'sources': ['../src/input/group_memory.c'],
+    'deps': [check_dep, wm_core_dep, cairo_dep],
+  },
+  'layout_names': {
+    'sources': ['../src/input/layout_names.c'],
+    'deps': [check_dep, wm_core_dep, cairo_dep],
+  },
   'input_mapping': {
     'sources': ['../src/input/input_mapping.c'],
     'deps': [check_dep, wm_core_dep, wlroots_dep, xkbcommon_dep],

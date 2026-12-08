@@ -184,6 +184,7 @@ static void handle_destroy(struct wl_listener *listener, void *data)
     (void) data;
     xdg_view *xv = wl_container_of(listener, xv, destroy);
     unmap_view(xv);
+    seat_window_destroyed(xv->server->seat, xv);
     stop_waiting(xv);
     xdg_view *child;
     xdg_view *tmp;

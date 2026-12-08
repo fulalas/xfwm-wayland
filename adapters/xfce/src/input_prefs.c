@@ -4,6 +4,7 @@
 
 #include "input_resolve.h"
 #include "input_text.h"
+#include "layout_sync.h"
 #include "xfconf_source.h"
 
 static const char default_prefix[] = "/Default/";
@@ -17,6 +18,7 @@ static const char xorg_suffix[] = ".conf";
 typedef void (*keymap_reader)(system_keymap *keymap, const char *text);
 
 static const char *lookup_environment(void *self, const char *key);
+static void read_group_policy(XfconfChannel *channel, keyboard_prefs *prefs);
 static void read_keymap_file(const char *path, system_keymap *keymap, keymap_reader read);
 static void read_xorg_dir(const char *dir, const char *overriding_dir, system_keymap *keymap);
 static gint compare_names(gconstpointer a, gconstpointer b);
@@ -47,6 +49,7 @@ keyboard_prefs input_prefs_keyboard(const channels *channels, const system_keyma
     };
     keyboard_prefs prefs = input_keyboard_prefs_from(&sources);
 
+    read_group_policy(channels_get(channels, CHANNEL_KEYBOARD_LAYOUT), &prefs);
     xfconf_source_destroy(layout);
     xfconf_source_destroy(keyboards);
     return prefs;
@@ -80,6 +83,19 @@ cursor_prefs input_prefs_cursor(const channels *channels, char **environment)
 static const char *lookup_environment(void *self, const char *key)
 {
     return g_environ_getenv(self, key);
+}
+
+static void read_group_policy(XfconfChannel *channel, keyboard_prefs *prefs)
+{
+    int policy = channel ? xfconf_channel_get_int(channel, layout_sync_policy_property,
+                                                  KEYBOARD_GROUP_GLOBAL)
+                         : KEYBOARD_GROUP_GLOBAL;
+    char **defaults = policy != KEYBOARD_GROUP_GLOBAL
+                          ? xfconf_channel_get_string_list(channel, layout_sync_defaults_property)
+                          : NULL;
+
+    layout_sync_read_policy(prefs, policy, (const char *const *) defaults);
+    g_strfreev(defaults);
 }
 
 static void read_keymap_file(const char *path, system_keymap *keymap, keymap_reader read)

@@ -230,7 +230,6 @@ similar font DPI. That's expected.
 * Window positions come back only for Wayland programs that support
   `xdg-session-management`; X11 programs never get them back.
 * Ctrl+Shift drag doesn't create symlinks (Wayland limitation).
-* No keyboard layout plugin in the panel (Xfce plugin is currently X11 only).
 * Some things need patches to other projects:
   * [libxfce4windowing](https://github.com/porteux/porteux/tree/3.0/003-xfce/xfce/libxfce4windowing):
     Xfce programs notice when no display is primary anymore.
@@ -252,7 +251,7 @@ similar font DPI. That's expected.
   * [xfce4-power-manager](https://github.com/porteux/porteux/tree/3.0/003-xfce/xfce/xfce4-power-manager):
     power manager shortcuts.
   * [xfce4-xkb-plugin](https://github.com/porteux/porteux/tree/3.0/003-xfce/xfce/xfce4-xkb-plugin):
-    hides the keyboard layout plugin instead of showing a broken one.
+    keyboard layout plugin.
   * [wlroots](https://github.com/porteux/porteux/tree/3.0/002-gui/deps/wlroots):
     X11 windows that show up late, X11 programs held until the startup
     scripts finish, right colors after turning HDR off, and workspaces that

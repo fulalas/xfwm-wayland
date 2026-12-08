@@ -5,6 +5,7 @@
 #include <wlr/util/log.h>
 #include <wlr/xwayland/xwayland.h>
 
+#include "input/seat.h"
 #include "util/listener.h"
 #include "output/output.h"
 #include "x11_scale.h"
@@ -32,6 +33,7 @@ static struct wlr_surface *impl_surface(void *self);
 static void impl_configure(void *self, const wm_rect *client);
 static void impl_close(void *self);
 static pid_t impl_pid(void *self);
+static const char *impl_instance(void *self);
 static void impl_focus(void *self);
 static void impl_unfocus(void *self);
 static icon_slot *impl_icon(void *self);
@@ -41,6 +43,7 @@ static const view_impl xwayland_view_impl = {
     .configure = impl_configure,
     .close = impl_close,
     .pid = impl_pid,
+    .instance = impl_instance,
     .send_states = xwayland_view_send_states,
     .focus = impl_focus,
     .unfocus = impl_unfocus,
@@ -148,6 +151,7 @@ static void handle_destroy(struct wl_listener *listener, void *data)
     (void) data;
     xwayland_view *xv = wl_container_of(listener, xv, destroy);
     unmap_any(xv);
+    seat_window_destroyed(xv->server->seat, xv);
     detach_surface(xv);
     xwayland_requests_disconnect(xv);
     xwayland_properties_disconnect(xv);
@@ -363,6 +367,12 @@ static pid_t impl_pid(void *self)
 {
     xwayland_view *xv = self;
     return xv->xsurface->pid;
+}
+
+static const char *impl_instance(void *self)
+{
+    xwayland_view *xv = self;
+    return xv->xsurface->instance;
 }
 
 static void impl_focus(void *self)

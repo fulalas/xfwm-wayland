@@ -25,6 +25,7 @@ void seat_destroy(seat *seat);
 struct wlr_seat *seat_wlr(const seat *seat);
 struct wlr_cursor *seat_cursor(const seat *seat);
 void seat_reload_prefs(seat *seat);
+void seat_lock_keyboard_group(seat *seat, uint32_t group);
 input_route seat_input_route(const seat *seat);
 
 void seat_focus_view(seat *seat, view *view);
@@ -34,6 +35,7 @@ void seat_focus_unmanaged(seat *seat, struct wlr_surface *surface);
 void seat_focus_clicked_view(seat *seat);
 void seat_surface_gone(seat *seat, struct wlr_surface *surface);
 void seat_view_destroyed(seat *seat, view *view);
+void seat_window_destroyed(seat *seat, const void *owner);
 void seat_focus_refresh(seat *seat);
 void seat_release_pointer_grab(seat *seat);
 bool seat_holds_grab_serial(const seat *seat, uint32_t serial);

@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "display_off.h"
+#include "layout_sync.h"
 #include "window_rules.h"
 #include "workspace_rows.h"
 
@@ -29,6 +30,7 @@ static unsigned xsettings_flags(const char *property);
 static unsigned shortcut_flags(const char *property);
 static unsigned power_flags(const char *property);
 static unsigned panel_flags(const char *property);
+static unsigned keyboard_layout_flags(const char *property);
 
 const char *channel_name(channel_id id)
 {
@@ -45,6 +47,7 @@ unsigned change_flags_for(channel_id id, const char *property)
     case CHANNEL_SHORTCUTS:
         return shortcut_flags(property);
     case CHANNEL_KEYBOARD_LAYOUT:
+        return keyboard_layout_flags(property);
     case CHANNEL_KEYBOARDS:
     case CHANNEL_POINTERS:
         return CHANGE_INPUT;
@@ -117,4 +120,16 @@ static unsigned power_flags(const char *property)
 static unsigned panel_flags(const char *property)
 {
     return pager_rows_property(property) ? CHANGE_SETTINGS : 0;
+}
+
+static unsigned keyboard_layout_flags(const char *property)
+{
+    if (strcmp(property, layout_sync_group_property) == 0) {
+        return CHANGE_KEYBOARD_GROUP;
+    }
+    if (strcmp(property, layout_sync_policy_property) == 0
+        || strcmp(property, layout_sync_defaults_property) == 0) {
+        return CHANGE_INPUT;
+    }
+    return g_str_has_prefix(property, layout_sync_prefix) ? 0 : CHANGE_INPUT;
 }

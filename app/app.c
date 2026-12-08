@@ -20,6 +20,7 @@ static void on_settings_changed(void *self);
 static void on_window_rules_changed(void *self);
 static void on_shortcuts_changed(void *self);
 static void on_input_changed(void *self);
+static void on_keyboard_group_requested(void *self, uint32_t group);
 static void on_displays_changed(void *self);
 static void on_x11_settings_changed(void *self);
 static void on_power_changed(void *self);
@@ -132,6 +133,7 @@ static xfce_listener xfce_listener_for(app *app)
         .window_rules_changed = on_window_rules_changed,
         .shortcuts_changed = on_shortcuts_changed,
         .input_changed = on_input_changed,
+        .keyboard_group_requested = on_keyboard_group_requested,
         .displays_changed = on_displays_changed,
         .x11_settings_changed = on_x11_settings_changed,
         .power_changed = on_power_changed,
@@ -245,6 +247,13 @@ static void on_input_changed(void *self)
     app *app = self;
 
     compositor_input_prefs_changed(app->compositor);
+}
+
+static void on_keyboard_group_requested(void *self, uint32_t group)
+{
+    app *app = self;
+
+    compositor_lock_keyboard_group(app->compositor, group);
 }
 
 static void on_displays_changed(void *self)

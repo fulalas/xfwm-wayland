@@ -3,6 +3,7 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 
 #include "compositor/services.h"
 #include "wm/config.h"
@@ -71,6 +72,7 @@ typedef struct xfce_listener {
     void (*x11_settings_changed)(void *self);
     void (*power_changed)(void *self);
     void (*user_activity)(void *self);
+    void (*keyboard_group_requested)(void *self, uint32_t group);
 } xfce_listener;
 
 typedef struct xfce_environment xfce_environment;

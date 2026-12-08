@@ -6,6 +6,7 @@
 #include <wlr/types/wlr_seat.h>
 #include <xkbcommon/xkbcommon.h>
 
+#include "group_memory.h"
 #include "input_mapping.h"
 #include "keymap_cache.h"
 #include "osd/osd.h"
@@ -45,7 +46,11 @@ typedef struct keyboard {
 struct keyboards {
     seat *seat;
     keymap_cache *keymaps;
+    group_memory *groups;
     bool numlock_pref;
+    uint32_t group;
+    bool caps_lock;
+    bool sharing_group;
     struct wl_list list;
     struct wl_event_source *repeat;
     keyboard *repeating;
@@ -57,6 +62,14 @@ static void keyboard_destroy(keyboard *keyboard);
 static keyboard_prefs current_prefs(const keyboards *keyboards);
 static bool keyboard_apply_prefs(keyboard *keyboard, const keyboard_prefs *prefs);
 static void lock_numlock(struct wlr_keyboard *keyboard);
+static void lock_group(struct wlr_keyboard *keyboard, uint32_t group);
+static bool follow_state(keyboards *keyboards, const keyboard *keyboard);
+static bool set_state(keyboards *keyboards, uint32_t group, bool caps_lock);
+static bool caps_locked(struct wlr_keyboard *keyboard);
+static uint32_t locked_group(struct wlr_keyboard *keyboard);
+static void share_group(keyboards *keyboards);
+static group_window group_window_of(view *view);
+static void publish_layout(const keyboards *keyboards);
 static void handle_key(struct wl_listener *listener, void *data);
 static void handle_modifiers(struct wl_listener *listener, void *data);
 static void handle_destroy(struct wl_listener *listener, void *data);
@@ -101,14 +114,10 @@ keyboards *keyboards_create(seat *s)
     kbs->seat = s;
     wl_list_init(&kbs->list);
     kbs->keymaps = keymap_cache_create();
-    if (kbs->keymaps == NULL) {
-        free(kbs);
-        return NULL;
-    }
+    kbs->groups = group_memory_create();
     kbs->repeat = wl_event_loop_add_timer(s->server->loop, handle_repeat, kbs);
-    if (kbs->repeat == NULL) {
-        keymap_cache_destroy(kbs->keymaps);
-        free(kbs);
+    if (kbs->keymaps == NULL || kbs->groups == NULL || kbs->repeat == NULL) {
+        keyboards_destroy(kbs);
         return NULL;
     }
     return kbs;
@@ -124,8 +133,13 @@ void keyboards_destroy(keyboards *kbs)
     wl_list_for_each_safe(kb, tmp, &kbs->list, link) {
         keyboard_destroy(kb);
     }
-    wl_event_source_remove(kbs->repeat);
-    keymap_cache_destroy(kbs->keymaps);
+    if (kbs->repeat != NULL) {
+        wl_event_source_remove(kbs->repeat);
+    }
+    if (kbs->keymaps != NULL) {
+        keymap_cache_destroy(kbs->keymaps);
+    }
+    group_memory_destroy(kbs->groups);
     free(kbs);
 }
 
@@ -136,13 +150,7 @@ void keyboards_add(keyboards *kbs, struct wlr_keyboard *wlr_keyboard)
         return;
     }
     kb->follows_prefs = true;
-    keyboard_prefs prefs = current_prefs(kbs);
-    keymap_cache_update(kbs->keymaps, &prefs);
-    keyboard_apply_prefs(kb, &prefs);
-    if (prefs.numlock) {
-        lock_numlock(wlr_keyboard);
-    }
-    kbs->numlock_pref = prefs.numlock;
+    keyboards_reload(kbs);
     wlr_seat_set_keyboard(kbs->seat->wlr_seat, wlr_keyboard);
 }
 
@@ -157,7 +165,8 @@ void keyboards_reload(keyboards *kbs)
 {
     keyboard_prefs prefs = current_prefs(kbs);
     bool numlock_turned_on = prefs.numlock && !kbs->numlock_pref;
-    keymap_cache_update(kbs->keymaps, &prefs);
+    bool layouts_changed = keymap_cache_update(kbs->keymaps, &prefs);
+    group_memory_configure(kbs->groups, &prefs, layouts_changed);
     keyboard *kb;
     wl_list_for_each(kb, &kbs->list, link) {
         if (!kb->follows_prefs) {
@@ -169,6 +178,42 @@ void keyboards_reload(keyboards *kbs)
         }
     }
     kbs->numlock_pref = prefs.numlock;
+    if (layouts_changed) {
+        set_state(kbs, 0, kbs->caps_lock);
+    }
+    share_group(kbs);
+    if (layouts_changed) {
+        publish_layout(kbs);
+    }
+}
+
+void keyboards_view_focused(keyboards *kbs, view *v)
+{
+    if (!group_memory_follows_windows(kbs->groups)
+        || seat_input_route(kbs->seat) == INPUT_ROUTE_LOCKED) {
+        return;
+    }
+    group_window window = group_window_of(v);
+    uint32_t count = keymap_cache_layout(kbs->keymaps)->count;
+    keyboards_lock_group(kbs, group_memory_choose(kbs->groups, &window, count));
+}
+
+void keyboards_window_gone(keyboards *kbs, const void *owner)
+{
+    group_memory_forget(kbs->groups, owner);
+}
+
+void keyboards_lock_group(keyboards *kbs, uint32_t group)
+{
+    if (group >= keymap_cache_layout(kbs->keymaps)->count) {
+        publish_layout(kbs);
+        return;
+    }
+    bool changed = set_state(kbs, group, kbs->caps_lock);
+    share_group(kbs);
+    if (changed) {
+        publish_layout(kbs);
+    }
 }
 
 size_t keyboards_forwarded_keys(const keyboards *kbs, const struct wlr_keyboard *wlr_keyboard,
@@ -250,6 +295,84 @@ static void lock_numlock(struct wlr_keyboard *wlr_keyboard)
                                   mods->locked | (1u << index), mods->group);
 }
 
+static void lock_group(struct wlr_keyboard *wlr_keyboard, uint32_t group)
+{
+    const struct wlr_keyboard_modifiers *mods = &wlr_keyboard->modifiers;
+    if (wlr_keyboard->keymap == NULL || locked_group(wlr_keyboard) == group) {
+        return;
+    }
+    wlr_keyboard_notify_modifiers(wlr_keyboard, mods->depressed, mods->latched, mods->locked,
+                                  group);
+}
+
+static bool follow_state(keyboards *kbs, const keyboard *kb)
+{
+    return set_state(kbs, locked_group(kb->wlr_keyboard), caps_locked(kb->wlr_keyboard));
+}
+
+static bool set_state(keyboards *kbs, uint32_t group, bool caps_lock)
+{
+    bool group_changed = group != kbs->group;
+    bool changed = group_changed || caps_lock != kbs->caps_lock;
+    kbs->group = group;
+    kbs->caps_lock = caps_lock;
+    view *focused = kbs->seat->focus.view;
+    if (group_changed && focused != NULL) {
+        group_window window = group_window_of(focused);
+        group_memory_store(kbs->groups, &window, group);
+    }
+    return changed;
+}
+
+static uint32_t locked_group(struct wlr_keyboard *wlr_keyboard)
+{
+    if (wlr_keyboard->xkb_state == NULL) {
+        return 0;
+    }
+    return xkb_state_serialize_layout(wlr_keyboard->xkb_state, XKB_STATE_LAYOUT_LOCKED);
+}
+
+static bool caps_locked(struct wlr_keyboard *wlr_keyboard)
+{
+    return wlr_keyboard->xkb_state != NULL
+           && xkb_state_mod_name_is_active(wlr_keyboard->xkb_state, XKB_MOD_NAME_CAPS,
+                                           XKB_STATE_MODS_LOCKED) > 0;
+}
+
+static void share_group(keyboards *kbs)
+{
+    kbs->sharing_group = true;
+    keyboard *kb;
+    wl_list_for_each(kb, &kbs->list, link) {
+        if (kb->follows_prefs) {
+            lock_group(kb->wlr_keyboard, kbs->group);
+        }
+    }
+    kbs->sharing_group = false;
+}
+
+static group_window group_window_of(view *v)
+{
+    return (group_window){
+        .handle = view_owner(v),
+        .pid = view_pid(v),
+        .app_class = view_state(v)->app_id,
+        .instance = view_instance(v),
+    };
+}
+
+static void publish_layout(const keyboards *kbs)
+{
+    const compositor_services *services = kbs->seat->server->services;
+    keyboard_layout layout = *keymap_cache_layout(kbs->keymaps);
+    if (services->keyboard_layout_changed == NULL || layout.count == 0) {
+        return;
+    }
+    layout.group = kbs->group;
+    layout.caps_lock = kbs->caps_lock;
+    services->keyboard_layout_changed(services->self, &layout);
+}
+
 static void handle_key(struct wl_listener *listener, void *data)
 {
     keyboard *kb = wl_container_of(listener, kb, key);
@@ -281,11 +404,21 @@ static void handle_modifiers(struct wl_listener *listener, void *data)
     (void) data;
     keyboard *kb = wl_container_of(listener, kb, modifiers);
     seat *s = kb->owner->seat;
-    stop_repeat(kb->owner);
+    bool sharing = kb->owner->sharing_group;
+    if (sharing && wlr_seat_get_keyboard(s->wlr_seat) != kb->wlr_keyboard) {
+        return;
+    }
+    if (!sharing) {
+        stop_repeat(kb->owner);
+    }
     wlr_seat_set_keyboard(s->wlr_seat, kb->wlr_keyboard);
     wlr_seat_keyboard_notify_modifiers(s->wlr_seat, &kb->wlr_keyboard->modifiers);
     share_modifiers_with_x11(kb);
     report_modifiers(kb->owner);
+    if (kb->follows_prefs && !sharing && follow_state(kb->owner, kb)) {
+        share_group(kb->owner);
+        publish_layout(kb->owner);
+    }
 }
 
 static void handle_destroy(struct wl_listener *listener, void *data)

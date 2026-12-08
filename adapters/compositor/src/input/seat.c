@@ -139,6 +139,11 @@ void seat_reload_prefs(seat *s)
     cursor_image_reload(s->image);
 }
 
+void seat_lock_keyboard_group(seat *s, uint32_t group)
+{
+    keyboards_lock_group(s->keyboards, group);
+}
+
 input_route seat_input_route(const seat *s)
 {
     session_lock *lock = s->server->lock;

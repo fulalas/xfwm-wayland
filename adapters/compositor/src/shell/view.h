@@ -20,6 +20,7 @@ typedef struct view_impl {
     void (*configure)(void *self, const wm_rect *client);
     void (*close)(void *self);
     pid_t (*pid)(void *self);
+    const char *(*instance)(void *self);
     void (*send_states)(void *self, const wm_window_view *state);
     void (*focus)(void *self);
     void (*unfocus)(void *self);
@@ -43,6 +44,8 @@ const icon_slot *view_icon_slot(const view *view);
 const char *view_title(const view *view);
 wm_rect view_output_area(const view *view);
 pid_t view_pid(const view *view);
+void *view_owner(const view *view);
+const char *view_instance(const view *view);
 const wm_window_view *view_state(const view *view);
 view *views_find_by_surface(compositor *server, struct wlr_surface *surface);
 

@@ -13,7 +13,8 @@ static void keyboard_enter(seat *seat, struct wlr_surface *surface, bool past_gr
 
 void seat_focus_view(seat *s, view *v)
 {
-    if (s->focus.view != v) {
+    bool changed = s->focus.view != v;
+    if (changed) {
         if (s->focus.view != NULL) {
             view_unfocus(s->focus.view);
         }
@@ -25,6 +26,9 @@ void seat_focus_view(seat *s, view *v)
     s->focus.layer = NULL;
     s->focus.unmanaged = NULL;
     seat_focus_refresh(s);
+    if (changed && v != NULL) {
+        keyboards_view_focused(s->keyboards, v);
+    }
 }
 
 void seat_focus_clicked_view(seat *s)
@@ -108,6 +112,13 @@ void seat_view_destroyed(seat *s, view *v)
     }
     if (surface != NULL) {
         seat_surface_gone(s, surface);
+    }
+}
+
+void seat_window_destroyed(seat *s, const void *owner)
+{
+    if (s != NULL) {
+        keyboards_window_gone(s->keyboards, owner);
     }
 }
 

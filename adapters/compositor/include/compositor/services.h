@@ -2,6 +2,7 @@
 #define COMPOSITOR_SERVICES_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <cairo.h>
 
@@ -10,7 +11,14 @@
 
 enum {
     PREFS_TEXT_MAX = 256,
+    KEYBOARD_GROUPS_MAX = 8,
 };
+
+typedef enum keyboard_group_policy {
+    KEYBOARD_GROUP_GLOBAL,
+    KEYBOARD_GROUP_PER_WINDOW,
+    KEYBOARD_GROUP_PER_APP,
+} keyboard_group_policy;
 
 typedef struct keyboard_prefs {
     char layout[PREFS_TEXT_MAX];
@@ -20,7 +28,18 @@ typedef struct keyboard_prefs {
     int repeat_rate;
     int repeat_delay_ms;
     bool numlock;
+    keyboard_group_policy group_policy;
+    char group_defaults[KEYBOARD_GROUPS_MAX][PREFS_TEXT_MAX];
+    size_t group_default_count;
 } keyboard_prefs;
+
+typedef struct keyboard_layout {
+    char layouts[PREFS_TEXT_MAX];
+    char variants[PREFS_TEXT_MAX];
+    uint32_t count;
+    uint32_t group;
+    bool caps_lock;
+} keyboard_layout;
 
 typedef struct optional_bool {
     bool is_set;
@@ -145,6 +164,7 @@ typedef struct session_client_request {
 typedef struct compositor_services {
     void *self;
     keyboard_prefs (*keyboard_prefs)(void *self);
+    void (*keyboard_layout_changed)(void *self, const keyboard_layout *layout);
     pointer_prefs (*pointer_prefs)(void *self, const char *device_name);
     cursor_prefs (*cursor_prefs)(void *self);
     accessibility_prefs (*accessibility_prefs)(void *self);

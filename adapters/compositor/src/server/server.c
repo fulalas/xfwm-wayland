@@ -145,6 +145,11 @@ void compositor_input_prefs_changed(compositor *c)
     }
 }
 
+void compositor_lock_keyboard_group(compositor *c, uint32_t group)
+{
+    seat_lock_keyboard_group(c->seat, group);
+}
+
 bool compositor_watch_fd(compositor *c, int fd, compositor_fd_ready ready, void *data)
 {
     if (c->watched_fd != NULL) {

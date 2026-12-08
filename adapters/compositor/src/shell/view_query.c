@@ -69,6 +69,16 @@ pid_t view_pid(const view *v)
     return v->impl->pid(v->self);
 }
 
+void *view_owner(const view *v)
+{
+    return v->self;
+}
+
+const char *view_instance(const view *v)
+{
+    return v->impl->instance != NULL ? v->impl->instance(v->self) : NULL;
+}
+
 const wm_window_view *view_state(const view *v)
 {
     return &v->target.state;

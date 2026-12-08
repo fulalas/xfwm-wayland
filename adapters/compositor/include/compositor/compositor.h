@@ -2,6 +2,7 @@
 #define COMPOSITOR_COMPOSITOR_H
 
 #include <stdbool.h>
+#include <stdint.h>
 
 #include "compositor/painter.h"
 #include "compositor/services.h"
@@ -44,6 +45,7 @@ void compositor_set_config(compositor *compositor, const wm_config *config);
 void compositor_appearance_changed(compositor *compositor);
 void compositor_icon_theme_changed(compositor *compositor);
 void compositor_input_prefs_changed(compositor *compositor);
+void compositor_lock_keyboard_group(compositor *compositor, uint32_t group);
 void compositor_display_prefs_changed(compositor *compositor);
 void compositor_power_prefs_changed(compositor *compositor);
 void compositor_user_activity(compositor *compositor);
