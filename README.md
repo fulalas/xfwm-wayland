@@ -232,24 +232,27 @@ similar font DPI. That's expected.
 * Ctrl+Shift drag doesn't create symlinks (Wayland limitation).
 * Some things need patches to other projects:
   * [libxfce4windowing](https://github.com/porteux/porteux/tree/3.0/003-xfce/xfce/libxfce4windowing):
-    Xfce programs notice when no display is primary anymore.
+    Xfce programs notice when no display is primary anymore, and no warning
+    at login.
   * [xfce4-settings](https://github.com/porteux/porteux/tree/3.0/003-xfce/xfce/xfce4-settings):
-    no display dialog when a screen comes back after a VT switch.
+    no display dialog when a screen comes back after a VT switch, and no 8 s
+    wait before autostart.
   * [xfce4-panel](https://github.com/porteux/porteux/tree/3.0/003-xfce/xfce/xfce4-panel):
     auto-hide clicks that get lost, an auto-hidden panel that never comes back
-    after a fullscreen window covered it, plugin menus at the click point, and
-    menus opened by shortcuts while the panel is hidden.
+    after a fullscreen window covered it, an auto-hide strip with the wrong
+    size after a scale change, plugin menus at the click point, and menus
+    opened by shortcuts while the panel is hidden.
   * [xfce4-session](https://github.com/porteux/porteux/tree/3.0/003-xfce/xfce/xfce4-session):
-    fade behind the logout dialog.
+    fade behind the logout dialog, and global shortcuts sent to xfwm-wayland.
   * [thunar](https://github.com/porteux/porteux/tree/3.0/003-xfce/xfce/thunar)
     and [xfdesktop](https://github.com/porteux/porteux/tree/3.0/003-xfce/xfce/xfdesktop):
-    dropping images from browsers.
+    dropping images from browsers, and drops on the desktop.
   * [xfce4-screenshooter](https://github.com/porteux/porteux/tree/3.0/003-xfce/xfce/xfce4-screenshooter):
-    window screenshots (Alt+Print) and correct area offsets.
+    window screenshots (Alt+Print).
   * [xfce4-pulseaudio-plugin](https://github.com/porteux/porteux/tree/3.0/003-xfce/xfce/xfce4-pulseaudio-plugin):
-    multimedia keys.
+    multimedia keys, also after xdg-desktop-portal restarts.
   * [xfce4-power-manager](https://github.com/porteux/porteux/tree/3.0/003-xfce/xfce/xfce4-power-manager):
-    power manager shortcuts.
+    power manager shortcuts, also after xdg-desktop-portal restarts.
   * [xfce4-xkb-plugin](https://github.com/porteux/porteux/tree/3.0/003-xfce/xfce/xfce4-xkb-plugin):
     keyboard layout plugin.
   * [wlroots](https://github.com/porteux/porteux/tree/3.0/002-gui/deps/wlroots):
