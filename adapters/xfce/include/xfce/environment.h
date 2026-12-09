@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "compositor/remote_input.h"
 #include "compositor/services.h"
 #include "wm/config.h"
 #include "wm/keys.h"
@@ -73,6 +74,8 @@ typedef struct xfce_listener {
     void (*power_changed)(void *self);
     void (*user_activity)(void *self);
     void (*keyboard_group_requested)(void *self, uint32_t group);
+    void (*remote_input_active)(void *self, bool active);
+    void (*remote_input)(void *self, const remote_input_event *event);
 } xfce_listener;
 
 typedef struct xfce_environment xfce_environment;

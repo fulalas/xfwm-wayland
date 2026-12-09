@@ -5,15 +5,14 @@
 
 #include "app_shortcuts.h"
 #include "name_watches.h"
+#include "portal_session.h"
 
-static const char bus_name[] = "org.freedesktop.impl.portal.desktop.xfwm";
 static const char object_path[] = "/org/freedesktop/portal/desktop";
 static const char shortcuts_interface[] = "org.freedesktop.impl.portal.GlobalShortcuts";
 static const char session_interface[] = "org.freedesktop.impl.portal.Session";
 
 enum {
     PORTAL_VERSION = 1,
-    RESPONSE_SUCCESS = 0,
 };
 
 static const char introspection[] =
@@ -62,11 +61,6 @@ static const char introspection[] =
     "  </interface>"
     "</node>";
 
-typedef struct portal_session {
-    guint registration;
-    char *owner;
-} portal_session;
-
 struct shortcuts_portal {
     shortcuts_portal_listener listener;
     app_shortcuts *shortcuts;
@@ -74,11 +68,9 @@ struct shortcuts_portal {
     GDBusConnection *connection;
     GHashTable *sessions;
     GHashTable *owner_watches;
-    guint owner;
     guint registration;
 };
 
-static void on_bus_acquired(GDBusConnection *connection, const char *name, gpointer data);
 static void on_method(GDBusConnection *connection, const char *sender, const char *path,
                       const char *interface, const char *method, GVariant *parameters,
                       GDBusMethodInvocation *invocation, gpointer data);
@@ -95,14 +87,10 @@ static void bind_shortcuts(shortcuts_portal *portal, GVariant *parameters,
 static void bind_requests(shortcuts_portal *portal, const char *session, GVariant *shortcuts);
 static void list_shortcuts(shortcuts_portal *portal, GVariant *parameters,
                            GDBusMethodInvocation *invocation);
-static void return_results(GDBusMethodInvocation *invocation, GVariant *results);
 static void return_shortcuts(GDBusMethodInvocation *invocation, const shortcuts_portal *portal,
                              const char *session);
-static GVariant *empty_vardict(void);
 static app_shortcut_request request_from(GVariant *shortcut, GVariant **properties);
 static GVariant *shortcuts_of(const shortcuts_portal *portal, const char *session);
-static bool owns_session(const shortcuts_portal *portal, GDBusMethodInvocation *invocation,
-                         const char *session);
 static void on_owner_vanished(GDBusConnection *connection, const char *name, gpointer data);
 static void close_session(shortcuts_portal *portal, const char *session);
 static void session_free(gpointer data);
@@ -121,8 +109,6 @@ shortcuts_portal *shortcuts_portal_create(const shortcuts_portal_listener *liste
     portal->node = g_dbus_node_info_new_for_xml(introspection, NULL);
     portal->sessions = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, session_free);
     portal->owner_watches = name_watches_new();
-    portal->owner = g_bus_own_name(G_BUS_TYPE_SESSION, bus_name, G_BUS_NAME_OWNER_FLAGS_NONE,
-                                   on_bus_acquired, NULL, NULL, portal, NULL);
     return portal;
 }
 
@@ -131,7 +117,6 @@ void shortcuts_portal_destroy(shortcuts_portal *portal)
     if (portal == NULL) {
         return;
     }
-    g_bus_unown_name(portal->owner);
     GHashTableIter sessions;
     gpointer value;
     g_hash_table_iter_init(&sessions, portal->sessions);
@@ -167,15 +152,14 @@ void shortcuts_portal_emit(shortcuts_portal *portal, const wm_app_shortcut_event
         return;
     }
     GVariant *args = g_variant_new("(ost@a{sv})", entry->session, entry->shortcut_id,
-                                   (guint64) event->time_ms, empty_vardict());
+                                   (guint64) event->time_ms, portal_empty_vardict());
     g_dbus_connection_emit_signal(portal->connection, NULL, object_path, shortcuts_interface,
                                   signal_names[event->state], args, NULL);
 }
 
-static void on_bus_acquired(GDBusConnection *connection, const char *name, gpointer data)
+void shortcuts_portal_attach(void *self, GDBusConnection *connection)
 {
-    (void) name;
-    shortcuts_portal *portal = data;
+    shortcuts_portal *portal = self;
     GDBusInterfaceInfo *info = g_dbus_node_info_lookup_interface(portal->node,
                                                                  shortcuts_interface);
     GError *error = NULL;
@@ -234,7 +218,8 @@ static void on_session_method(GDBusConnection *connection, const char *sender, c
     (void) parameters;
     shortcuts_portal *portal = data;
 
-    if (g_strcmp0(method, "Close") == 0 && owns_session(portal, invocation, path)) {
+    if (g_strcmp0(method, "Close") == 0
+        && portal_session_owned(portal->sessions, invocation, path) != NULL) {
         close_session(portal, path);
     }
     g_dbus_method_invocation_return_value(invocation, NULL);
@@ -260,7 +245,7 @@ static void create_session(shortcuts_portal *portal, GVariant *parameters,
     g_hash_table_replace(portal->sessions, g_strdup(session), entry);
     name_watches_add(portal->owner_watches, portal->connection, entry->owner, on_owner_vanished,
                      portal);
-    return_results(invocation, empty_vardict());
+    portal_return_results(invocation, portal_empty_vardict());
 }
 
 static void bind_shortcuts(shortcuts_portal *portal, GVariant *parameters,
@@ -271,10 +256,9 @@ static void bind_shortcuts(shortcuts_portal *portal, GVariant *parameters,
 
     g_variant_get(parameters, "(&o&o@a(sa{sv})&s@a{sv})", NULL, &session, &shortcuts, NULL,
                   NULL);
-    if (!owns_session(portal, invocation, session)) {
+    if (portal_session_owned(portal->sessions, invocation, session) == NULL) {
         g_variant_unref(shortcuts);
-        g_dbus_method_invocation_return_error(invocation, G_DBUS_ERROR,
-                                              G_DBUS_ERROR_ACCESS_DENIED, "Unknown session");
+        portal_return_unknown_session(invocation);
         return;
     }
     bind_requests(portal, session, shortcuts);
@@ -311,18 +295,11 @@ static void list_shortcuts(shortcuts_portal *portal, GVariant *parameters,
     const char *session = NULL;
 
     g_variant_get(parameters, "(&o&o)", NULL, &session);
-    if (!owns_session(portal, invocation, session)) {
-        g_dbus_method_invocation_return_error(invocation, G_DBUS_ERROR,
-                                              G_DBUS_ERROR_ACCESS_DENIED, "Unknown session");
+    if (portal_session_owned(portal->sessions, invocation, session) == NULL) {
+        portal_return_unknown_session(invocation);
         return;
     }
     return_shortcuts(invocation, portal, session);
-}
-
-static void return_results(GDBusMethodInvocation *invocation, GVariant *results)
-{
-    g_dbus_method_invocation_return_value(invocation,
-                                          g_variant_new("(u@a{sv})", RESPONSE_SUCCESS, results));
 }
 
 static void return_shortcuts(GDBusMethodInvocation *invocation, const shortcuts_portal *portal,
@@ -332,12 +309,7 @@ static void return_shortcuts(GDBusMethodInvocation *invocation, const shortcuts_
 
     g_variant_builder_init(&results, G_VARIANT_TYPE_VARDICT);
     g_variant_builder_add(&results, "{sv}", "shortcuts", shortcuts_of(portal, session));
-    return_results(invocation, g_variant_builder_end(&results));
-}
-
-static GVariant *empty_vardict(void)
-{
-    return g_variant_new_array(G_VARIANT_TYPE("{sv}"), NULL, 0);
+    portal_return_results(invocation, g_variant_builder_end(&results));
 }
 
 static app_shortcut_request request_from(GVariant *shortcut, GVariant **properties)
@@ -388,30 +360,12 @@ static void close_session(shortcuts_portal *portal, const char *session)
     }
 }
 
-static bool owns_session(const shortcuts_portal *portal, GDBusMethodInvocation *invocation,
-                         const char *session)
-{
-    const portal_session *entry = g_hash_table_lookup(portal->sessions, session);
-
-    return entry != NULL
-           && g_strcmp0(entry->owner, g_dbus_method_invocation_get_sender(invocation)) == 0;
-}
-
 static void on_owner_vanished(GDBusConnection *connection, const char *name, gpointer data)
 {
     (void) connection;
     shortcuts_portal *portal = data;
-    GPtrArray *orphans = g_ptr_array_new_with_free_func(g_free);
-    GHashTableIter sessions;
-    gpointer key;
-    gpointer value;
+    GPtrArray *orphans = portal_sessions_of(portal->sessions, name);
 
-    g_hash_table_iter_init(&sessions, portal->sessions);
-    while (g_hash_table_iter_next(&sessions, &key, &value)) {
-        if (g_strcmp0(((const portal_session *) value)->owner, name) == 0) {
-            g_ptr_array_add(orphans, g_strdup(key));
-        }
-    }
     for (guint i = 0; i < orphans->len; i++) {
         close_session(portal, g_ptr_array_index(orphans, i));
     }

@@ -3,6 +3,7 @@
 
 #include <wayland-server-core.h>
 
+#include "compositor/remote_input.h"
 #include "compositor/services.h"
 #include "pointer_target.h"
 #include "seat.h"
@@ -22,6 +23,7 @@ typedef struct gestures gestures;
 typedef struct constraints constraints;
 typedef struct selection selection;
 typedef struct virtual_input virtual_input;
+typedef struct remote_input remote_input;
 typedef struct shortcuts shortcuts;
 typedef struct surface_watch surface_watch;
 
@@ -63,6 +65,7 @@ struct seat {
     constraints *constraints;
     selection *selection;
     virtual_input *virtual_input;
+    remote_input *remote_input;
     shortcuts *shortcuts;
     surface_watch *surface_watch;
     seat_focus focus;
@@ -78,6 +81,7 @@ struct seat {
 };
 
 void seat_track_device(seat *seat, struct wlr_input_device *device);
+void seat_add_device(seat *seat, struct wlr_input_device *device);
 pointer_hit seat_hit_at_cursor(const seat *seat);
 void seat_focus_reenter(seat *seat);
 void seat_focus_popup_grab(seat *seat, struct wlr_surface *root);
@@ -159,5 +163,9 @@ void selection_drag_moved(selection *selection);
 void selection_modifiers_changed(selection *selection, uint32_t modifiers);
 virtual_input *virtual_input_create(seat *seat);
 void virtual_input_destroy(virtual_input *virtual_input);
+remote_input *remote_input_create(seat *seat);
+void remote_input_destroy(remote_input *remote_input);
+void remote_input_set_active(remote_input *remote_input, bool active);
+void remote_input_send(remote_input *remote_input, const remote_input_event *event);
 
 #endif

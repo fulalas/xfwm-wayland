@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 
+#include "compositor/remote_input.h"
 #include "server/server.h"
 #include "shell/view.h"
 #include "wm/geometry.h"
@@ -26,6 +27,8 @@ struct wlr_seat *seat_wlr(const seat *seat);
 struct wlr_cursor *seat_cursor(const seat *seat);
 void seat_reload_prefs(seat *seat);
 void seat_lock_keyboard_group(seat *seat, uint32_t group);
+void seat_set_remote_input(seat *seat, bool active);
+void seat_remote_input(seat *seat, const remote_input_event *event);
 input_route seat_input_route(const seat *seat);
 
 void seat_focus_view(seat *seat, view *view);

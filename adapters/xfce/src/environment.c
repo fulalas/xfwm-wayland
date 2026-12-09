@@ -12,7 +12,9 @@
 #include "gtk_bridge.h"
 #include "input_prefs.h"
 #include "logout.h"
+#include "portal_bus.h"
 #include "power_source.h"
+#include "remote_desktop_portal.h"
 #include "screensaver_service.h"
 #include "session_delegate.h"
 #include "session_export.h"
@@ -32,6 +34,8 @@ struct xfce_environment {
     dispatcher *dispatcher;
     keymap_store *keymap;
     shortcuts_portal *portal;
+    remote_desktop_portal *remote_desktop;
+    portal_bus *portal_bus;
     power_source *power;
     screensaver_service *screensaver;
     gtk_bridge *bridge;
@@ -59,6 +63,8 @@ static void notify_settings(xfce_environment *environment, unsigned flags);
 static void on_style_changed(void *self);
 static void on_session_ended(void *self);
 static void on_app_shortcuts_changed(void *self);
+static void on_remote_input_active(void *self, bool active);
+static void on_remote_input(void *self, const remote_input_event *event);
 static void on_power_source_changed(void *self);
 static uint32_t display_off_ms_of(void *self);
 static bool idle_inhibited_of(void *self);
@@ -88,6 +94,8 @@ xfce_environment *xfce_environment_create(const xfce_listener *listener)
     dispatch_target target = { .self = environment, .run = on_dispatch };
     bridge_listener bridge_listener = { .self = environment, .style_changed = on_style_changed };
     shortcuts_portal_listener portal_listener = { environment, on_app_shortcuts_changed };
+    remote_desktop_listener remote_listener = { environment, on_remote_input_active,
+                                                on_remote_input };
     power_source_listener power_listener = { environment, on_power_source_changed };
     screensaver_listener screensaver_listener = { environment, on_power_source_changed,
                                                   on_screensaver_activity };
@@ -100,6 +108,12 @@ xfce_environment *xfce_environment_create(const xfce_listener *listener)
     environment->bridge = gtk_bridge_create(&bridge_listener);
     environment->dialogs = terminate_dialogs_create();
     environment->portal = shortcuts_portal_create(&portal_listener);
+    environment->remote_desktop = remote_desktop_portal_create(&remote_listener);
+    portal_backend backends[] = {
+        { environment->portal, shortcuts_portal_attach },
+        { environment->remote_desktop, remote_desktop_portal_attach },
+    };
+    environment->portal_bus = portal_bus_create(backends, G_N_ELEMENTS(backends));
     environment->power = power_source_create(&power_listener);
     environment->screensaver = screensaver_service_create(&screensaver_listener);
     settings_store_missing_defaults(channels_get(environment->channels, CHANNEL_XFWM4));
@@ -112,6 +126,8 @@ void xfce_environment_destroy(xfce_environment *environment)
 {
     session_launch_destroy(environment->session);
     session_delegate_destroy(environment->delegate);
+    portal_bus_destroy(environment->portal_bus);
+    remote_desktop_portal_destroy(environment->remote_desktop);
     shortcuts_portal_destroy(environment->portal);
     power_source_destroy(environment->power);
     screensaver_service_destroy(environment->screensaver);
@@ -399,6 +415,26 @@ static void on_app_shortcuts_changed(void *self)
     xfce_environment *environment = self;
 
     notify(environment, environment->listener.shortcuts_changed);
+}
+
+static void on_remote_input_active(void *self, bool active)
+{
+    xfce_environment *environment = self;
+    const xfce_listener *listener = &environment->listener;
+
+    if (listener->remote_input_active) {
+        listener->remote_input_active(listener->self, active);
+    }
+}
+
+static void on_remote_input(void *self, const remote_input_event *event)
+{
+    xfce_environment *environment = self;
+    const xfce_listener *listener = &environment->listener;
+
+    if (listener->remote_input) {
+        listener->remote_input(listener->self, event);
+    }
 }
 
 static void notify(xfce_environment *environment, void (*callback)(void *self))

@@ -36,6 +36,7 @@ compositor_pure_tests = {
   'x11_scale': ['../src/xwayland/x11_scale.c'],
   'x11_emulated_mode': ['../src/xwayland/x11_emulated_mode.c', '../src/xwayland/x11_scale.c'],
   'pointer_warp': ['../src/input/pointer_warp.c'],
+  'remote_point': ['../src/input/remote_point.c'],
 }
 
 foreach name, sources : compositor_pure_tests
@@ -58,6 +59,10 @@ compositor_unit_tests = {
   'layout_names': {
     'sources': ['../src/input/layout_names.c'],
     'deps': [check_dep, wm_core_dep, cairo_dep],
+  },
+  'remote_keys': {
+    'sources': ['../src/input/remote_keys.c'],
+    'deps': [check_dep, xkbcommon_dep],
   },
   'input_mapping': {
     'sources': ['../src/input/input_mapping.c'],

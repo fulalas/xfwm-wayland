@@ -150,6 +150,16 @@ void compositor_lock_keyboard_group(compositor *c, uint32_t group)
     seat_lock_keyboard_group(c->seat, group);
 }
 
+void compositor_set_remote_input(compositor *c, bool active)
+{
+    seat_set_remote_input(c->seat, active);
+}
+
+void compositor_remote_input(compositor *c, const remote_input_event *event)
+{
+    seat_remote_input(c->seat, event);
+}
+
 bool compositor_watch_fd(compositor *c, int fd, compositor_fd_ready ready, void *data)
 {
     if (c->watched_fd != NULL) {

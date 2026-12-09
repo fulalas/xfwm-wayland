@@ -39,7 +39,6 @@ static void handle_keyboard_grab_begin(struct wl_listener *listener, void *data)
 static void handle_keyboard_grab_end(struct wl_listener *listener, void *data);
 static void release_presses(seat *seat);
 static void release_device_presses(seat *seat, struct wlr_input_device *device);
-static void add_device(seat *seat, struct wlr_input_device *device);
 static input_device *track_device(seat *seat, struct wlr_input_device *device);
 static void free_device(input_device *device);
 static void configure_pointer(input_device *device);
@@ -142,6 +141,16 @@ void seat_reload_prefs(seat *s)
 void seat_lock_keyboard_group(seat *s, uint32_t group)
 {
     keyboards_lock_group(s->keyboards, group);
+}
+
+void seat_set_remote_input(seat *s, bool active)
+{
+    remote_input_set_active(s->remote_input, active);
+}
+
+void seat_remote_input(seat *s, const remote_input_event *event)
+{
+    remote_input_send(s->remote_input, event);
 }
 
 input_route seat_input_route(const seat *s)
@@ -289,16 +298,18 @@ static bool seat_create_modules(seat *s)
     s->constraints = constraints_create(s);
     s->selection = selection_create(s);
     s->virtual_input = virtual_input_create(s);
+    s->remote_input = remote_input_create(s);
     s->surface_watch = surface_watch_create(s);
     return s->image != NULL && s->keyboards != NULL && s->shortcuts != NULL &&
            s->pointer != NULL && s->touch != NULL && s->tablet != NULL && s->absolute != NULL &&
            s->gestures != NULL && s->constraints != NULL && s->selection != NULL &&
-           s->virtual_input != NULL && s->surface_watch != NULL;
+           s->virtual_input != NULL && s->remote_input != NULL && s->surface_watch != NULL;
 }
 
 static void seat_destroy_modules(seat *s)
 {
     surface_watch_destroy(s->surface_watch);
+    remote_input_destroy(s->remote_input);
     virtual_input_destroy(s->virtual_input);
     selection_destroy(s->selection);
     constraints_destroy(s->constraints);
@@ -315,7 +326,7 @@ static void seat_destroy_modules(seat *s)
 static void handle_new_input(struct wl_listener *listener, void *data)
 {
     seat *s = wl_container_of(listener, s, new_input);
-    add_device(s, data);
+    seat_add_device(s, data);
 }
 
 static void handle_device_destroy(struct wl_listener *listener, void *data)
@@ -377,7 +388,7 @@ static void release_device_presses(seat *s, struct wlr_input_device *device)
     }
 }
 
-static void add_device(seat *s, struct wlr_input_device *device)
+void seat_add_device(seat *s, struct wlr_input_device *device)
 {
     tablet_input_add(s->tablet, device);
     switch (device->type) {

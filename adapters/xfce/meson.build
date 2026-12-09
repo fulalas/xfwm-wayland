@@ -31,6 +31,7 @@ xfce_logic = static_library(
     'src/session_manager.c',
     'src/pointer_choices.c',
     'src/pointer_resolve.c',
+    'src/remote_desktop_calls.c',
     'src/session_vars.c',
     'src/setting_source.c',
     'src/shortcut_defaults.c',
@@ -77,7 +78,10 @@ xfce_lib = static_library(
     'src/input_prefs.c',
     'src/logout.c',
     'src/name_watches.c',
+    'src/portal_bus.c',
+    'src/portal_session.c',
     'src/power_source.c',
+    'src/remote_desktop_portal.c',
     'src/screensaver_service.c',
     'src/session_delegate.c',
     'src/session_export.c',
@@ -103,7 +107,7 @@ xfce_dep = declare_dependency(
   dependencies: xfce_deps,
 )
 
-xfce_tests = ['accelerator', 'app_shortcuts', 'accessibility', 'config', 'display_off', 'displays', 'input', 'layout_sync', 'pointer_prefs', 'protocol', 'session', 'shortcuts', 'window_rules', 'workspace_rows']
+xfce_tests = ['accelerator', 'app_shortcuts', 'accessibility', 'config', 'display_off', 'displays', 'input', 'layout_sync', 'pointer_prefs', 'protocol', 'remote_desktop', 'session', 'shortcuts', 'window_rules', 'workspace_rows']
 
 foreach name : xfce_tests
   test(

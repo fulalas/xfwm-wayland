@@ -21,6 +21,8 @@ static void on_window_rules_changed(void *self);
 static void on_shortcuts_changed(void *self);
 static void on_input_changed(void *self);
 static void on_keyboard_group_requested(void *self, uint32_t group);
+static void on_remote_input_active(void *self, bool active);
+static void on_remote_input(void *self, const remote_input_event *event);
 static void on_displays_changed(void *self);
 static void on_x11_settings_changed(void *self);
 static void on_power_changed(void *self);
@@ -134,6 +136,8 @@ static xfce_listener xfce_listener_for(app *app)
         .shortcuts_changed = on_shortcuts_changed,
         .input_changed = on_input_changed,
         .keyboard_group_requested = on_keyboard_group_requested,
+        .remote_input_active = on_remote_input_active,
+        .remote_input = on_remote_input,
         .displays_changed = on_displays_changed,
         .x11_settings_changed = on_x11_settings_changed,
         .power_changed = on_power_changed,
@@ -254,6 +258,20 @@ static void on_keyboard_group_requested(void *self, uint32_t group)
     app *app = self;
 
     compositor_lock_keyboard_group(app->compositor, group);
+}
+
+static void on_remote_input_active(void *self, bool active)
+{
+    app *app = self;
+
+    compositor_set_remote_input(app->compositor, active);
+}
+
+static void on_remote_input(void *self, const remote_input_event *event)
+{
+    app *app = self;
+
+    compositor_remote_input(app->compositor, event);
 }
 
 static void on_displays_changed(void *self)

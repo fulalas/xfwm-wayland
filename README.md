@@ -15,8 +15,9 @@ It supports:
 * Xfce display profiles, fractional scaling and multiple monitors
 * Alt+Tab with window previews, the window menu, snapping, tiling, zoom,
   shadows and opacity
-* screenshots and screen sharing (through `xdg-desktop-portal-wlr`),
-  touchscreens, drawing tablets and VR headsets
+* screenshots, screen sharing (through `xdg-desktop-portal-wlr`) and remote
+  control (AnyDesk, RustDesk, TeamViewer), touchscreens, drawing tablets and
+  VR headsets
 * restoring window size and position for programs that support it
 * window rules, set from scripts through `xfconf`
 * 69 languages
@@ -192,6 +193,19 @@ Other
   `<sysconfdir>/xdg/xdg-desktop-portal-wlr/XFCE` to
   `/etc/xdg/xdg-desktop-portal-wlr/`, since `xdg-desktop-portal-wlr` only
   looks there and in `~/.config`.
+* Remote control programs get the mouse and keyboard through the
+  RemoteDesktop portal, without asking, like screen sharing. The screen still
+  comes from `xdg-desktop-portal-wlr`, passed through `xfwm-wayland`, so both
+  portals must be sent to it. Copy
+  `/usr/share/xdg-desktop-portal/xfce-portals.conf` to
+  `/etc/xdg-desktop-portal/` (or `~/.config/xdg-desktop-portal/` for one
+  user), so updates don't overwrite it, and add:
+  ```ini
+  org.freedesktop.impl.portal.ScreenCast=xfwm-wayland;
+  org.freedesktop.impl.portal.RemoteDesktop=xfwm-wayland;
+  ```
+  Xfce on X11 reads the same file, but loses nothing: its screen sharing
+  doesn't go through these portals.
 
 ## Scaling
 
