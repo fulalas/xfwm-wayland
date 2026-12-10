@@ -128,8 +128,7 @@ Screen
 
 Input
 
-* The cursor is drawn at the exact size set. SVG cursor themes stay smooth;
-  others scale their nearest size without smoothing, like X11.
+* The cursor is drawn at the exact size set. SVG cursor themes stay smooth.
 * Touchscreen and tablet calibration uses `libinput_Calibration_Matrix`
   instead of `Coordinate_Transformation_Matrix`.
 * Programs get global shortcuts through the GlobalShortcuts portal. Only
@@ -170,7 +169,13 @@ Other
 * `--compositor on|off|auto` and `--vblank` override the settings until they
   change or the next login, like `xfwm4`. `--replace` is ignored.
 * Remote control programs get the mouse and keyboard through the
-  RemoteDesktop portal, without asking, like screen sharing.
+  RemoteDesktop portal, without asking, like screen sharing. Copy
+  `/usr/share/xdg-desktop-portal/xfce-portals.conf` to
+  `/etc/xdg-desktop-portal/` and add:
+  ```ini
+  org.freedesktop.impl.portal.ScreenCast=xfwm-wayland;
+  org.freedesktop.impl.portal.RemoteDesktop=xfwm-wayland;
+  ```
 * Screen sharing shares the monitor of the focused window, without asking. To
   share another monitor, create or edit `~/.config/xdg-desktop-portal-wlr/config`:
   ```ini
