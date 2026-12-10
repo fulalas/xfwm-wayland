@@ -110,8 +110,8 @@ Although it works with `xfwm4`, [xfwm4-gl](https://github.com/fulalas/xfwm4-gl) 
 
 Screen
 
-* **Enable HDR** (new): HDR10. Requires Vulkan. Running programs may need a
-  restart.
+* **Enable HDR** (new): turns on HDR10 using Vulkan. Running programs may
+  need a restart.
   **HDR brightness** (50% to 200%) scales everything. Night-light programs
   override it while running.
 * **Use the GPU for compositing** applies at the next login. Compositing can't
@@ -169,6 +169,8 @@ Other
   run as root (`-Dsetcap=false` skips it).
 * `--compositor on|off|auto` and `--vblank` override the settings until they
   change or the next login, like `xfwm4`. `--replace` is ignored.
+* Remote control programs get the mouse and keyboard through the
+  RemoteDesktop portal, without asking, like screen sharing.
 * Screen sharing shares the monitor of the focused window, without asking. To
   share another monitor, create or edit `~/.config/xdg-desktop-portal-wlr/config`:
   ```ini
@@ -180,8 +182,6 @@ Other
   `<sysconfdir>/xdg/xdg-desktop-portal-wlr/XFCE` to
   `/etc/xdg/xdg-desktop-portal-wlr/`, since `xdg-desktop-portal-wlr` only
   looks there and in `~/.config`.
-* Remote control programs get the mouse and keyboard through the
-  RemoteDesktop portal, without asking, like screen sharing.
 
 ## Scaling
 
@@ -192,8 +192,8 @@ everything is scaled with the Scale value in the Display settings:
 
 X11 programs draw at full resolution and scale themselves, so they also stay
 sharp. `Xft.dpi` and the X11 DPI setting become 96 × the largest output scale,
-which GTK and Qt programs follow. On outputs with a lower scale, X11 programs
-are shrunk. Running programs may need a restart after the scale changes.
+which GTK and Qt programs follow. Running programs may need a restart after
+the scale changes.
 
 Icons and the mouse cursor may have different sizes compared to X11 with a
 similar font DPI. That's expected.
