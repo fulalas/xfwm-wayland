@@ -65,11 +65,7 @@ ones, listed by [wayland-protocols-table](https://absurdlysuspicious.github.io/w
     sudo ninja -C build install
 
 Installing as root lets `xfwm-wayland-realtime` raise the compositor's
-priority, so the screen stays smooth when the system is busy. To skip
-this, add `-Dsetcap=false` to `meson setup`. The helper only checks which
-program asks, so any local user can use it to run their own code at
-realtime priority (for example with `LD_PRELOAD`). Skip it on shared
-machines.
+priority, so the screen stays smooth when the system is busy.
 
 Needs:    
 - meson >= 1.0
@@ -114,9 +110,8 @@ Although it works with `xfwm4`, [xfwm4-gl](https://github.com/fulalas/xfwm4-gl) 
 
 Screen
 
-* **Enable HDR** (new): HDR10 on monitors that support it. Switches to Vulkan
-  or stays off if Vulkan can't drive the screens. Running programs may need
-  a restart.
+* **Enable HDR** (new): HDR10. Requires Vulkan. Running programs may need a
+  restart.
   **HDR brightness** (50% to 200%) scales everything. Night-light programs
   override it while running.
 * **Use the GPU for compositing** applies at the next login. Compositing can't
@@ -149,23 +144,15 @@ Input
 * Programs keep the screen on through Wayland's idle inhibit or
   `org.freedesktop.ScreenSaver` (xfwm-wayland provides it when no screensaver
   does). X11's own screensaver calls don't work through `Xwayland`.
-* X11 programs with global hotkeys (e.g. Audacious) still get those keys when
-  a Wayland window has focus. Typed text isn't shared.
-* `Xwayland` starts when an X11 program needs it and exits when idle. Each
-  start lets root X11 programs in and runs the executable files in
+* X11 programs with global hotkeys (e.g. Audacious) work out of the box.
+* `Xwayland` runs the executable files in
   `/etc/xdg/xfwm-wayland/xwayland-startup.d/` with `DISPLAY` set (for
-  `xrdb`, `xset`, etc.). With a prefix other than `/usr`, the folder is
-  `<sysconfdir>/xdg/xfwm-wayland/xwayland-startup.d/`. Scripts get no input
-  (`/dev/null`). If wlroots has the PorteuX patch that adds
-  `wlr_xwayland_hold_clients`, X11 programs wait up to 2 seconds for them to
-  finish. Without it, the program that starts `Xwayland` may connect before
-  that, so a root X11 program can fail on its first try.
+  `xrdb`, `xset`, etc.).
 
 Windows
 
-* Sessions use the Wayland protocol instead of the X11 session manager:
-  programs that support it get their size, position, state and workspace
-  back. They're kept 90 days in `~/.local/state/xfwm-wayland/sessions`.
+* Programs that support it get their size, position, state and workspace
+  back.
 * Programs are registered with xfce4-session, so it starts autostart
   programs without an 8 second wait. This needs xfce4-session started directly
   by `xfwm-wayland` (the default), not through a script.
@@ -194,18 +181,7 @@ Other
   `/etc/xdg/xdg-desktop-portal-wlr/`, since `xdg-desktop-portal-wlr` only
   looks there and in `~/.config`.
 * Remote control programs get the mouse and keyboard through the
-  RemoteDesktop portal, without asking, like screen sharing. The screen still
-  comes from `xdg-desktop-portal-wlr`, passed through `xfwm-wayland`, so both
-  portals must be sent to it. Copy
-  `/usr/share/xdg-desktop-portal/xfce-portals.conf` to
-  `/etc/xdg-desktop-portal/` (or `~/.config/xdg-desktop-portal/` for one
-  user), so updates don't overwrite it, and add:
-  ```ini
-  org.freedesktop.impl.portal.ScreenCast=xfwm-wayland;
-  org.freedesktop.impl.portal.RemoteDesktop=xfwm-wayland;
-  ```
-  Xfce on X11 reads the same file, but loses nothing: its screen sharing
-  doesn't go through these portals.
+  RemoteDesktop portal, without asking, like screen sharing.
 
 ## Scaling
 
