@@ -46,7 +46,6 @@ bool seat_is_input_serial(const seat *seat, uint32_t serial);
 void seat_release_touch_and_pen(seat *seat);
 
 void seat_set_core_cursor(seat *seat, wm_cursor_shape shape);
-void seat_set_busy(seat *seat, bool busy);
 void seat_refresh_cursor(seat *seat);
 void seat_warp(seat *seat, wm_point point);
 void seat_warp_on_surface(seat *seat, double x, double y, double sx, double sy);

@@ -33,8 +33,6 @@ struct cursor_image {
     wm_cursor_shape core_shape;
     const char *client_shape;
     bool client_mode;
-    bool busy;
-    bool showing_busy;
     bool drag_cursor_from_source;
     int32_t drag_action;
     cursor_surface client;
@@ -53,11 +51,9 @@ static void refresh_scalable(cursor_image *image, int size, double scale);
 static void close_scalable(cursor_image *image);
 static void apply_current(cursor_image *image);
 static void apply_core_shape(cursor_image *image);
-static void apply_shape(cursor_image *image, wm_cursor_shape shape);
 static void show_names(cursor_image *image, cursor_name_list names);
 static bool shows_drag_action(const cursor_image *image);
 static void apply_client(cursor_image *image);
-static bool busy_over_client(const cursor_image *image);
 static void remember_surface(cursor_image *image, const cursor_surface *surface);
 static void handle_client_surface_destroy(struct wl_listener *listener, void *data);
 static void apply_client_shape(cursor_image *image);
@@ -125,13 +121,11 @@ void cursor_image_reload(cursor_image *image)
     close_scalable(image);
     xcursor_cache_destroy(image->xcursors);
     image->xcursors = load_theme(&image->prefs);
-    image->showing_busy = false;
     apply_current(image);
 }
 
 void cursor_image_refresh(cursor_image *image)
 {
-    image->showing_busy = false;
     apply_current(image);
 }
 
@@ -156,16 +150,6 @@ void cursor_image_use_core(cursor_image *image)
     if (image->client_mode && !drag_active(image)) {
         image->client_mode = false;
         apply_core_shape(image);
-    }
-}
-
-void cursor_image_set_busy(cursor_image *image, bool busy)
-{
-    if (image->busy != busy) {
-        image->busy = busy;
-        if (image->client_mode) {
-            apply_current(image);
-        }
     }
 }
 
@@ -265,7 +249,6 @@ static void close_scalable(cursor_image *image)
 static void apply_current(cursor_image *image)
 {
     if (shows_drag_action(image)) {
-        image->showing_busy = false;
         show_names(image, cursor_names_for_drag_action((uint32_t) image->drag_action));
     } else if (image->client_mode) {
         apply_client(image);
@@ -276,36 +259,18 @@ static void apply_current(cursor_image *image)
 
 static void apply_core_shape(cursor_image *image)
 {
-    apply_shape(image, image->core_shape);
+    show_names(image, cursor_names_for_shape(image->core_shape));
 }
 
 static void apply_client(cursor_image *image)
 {
-    if (busy_over_client(image)) {
-        if (!image->showing_busy) {
-            apply_shape(image, WM_CURSOR_BUSY);
-        }
-        return;
-    }
     if (image->client_shape != NULL) {
         apply_client_shape(image);
         return;
     }
-    image->showing_busy = false;
     cursor_sprite_stop(image->sprite);
     wlr_cursor_set_surface(image->seat->cursor, image->client.surface, image->client.hotspot_x,
                            image->client.hotspot_y);
-}
-
-static bool busy_over_client(const cursor_image *image)
-{
-    if (!image->busy || drag_active(image)) {
-        return false;
-    }
-    if (image->client_shape != NULL) {
-        return strcmp(image->client_shape, "default") == 0;
-    }
-    return image->client.surface != NULL;
 }
 
 static void remember_surface(cursor_image *image, const cursor_surface *surface)
@@ -324,12 +289,6 @@ static void handle_client_surface_destroy(struct wl_listener *listener, void *da
     cursor_image *image = wl_container_of(listener, image, client_surface_destroy);
     listener_disconnect(&image->client_surface_destroy);
     image->client.surface = NULL;
-}
-
-static void apply_shape(cursor_image *image, wm_cursor_shape shape)
-{
-    image->showing_busy = shape == WM_CURSOR_BUSY;
-    show_names(image, cursor_names_for_shape(shape));
 }
 
 static void show_names(cursor_image *image, cursor_name_list names)
@@ -376,10 +335,9 @@ static void handle_request_set_shape(struct wl_listener *listener, void *data)
 
 static void apply_client_shape(cursor_image *image)
 {
-    image->showing_busy = false;
     cursor_theme_view view = theme_view(image);
     if (!cursor_sprite_show(image->sprite, &view, image->client_shape)) {
-        apply_shape(image, WM_CURSOR_DEFAULT);
+        show_names(image, cursor_names_for_shape(WM_CURSOR_DEFAULT));
     }
 }
 

@@ -136,7 +136,6 @@ bool cursor_image_tablet_accepts(const struct wlr_tablet_v2_tablet_tool *tool,
 void cursor_image_set_core_shape(cursor_image *image, wm_cursor_shape shape);
 void cursor_image_use_core(cursor_image *image);
 void cursor_image_use_client(cursor_image *image);
-void cursor_image_set_busy(cursor_image *image, bool busy);
 void cursor_image_drag_started(cursor_image *image);
 void cursor_image_show_drag_action(cursor_image *image, uint32_t action);
 struct xcursor_cache *cursor_image_xcursors(const cursor_image *image);
