@@ -134,6 +134,19 @@ test(
 )
 
 test(
+  'xfce_remote_desktop_portal',
+  executable(
+    'test_xfce_remote_desktop_portal',
+    'tests/test_remote_desktop_portal.c',
+    objects: xfce_lib.extract_objects('src/remote_desktop_portal.c', 'src/name_watches.c',
+                                      'src/portal_session.c'),
+    include_directories: [xfce_inc, include_directories('src')],
+    link_with: xfce_logic,
+    dependencies: [check_dep, glib_dep, xfce_gio_dep],
+  ),
+)
+
+test(
   'xfce_x11_settings',
   executable(
     'test_xfce_x11_settings',

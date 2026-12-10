@@ -474,6 +474,8 @@ static void on_forwarded(GObject *source, GAsyncResult *result, gpointer data)
 
     if (g_error_matches(error, G_IO_ERROR, G_IO_ERROR_CANCELLED)) {
         g_error_free(error);
+        g_dbus_method_invocation_return_error_literal(call->invocation, G_DBUS_ERROR,
+                                                      G_DBUS_ERROR_FAILED, "The portal closed");
         pending_free(call);
         return;
     }
@@ -484,17 +486,16 @@ static void on_forwarded(GObject *source, GAsyncResult *result, gpointer data)
     if (session != NULL && call->kind == FORWARD_START_REMOTE) {
         session->state = REMOTE_IDLE;
     }
-    GDBusMethodInvocation *invocation = g_object_ref(call->invocation);
     if (reply == NULL) {
         g_dbus_error_strip_remote_error(error);
-        g_dbus_method_invocation_take_error(invocation, error);
+        g_dbus_method_invocation_take_error(call->invocation, error);
     } else {
         guint32 response = 0;
         GVariant *results = NULL;
         g_variant_get(reply, "(u@a{sv})", &response, &results);
         GVariant *answer = response == RESPONSE_SUCCESS ? finish_forward(call, session, results)
                                                         : NULL;
-        g_dbus_method_invocation_return_value(invocation, answer != NULL ? answer : reply);
+        g_dbus_method_invocation_return_value(call->invocation, answer != NULL ? answer : reply);
         g_variant_unref(results);
         g_variant_unref(reply);
     }
