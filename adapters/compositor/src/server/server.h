@@ -19,6 +19,7 @@ typedef struct shadow_cache shadow_cache;
 typedef struct toplevel_icons toplevel_icons;
 typedef struct idle idle;
 typedef struct foreign_toplevels foreign_toplevels;
+typedef struct window_menus window_menus;
 typedef struct toplevel_capture toplevel_capture;
 typedef struct workspace_protocol workspace_protocol;
 typedef struct activation activation;
@@ -116,6 +117,7 @@ struct compositor {
     toplevel_icons *toplevel_icons;
     idle *idle;
     foreign_toplevels *foreign_toplevels;
+    window_menus *window_menus;
     toplevel_capture *toplevel_capture;
     workspace_protocol *workspaces;
     activation *activation;

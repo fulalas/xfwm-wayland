@@ -3,6 +3,7 @@
 #include "input/device_list.h"
 #include "output/displays.h"
 #include "output/drm_lease.h"
+#include "toplevel/window_menu.h"
 #include "toplevel/foreign_toplevel.h"
 #include "input/idle.h"
 #include "shell/layer_shell.h"
@@ -64,6 +65,7 @@ bool server_modules_create(compositor *c)
         return false;
     }
     c->foreign_toplevels = require(&ready, foreign_toplevels_create(c));
+    c->window_menus = window_menus_create(c);
     c->toplevel_capture = require(&ready, toplevel_capture_create(c));
     c->toplevel_drags = require(&ready, toplevel_drags_create(c));
     c->workspaces = require(&ready, workspace_protocol_create(c));
@@ -108,6 +110,7 @@ void server_modules_destroy(compositor *c)
     DESTROY_AND_CLEAR(c->workspaces, workspace_protocol_destroy);
     DESTROY_AND_CLEAR(c->toplevel_drags, toplevel_drags_destroy);
     DESTROY_AND_CLEAR(c->toplevel_capture, toplevel_capture_destroy);
+    DESTROY_AND_CLEAR(c->window_menus, window_menus_destroy);
     DESTROY_AND_CLEAR(c->foreign_toplevels, foreign_toplevels_destroy);
     DESTROY_AND_CLEAR(c->idle, idle_destroy);
     DESTROY_AND_CLEAR(c->zoom, zoom_destroy);

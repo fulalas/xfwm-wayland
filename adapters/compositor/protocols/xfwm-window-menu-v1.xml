@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="xfwm_window_menu_v1">
+  <interface name="xfwm_window_menu_v1" version="1">
+    <description summary="menu of the focused window">
+      Sent right after binding, on every focus change and when the focused
+      window changes its title or app_id. service and object_path locate the
+      window's com.canonical.dbusmenu menu, or are null when the window has
+      none or its address is too long (service over 255 bytes or object_path
+      over 1024 bytes). pid is 0 when unknown. x11_window is the X11 window id
+      of an Xwayland window, 0 for Wayland windows.
+    </description>
+    <request name="destroy" type="destructor"/>
+    <event name="focused">
+      <arg name="app_id" type="string" allow-null="true"/>
+      <arg name="title" type="string" allow-null="true"/>
+      <arg name="pid" type="uint"/>
+      <arg name="service" type="string" allow-null="true"/>
+      <arg name="object_path" type="string" allow-null="true"/>
+      <arg name="x11_window" type="uint"/>
+    </event>
+    <event name="unfocused"/>
+  </interface>
+</protocol>

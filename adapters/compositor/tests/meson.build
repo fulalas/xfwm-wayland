@@ -120,6 +120,25 @@ compositor_unit_tests += {
   },
 }
 
+window_menu_client_headers = []
+foreach protocol : ['appmenu', 'xfwm-window-menu-v1']
+  window_menu_client_headers += custom_target(
+    'test-' + protocol + '-client-protocol.h',
+    input: '../protocols/' + protocol + '.xml',
+    output: protocol + '-client-protocol.h',
+    command: [wayland_scanner, 'client-header', '@INPUT@', '@OUTPUT@'],
+  )
+endforeach
+compositor_unit_tests += {
+  'window_menu': {
+    'sources': ['../src/toplevel/window_menu.c', 'window_menu_test_client.c',
+                '../src/util/listener.c', '../src/util/resource.c',
+                toplevel_protocol_files, window_menu_client_headers],
+    'deps': [check_dep, wlroots_dep, wayland_server_dep, wayland_client_dep, glib_dep, cairo_dep],
+    'c_args': compositor_c_args,
+  },
+}
+
 foreach name, unit : compositor_unit_tests
   test(
     'compositor_' + name,

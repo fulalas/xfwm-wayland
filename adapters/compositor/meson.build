@@ -84,6 +84,8 @@ foreach protocol : [
   'xfce-accessibility-private-v1',
   'wlr-foreign-toplevel-management-unstable-v1',
   'ext-workspace-v1',
+  'appmenu',
+  'xfwm-window-menu-v1',
 ]
   foreach kind : [['server-header', '-protocol.h'], ['private-code', '-protocol.c']]
     toplevel_protocol_files += custom_target(
@@ -337,6 +339,7 @@ compositor_sources = files(
   'src/shell/view_query.c',
   'src/input/virtual_input.c',
   'src/toplevel/window_capture_source.c',
+  'src/toplevel/window_menu.c',
   'src/workspace/workspace_protocol.c',
   'src/xwayland/x11_access.c',
   'src/xwayland/x11_atoms.c',
