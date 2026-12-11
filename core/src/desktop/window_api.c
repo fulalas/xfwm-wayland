@@ -12,14 +12,14 @@ static void refresh_type(wm_desktop *desktop, wm_window *window);
 
 void wm_window_set_title(wm_desktop *desktop, wm_window *window, const char *title)
 {
-    window_set_title(window, title);
+    rules_set_text(desktop, window, window_set_title, title);
     window->decor_valid = false;
     present_flush(desktop);
 }
 
 void wm_window_set_app_id(wm_desktop *desktop, wm_window *window, const char *app_id)
 {
-    window_set_app_id(window, app_id);
+    rules_set_text(desktop, window, window_set_app_id, app_id);
     present_flush(desktop);
 }
 

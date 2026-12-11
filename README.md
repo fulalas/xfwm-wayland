@@ -257,9 +257,9 @@ similar font DPI. That's expected.
 ## Window rules
 
 Rules live in the `xfwm4` channel under `/window-rules/<n>/` and apply when a
-window opens or a rule changes. Higher `<n>` wins. A rule needs `title` or
-`app_id` (X11: class from `xprop WM_CLASS`), matched `exact` (default) or by
-`glob` with `match`.
+window opens, first matches after a title or `app_id` change, or a rule
+changes. Higher `<n>` wins. A rule needs `title` or `app_id` (X11: class from
+`xprop WM_CLASS`), matched `exact` (default) or by `glob` with `match`.
 
 Properties: `position` (`top-left` … `bottom-right`, `center`), `margin` (px),
 `output` (e.g. `DP-1`), `workspace` (from 1), `above`, `skip_taskbar`,

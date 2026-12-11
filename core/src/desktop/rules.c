@@ -17,6 +17,8 @@ static rule_set copy_rules(const wm_window_rule *rules, size_t count);
 static wm_window_rule copy_rule(const wm_window_rule *rule);
 static void free_rule(wm_window_rule *rule);
 static window_list windows_hit_by_change(const wm_desktop *desktop, const rule_set *old);
+static bool matches_new_rule(const rule_set *set, const rule_set *before,
+                             const wm_window *window);
 static bool contains_rule(const rule_set *set, const wm_window_rule *rule);
 static bool rules_equal(const wm_window_rule *a, const wm_window_rule *b);
 static bool switches_equal(wm_rule_switch a, wm_rule_switch b);
@@ -51,6 +53,7 @@ void wm_desktop_set_window_rules(wm_desktop *desktop, const wm_window_rule *rule
     for (size_t i = 0; i < targets.count; i++) {
         wm_window_rule effect = live_effect(&desktop->rules, &old, targets.items[i]);
         apply_live(desktop, targets.items[i], &effect);
+        targets.items[i]->ruled = true;
     }
     window_list_free(&targets);
     rules_free(&old);
@@ -59,6 +62,7 @@ void wm_desktop_set_window_rules(wm_desktop *desktop, const wm_window_rule *rule
 
 void rules_apply_to_new(wm_desktop *desktop, wm_window *window)
 {
+    window->ruled = matches_new_rule(&desktop->rules, &(rule_set) {NULL, 0}, window);
     wm_window_rule effect = effect_for(&desktop->rules, NULL, window);
     apply_states(desktop, window, &effect);
     if (effect.no_focus.is_set) {
@@ -68,6 +72,17 @@ void rules_apply_to_new(wm_desktop *desktop, wm_window *window)
         window->workspace = effect.workspace;
     }
     place_new(desktop, window, &effect);
+}
+
+void rules_set_text(wm_desktop *desktop, wm_window *window,
+                    void (*set)(wm_window *window, const char *text), const char *text)
+{
+    set(window, text);
+    if (!window->ruled && matches_new_rule(&desktop->rules, &(rule_set) {NULL, 0}, window)) {
+        window->ruled = true;
+        wm_window_rule effect = effect_for(&desktop->rules, NULL, window);
+        apply_live(desktop, window, &effect);
+    }
 }
 
 void rules_free(rule_set *set)
@@ -118,20 +133,23 @@ static void free_rule(wm_window_rule *rule)
 static window_list windows_hit_by_change(const wm_desktop *desktop, const rule_set *old)
 {
     window_list hit = {NULL, 0, 0};
-    const rule_set *current = &desktop->rules;
-    for (size_t r = 0; r < current->count; r++) {
-        const wm_window_rule *rule = &current->items[r];
-        if (contains_rule(old, rule)) {
-            continue;
-        }
-        for (size_t w = 0; w < desktop->stack.count; w++) {
-            wm_window *window = desktop->stack.items[w];
-            if (!window_list_contains(&hit, window) && rule_matches(rule, window)) {
-                window_list_append(&hit, window);
-            }
+    for (size_t w = 0; w < desktop->stack.count; w++) {
+        if (matches_new_rule(&desktop->rules, old, desktop->stack.items[w])) {
+            window_list_append(&hit, desktop->stack.items[w]);
         }
     }
     return hit;
+}
+
+static bool matches_new_rule(const rule_set *set, const rule_set *before,
+                             const wm_window *window)
+{
+    for (size_t i = 0; i < set->count; i++) {
+        if (!contains_rule(before, &set->items[i]) && rule_matches(&set->items[i], window)) {
+            return true;
+        }
+    }
+    return false;
 }
 
 static bool contains_rule(const rule_set *set, const wm_window_rule *rule)

@@ -332,6 +332,61 @@ static void test_workspace_above_and_skip_taskbar(void)
     wm_desktop_destroy(desktop);
 }
 
+static void test_rule_applies_when_title_starts_matching(void)
+{
+    fake_world world;
+    wm_desktop *desktop = desktop_with_panel(&world);
+    wm_window_rule rule = rule_for_app(NULL, WM_ANCHOR_TOP_LEFT, 0);
+    rule.title = "Picture?in?[Pp]icture";
+    rule.match = WM_MATCH_GLOB;
+    rule.above = (wm_rule_switch) {true, true};
+    wm_desktop_set_window_rules(desktop, &rule, 1);
+    wm_window_desc desc = fake_desc(1, (wm_rect) {300, 200, 400, 300});
+    desc.title = "Firefox";
+    wm_window *window = wm_window_map(desktop, &desc);
+    CHECK(!wm_window_current_view(window).above);
+    wm_window_set_title(desktop, window, "Picture-in-Picture");
+    CHECK(wm_window_current_view(window).above);
+    CHECK_INT_EQ(0, frame_of(window).x);
+    CHECK_INT_EQ(0, frame_of(window).y);
+    wm_desktop_destroy(desktop);
+}
+
+static void test_rule_applies_when_app_id_starts_matching(void)
+{
+    fake_world world;
+    wm_desktop *desktop = desktop_with_panel(&world);
+    wm_window_rule rule = rule_for_app("late", WM_ANCHOR_NONE, 0);
+    rule.above = (wm_rule_switch) {true, true};
+    wm_desktop_set_window_rules(desktop, &rule, 1);
+    wm_window *window = fake_map(desktop, 1, (wm_rect) {0, 0, 400, 300});
+    CHECK(!wm_window_current_view(window).above);
+    wm_window_set_app_id(desktop, window, "late");
+    CHECK(wm_window_current_view(window).above);
+    wm_desktop_destroy(desktop);
+}
+
+static void test_rule_applies_once_per_window(void)
+{
+    fake_world world;
+    wm_desktop *desktop = desktop_with_panel(&world);
+    wm_window_rule rule = rule_for_app(NULL, WM_ANCHOR_TOP_LEFT, 0);
+    rule.title = "Mousepad*";
+    rule.match = WM_MATCH_GLOB;
+    wm_desktop_set_window_rules(desktop, &rule, 1);
+    wm_window_desc desc = fake_desc(1, (wm_rect) {0, 0, 400, 300});
+    desc.title = "Mousepad - a";
+    wm_window *window = wm_window_map(desktop, &desc);
+    wm_rect moved = {300, 200, 400, 300};
+    wm_request_configure(desktop, window, &moved);
+    wm_rect before = wm_window_current_view(window).client;
+    wm_window_set_title(desktop, window, "Mousepad - b");
+    wm_window_set_title(desktop, window, "Untitled");
+    wm_window_set_title(desktop, window, "Mousepad - c");
+    CHECK_RECT_EQ(before, wm_window_current_view(window).client);
+    wm_desktop_destroy(desktop);
+}
+
 static void test_maximized_window_keeps_its_place(void)
 {
     fake_world world;
@@ -394,6 +449,9 @@ static const check_case CASES[] = {
     {"bottom_right_uses_work_area_and_margin", test_bottom_right_uses_work_area_and_margin},
     {"top_and_center_anchors", test_top_and_center_anchors},
     {"glob_and_exact_title", test_glob_and_exact_title},
+    {"rule_applies_when_title_starts_matching", test_rule_applies_when_title_starts_matching},
+    {"rule_applies_when_app_id_starts_matching", test_rule_applies_when_app_id_starts_matching},
+    {"rule_applies_once_per_window", test_rule_applies_once_per_window},
     {"rule_without_match_fields_matches_nothing",
      test_rule_without_match_fields_matches_nothing},
     {"changed_rule_moves_open_window", test_changed_rule_moves_open_window},
