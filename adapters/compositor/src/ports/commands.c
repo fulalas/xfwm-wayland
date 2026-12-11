@@ -66,6 +66,11 @@ void compositor_warp_pointer(compositor *c, wm_point point)
     seat_warp(c->seat, point);
 }
 
+void compositor_command_started(compositor *c)
+{
+    seat_note_intent(c->seat);
+}
+
 void compositor_schedule_timer(compositor *c, uint32_t delay_ms)
 {
     if (c->timer != NULL) {

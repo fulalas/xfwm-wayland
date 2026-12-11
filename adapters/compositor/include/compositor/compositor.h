@@ -40,6 +40,7 @@ void compositor_configure_window(compositor *compositor, void *window, const wm_
 void compositor_close_window(compositor *compositor, void *window);
 void compositor_ask_terminate(compositor *compositor, void *window);
 void compositor_warp_pointer(compositor *compositor, wm_point point);
+void compositor_command_started(compositor *compositor);
 void compositor_schedule_timer(compositor *compositor, uint32_t delay_ms);
 
 void compositor_set_config(compositor *compositor, const wm_config *config);

@@ -45,6 +45,7 @@ typedef struct seat_focus {
     struct wlr_surface *popup;
     struct wlr_surface *unmanaged;
     struct wlr_surface *current;
+    int64_t intent_ms;
 } seat_focus;
 
 enum {

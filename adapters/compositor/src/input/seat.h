@@ -34,6 +34,8 @@ input_route seat_input_route(const seat *seat);
 void seat_focus_view(seat *seat, view *view);
 view *seat_focused_view(const seat *seat);
 void seat_focus_layer(seat *seat, struct wlr_surface *surface);
+void seat_note_intent(seat *seat);
+bool seat_take_intent(seat *seat);
 void seat_focus_unmanaged(seat *seat, struct wlr_surface *surface);
 void seat_focus_clicked_view(seat *seat);
 void seat_surface_gone(seat *seat, struct wlr_surface *surface);

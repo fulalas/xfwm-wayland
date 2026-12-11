@@ -109,7 +109,13 @@ static void handle_map(struct wl_listener *listener, void *data)
     layer_surface *ls = wl_container_of(listener, ls, map);
     compositor *server = ls->shell->server;
     outputs_schedule_arrange(server->outputs);
-    seat_focus_refresh(server->seat);
+    const struct wlr_layer_surface_v1_state *state = &ls->wlr->current;
+    if (layer_mapping_focus_on_map(state->layer, state->keyboard_interactive) &&
+        seat_take_intent(server->seat)) {
+        seat_focus_layer(server->seat, ls->wlr->surface);
+    } else {
+        seat_focus_refresh(server->seat);
+    }
 }
 
 static void handle_unmap(struct wl_listener *listener, void *data)

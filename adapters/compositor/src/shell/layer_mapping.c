@@ -47,3 +47,10 @@ bool layer_mapping_is_desktop(scene_layer layer, const char *name_space)
     return layer == SCENE_LAYER_BOTTOM && name_space != NULL
            && strcmp(name_space, "desktop-icons") == 0;
 }
+
+bool layer_mapping_focus_on_map(uint32_t shell_layer, uint32_t interactivity)
+{
+    return interactivity == ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_ON_DEMAND &&
+           (shell_layer == ZWLR_LAYER_SHELL_V1_LAYER_TOP ||
+            shell_layer == ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY);
+}

@@ -28,5 +28,6 @@ typedef enum scene_layer {
 scene_layer layer_mapping_from_wm(wm_layer layer);
 scene_layer layer_mapping_from_shell(uint32_t shell_layer);
 bool layer_mapping_is_desktop(scene_layer layer, const char *name_space);
+bool layer_mapping_focus_on_map(uint32_t shell_layer, uint32_t interactivity);
 
 #endif

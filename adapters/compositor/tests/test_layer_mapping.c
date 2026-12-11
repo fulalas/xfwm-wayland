@@ -51,6 +51,19 @@ static void test_desktop_surfaces(void)
     CHECK(!layer_mapping_is_desktop(SCENE_LAYER_OVERLAY, "desktop-icons"));
 }
 
+static void test_new_menus_that_take_focus(void)
+{
+    uint32_t on_demand = ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_ON_DEMAND;
+    CHECK(layer_mapping_focus_on_map(ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY, on_demand));
+    CHECK(layer_mapping_focus_on_map(ZWLR_LAYER_SHELL_V1_LAYER_TOP, on_demand));
+    CHECK(!layer_mapping_focus_on_map(ZWLR_LAYER_SHELL_V1_LAYER_BOTTOM, on_demand));
+    CHECK(!layer_mapping_focus_on_map(ZWLR_LAYER_SHELL_V1_LAYER_BACKGROUND, on_demand));
+    CHECK(!layer_mapping_focus_on_map(ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY,
+                                      ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_NONE));
+    CHECK(!layer_mapping_focus_on_map(ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY,
+                                      ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_EXCLUSIVE));
+}
+
 static void test_lock_is_the_top_layer(void)
 {
     CHECK_INT_EQ(SCENE_LAYER_COUNT - 1, SCENE_LAYER_LOCK);
@@ -67,6 +80,7 @@ int main(void)
         {"popups_are_above_windows_panels_and_unmanaged",
          test_popups_are_above_windows_panels_and_unmanaged},
         {"desktop_surfaces", test_desktop_surfaces},
+        {"new_menus_that_take_focus", test_new_menus_that_take_focus},
         {"lock_is_the_top_layer", test_lock_is_the_top_layer},
     };
     return check_run(cases, sizeof(cases) / sizeof(cases[0]));

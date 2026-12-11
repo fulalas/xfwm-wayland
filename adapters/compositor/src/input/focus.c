@@ -2,9 +2,14 @@
 #include <wlr/types/wlr_seat.h>
 
 #include "shell/layer_shell.h"
+#include "util/clock.h"
 #include "server/lock.h"
 #include "osd/osd.h"
 #include "seat_private.h"
+
+enum {
+    INTENT_WINDOW_MS = 2 * CLOCK_MS_PER_SECOND,
+};
 
 static struct wlr_surface *focus_target(const seat *seat);
 static bool overrides_popup_grab(const seat *seat);
@@ -19,6 +24,7 @@ void seat_focus_view(seat *s, view *v)
             view_unfocus(s->focus.view);
         }
         s->focus.view = v;
+        s->focus.intent_ms = 0;
         if (v != NULL) {
             view_focus(v);
         }
@@ -33,6 +39,7 @@ void seat_focus_view(seat *s, view *v)
 
 void seat_focus_clicked_view(seat *s)
 {
+    s->focus.intent_ms = 0;
     if (s->focus.layer != NULL || s->focus.unmanaged != NULL) {
         s->focus.layer = NULL;
         s->focus.unmanaged = NULL;
@@ -49,6 +56,18 @@ void seat_focus_layer(seat *s, struct wlr_surface *surface)
 {
     s->focus.layer = surface;
     seat_focus_refresh(s);
+}
+
+void seat_note_intent(seat *s)
+{
+    s->focus.intent_ms = clock_now_ms();
+}
+
+bool seat_take_intent(seat *s)
+{
+    bool recent = clock_now_ms() - s->focus.intent_ms < INTENT_WINDOW_MS;
+    s->focus.intent_ms = 0;
+    return recent;
 }
 
 void seat_focus_popup_grab(seat *s, struct wlr_surface *root)

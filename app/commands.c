@@ -62,6 +62,7 @@ static void spawn(void *self, const char *command)
 {
     app *app = self;
 
+    compositor_command_started(app->compositor);
     xfce_environment_spawn(app->xfce, command);
 }
 
