@@ -66,7 +66,7 @@ ones, listed by [wayland-protocols-table](https://absurdlysuspicious.github.io/w
 Installing as root lets `xfwm-wayland-realtime` raise the compositor's
 priority, so the screen stays smooth when the system is busy.
 
-Needs:    
+Depends on:
 - meson >= 1.0
 - xfconf
 - wlroots >= 0.20, built with Xwayland
@@ -95,7 +95,7 @@ LightDM, for instance, this can be done in `/etc/lightdm/lightdm.conf`:
 Settings are read from the same `xfconf` channels as `xfwm4`. Keyboard, mouse
 and cursor settings are applied by the compositor instead of `xfsettingsd`.
 
-Although it works with `xfwm4`, [xfwm4-gl](https://github.com/fulalas/xfwm4-gl) is highly recommended because:
+Although it works with `xfwm4`, it's highly recommended to use [xfwm4-gl](https://github.com/fulalas/xfwm4-gl) because:
 
 * its settings dialogs open on Wayland, while the original refuses to start
 * it hides the options that do nothing on Wayland and renames the ones that
@@ -138,7 +138,7 @@ Input
   mouse button was pressed meanwhile, like `xcape` on X11.
 * Displays turn off when idle. The timeout is taken from
   `~/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-power-manager.xml`
-  (if the file is not found, 10 minutes on AC or 5 on battery).
+  (if the file is not found, 15 minutes on AC or 10 on battery).
 * Programs keep the screen on through Wayland's idle inhibit or
   `org.freedesktop.ScreenSaver` (xfwm-wayland provides it when no screensaver
   does). X11's own screensaver calls don't work through `Xwayland`.
