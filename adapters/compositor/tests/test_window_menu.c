@@ -359,6 +359,17 @@ static void test_unmapped_focused_window_sends_unfocused(void)
     teardown(&f);
 }
 
+static void test_window_focused_while_mapping_is_sent(void)
+{
+    fixture f;
+    setup(&f);
+    f.view.window = NULL;
+    focus(&f);
+    CHECK(last(&f)->focused);
+    CHECK(strcmp(last(&f)->app_id, "org.example.editor") == 0);
+    teardown(&f);
+}
+
 int main(void)
 {
     static const check_case cases[] = {
@@ -379,6 +390,7 @@ int main(void)
         {"released_menu_clears_address", test_released_menu_clears_address},
         {"deactivated_window_sends_unfocused", test_deactivated_window_sends_unfocused},
         {"unmapped_focused_window_sends_unfocused", test_unmapped_focused_window_sends_unfocused},
+        {"window_focused_while_mapping_is_sent", test_window_focused_while_mapping_is_sent},
     };
     return check_run(cases, sizeof(cases) / sizeof(cases[0]));
 }

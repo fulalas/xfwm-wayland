@@ -199,7 +199,7 @@ static void handle_changed(struct wl_listener *listener, void *data)
 {
     window_menus *m = wl_container_of(listener, m, changed);
     view *v = data;
-    bool focused = view_window(v) != NULL && view_state(v)->activated;
+    bool focused = view_state(v)->activated;
     if (focused != (v == m->focused)) {
         m->focused = focused ? v : NULL;
         schedule(m);
