@@ -72,6 +72,9 @@ static unsigned sum_gaussian(const gaussian_map *map, wm_point offset, int box)
     int y_end = MIN(box + center - offset.y, map->size);
     double value = 0.0;
 
+    if (x_start >= x_end || y_start >= y_end) {
+        return 0;
+    }
     for (int fy = y_start; fy < y_end; fy++) {
         for (int fx = x_start; fx < x_end; fx++) {
             value += map->data[fy * map->size + fx];

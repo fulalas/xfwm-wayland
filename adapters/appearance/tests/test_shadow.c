@@ -62,6 +62,20 @@ static void test_gaussian_falls_off_outward(void)
     cairo_surface_destroy(shadow.surface);
 }
 
+static void test_outer_edge_is_clear(void)
+{
+    shadow_template shadow = appearance_shadow_template_create();
+    int size = cairo_image_surface_get_width(shadow.surface);
+
+    for (int along = 0; along < size; along++) {
+        CHECK_INT_EQ(0, fixture_alpha_at(shadow.surface, along, 0));
+        CHECK_INT_EQ(0, fixture_alpha_at(shadow.surface, 0, along));
+        CHECK_INT_EQ(0, fixture_alpha_at(shadow.surface, along, size - 1));
+        CHECK_INT_EQ(0, fixture_alpha_at(shadow.surface, size - 1, along));
+    }
+    cairo_surface_destroy(shadow.surface);
+}
+
 int main(void)
 {
     static const check_case cases[] = {
@@ -69,6 +83,7 @@ int main(void)
         { "template_is_symmetric", test_template_is_symmetric },
         { "edges_are_constant_in_middle", test_edges_are_constant_in_middle },
         { "gaussian_falls_off_outward", test_gaussian_falls_off_outward },
+        { "outer_edge_is_clear", test_outer_edge_is_clear },
     };
 
     return check_run(cases, sizeof cases / sizeof cases[0]);
