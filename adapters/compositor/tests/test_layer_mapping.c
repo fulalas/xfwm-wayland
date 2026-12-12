@@ -64,6 +64,27 @@ static void test_new_menus_that_take_focus(void)
                                       ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_EXCLUSIVE));
 }
 
+static void test_closed_panel_menu_gives_keyboard_back(void)
+{
+    int panel = 0;
+    int whisker = 0;
+    CHECK(layer_mapping_menu_drops_focus(&panel, &panel, &panel));
+    CHECK(!layer_mapping_menu_drops_focus(&whisker, NULL, &whisker));
+    CHECK(!layer_mapping_menu_drops_focus(&whisker, &panel, &whisker));
+    CHECK(!layer_mapping_menu_drops_focus(&panel, &panel, &whisker));
+    CHECK(!layer_mapping_menu_drops_focus(NULL, NULL, NULL));
+}
+
+static void test_typing_in_clicked_panel_keeps_its_menus_focus(void)
+{
+    int panel = 0;
+    int terminal = 0;
+    CHECK(layer_mapping_typed_in_clicked(&panel, &panel, NULL));
+    CHECK(!layer_mapping_typed_in_clicked(&panel, &panel, &panel));
+    CHECK(!layer_mapping_typed_in_clicked(&terminal, &panel, NULL));
+    CHECK(!layer_mapping_typed_in_clicked(NULL, NULL, NULL));
+}
+
 static void test_lock_is_the_top_layer(void)
 {
     CHECK_INT_EQ(SCENE_LAYER_COUNT - 1, SCENE_LAYER_LOCK);
@@ -81,6 +102,9 @@ int main(void)
          test_popups_are_above_windows_panels_and_unmanaged},
         {"desktop_surfaces", test_desktop_surfaces},
         {"new_menus_that_take_focus", test_new_menus_that_take_focus},
+        {"closed_panel_menu_gives_keyboard_back", test_closed_panel_menu_gives_keyboard_back},
+        {"typing_in_clicked_panel_keeps_its_menus_focus",
+         test_typing_in_clicked_panel_keeps_its_menus_focus},
         {"lock_is_the_top_layer", test_lock_is_the_top_layer},
     };
     return check_run(cases, sizeof(cases) / sizeof(cases[0]));

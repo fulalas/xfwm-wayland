@@ -42,6 +42,7 @@ typedef struct motion_delta {
 typedef struct seat_focus {
     view *view;
     struct wlr_surface *layer;
+    struct wlr_surface *clicked_layer;
     struct wlr_surface *popup;
     struct wlr_surface *unmanaged;
     struct wlr_surface *current;
@@ -87,6 +88,7 @@ pointer_hit seat_hit_at_cursor(const seat *seat);
 void seat_focus_reenter(seat *seat);
 void seat_focus_popup_grab(seat *seat, struct wlr_surface *root);
 void seat_focus_grab_ended(seat *seat);
+void seat_focus_typed(seat *seat);
 wm_pointer_event seat_core_event(const seat *seat, const pointer_hit *hit, uint32_t time_ms);
 void seat_track_pointer(seat *seat);
 

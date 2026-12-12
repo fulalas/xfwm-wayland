@@ -54,3 +54,15 @@ bool layer_mapping_focus_on_map(uint32_t shell_layer, uint32_t interactivity)
            (shell_layer == ZWLR_LAYER_SHELL_V1_LAYER_TOP ||
             shell_layer == ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY);
 }
+
+bool layer_mapping_menu_drops_focus(const void *layer, const void *clicked_layer,
+                                    const void *menu_parent)
+{
+    return layer != NULL && layer == clicked_layer && layer == menu_parent;
+}
+
+bool layer_mapping_typed_in_clicked(const void *focused, const void *clicked_layer,
+                                    const void *menu_parent)
+{
+    return clicked_layer != NULL && focused == clicked_layer && menu_parent == NULL;
+}

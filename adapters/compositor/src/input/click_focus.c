@@ -15,8 +15,14 @@ void click_focus(seat *s, const pointer_hit *hit)
         seat_note_intent(s);
     }
     if (role == NODE_LAYER_SURFACE || role == NODE_DESKTOP_SURFACE) {
-        if (layer_surface_accepts_click_focus(hit->owner->object)) {
-            seat_focus_layer(s, layer_surface_wlr_surface(hit->owner->object));
+        if (!layer_surface_accepts_click_focus(hit->owner->object)) {
+            return;
+        }
+        struct wlr_surface *surface = layer_surface_wlr_surface(hit->owner->object);
+        if (role == NODE_LAYER_SURFACE) {
+            seat_focus_clicked_layer(s, surface);
+        } else {
+            seat_focus_layer(s, surface);
         }
         return;
     }

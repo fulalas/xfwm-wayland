@@ -692,6 +692,9 @@ static void hide_held_keys(keyboard *kb)
 static void forward_key(keyboard *kb, const struct wlr_keyboard_key_event *event)
 {
     struct wlr_seat *wlr_seat = kb->owner->seat->wlr_seat;
+    if (event->state == WL_KEYBOARD_KEY_STATE_PRESSED) {
+        seat_focus_typed(kb->owner->seat);
+    }
     wlr_seat_set_keyboard(wlr_seat, kb->wlr_keyboard);
     uint32_t before = wl_display_get_serial(wlr_seat->display);
     wlr_seat_keyboard_notify_key(wlr_seat, event->time_msec, event->keycode, event->state);
