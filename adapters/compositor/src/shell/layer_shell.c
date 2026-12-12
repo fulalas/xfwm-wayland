@@ -136,6 +136,11 @@ struct wlr_surface *layer_surface_wlr_surface(const layer_surface *surface)
     return surface->wlr->surface;
 }
 
+bool layer_surface_is_panel(const layer_surface *surface)
+{
+    return layer_mapping_is_panel(surface->wlr->namespace);
+}
+
 static void handle_new_surface(struct wl_listener *listener, void *data)
 {
     layer_shell *shell = wl_container_of(listener, shell, new_surface);

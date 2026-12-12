@@ -48,21 +48,14 @@ bool layer_mapping_is_desktop(scene_layer layer, const char *name_space)
            && strcmp(name_space, "desktop-icons") == 0;
 }
 
+bool layer_mapping_is_panel(const char *name_space)
+{
+    return name_space != NULL && strcmp(name_space, "xfce4-panel") == 0;
+}
+
 bool layer_mapping_focus_on_map(uint32_t shell_layer, uint32_t interactivity)
 {
     return interactivity == ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_ON_DEMAND &&
            (shell_layer == ZWLR_LAYER_SHELL_V1_LAYER_TOP ||
             shell_layer == ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY);
-}
-
-bool layer_mapping_menu_drops_focus(const void *layer, const void *clicked_layer,
-                                    const void *menu_parent)
-{
-    return layer != NULL && layer == clicked_layer && layer == menu_parent;
-}
-
-bool layer_mapping_typed_in_clicked(const void *focused, const void *clicked_layer,
-                                    const void *menu_parent)
-{
-    return clicked_layer != NULL && focused == clicked_layer && menu_parent == NULL;
 }

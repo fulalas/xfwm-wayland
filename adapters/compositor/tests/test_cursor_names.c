@@ -46,6 +46,15 @@ static void test_drag_actions_end_with_default(void)
     CHECK(strcmp("no-drop", none.names[0]) == 0);
 }
 
+static void test_text_cursors_mark_text_boxes(void)
+{
+    CHECK(cursor_name_is_text("text"));
+    CHECK(cursor_name_is_text("vertical-text"));
+    CHECK(!cursor_name_is_text("default"));
+    CHECK(!cursor_name_is_text("pointer"));
+    CHECK(!cursor_name_is_text(NULL));
+}
+
 static void test_unknown_shape_uses_default(void)
 {
     cursor_name_list list = cursor_names_for_shape((wm_cursor_shape) 99);
@@ -60,6 +69,7 @@ int main(void)
         {"every_shape_ends_with_default", test_every_shape_ends_with_default},
         {"unknown_shape_uses_default", test_unknown_shape_uses_default},
         {"drag_actions_end_with_default", test_drag_actions_end_with_default},
+        {"text_cursors_mark_text_boxes", test_text_cursors_mark_text_boxes},
     };
     return check_run(cases, sizeof(cases) / sizeof(cases[0]));
 }

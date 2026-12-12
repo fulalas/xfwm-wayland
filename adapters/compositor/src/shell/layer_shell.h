@@ -19,5 +19,6 @@ void layer_shell_rehome_surfaces(layer_shell *shell);
 
 bool layer_surface_accepts_click_focus(const layer_surface *surface);
 struct wlr_surface *layer_surface_wlr_surface(const layer_surface *surface);
+bool layer_surface_is_panel(const layer_surface *surface);
 
 #endif

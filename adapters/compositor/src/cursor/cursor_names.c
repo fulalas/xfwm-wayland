@@ -1,5 +1,6 @@
 #include "cursor_names.h"
 
+#include <string.h>
 #include <wayland-server-protocol.h>
 
 static const cursor_name_list shape_names[] = {
@@ -41,4 +42,9 @@ cursor_name_list cursor_names_for_shape(wm_cursor_shape shape)
         return shape_names[WM_CURSOR_DEFAULT];
     }
     return shape_names[shape];
+}
+
+bool cursor_name_is_text(const char *name)
+{
+    return name != NULL && (strcmp(name, "text") == 0 || strcmp(name, "vertical-text") == 0);
 }

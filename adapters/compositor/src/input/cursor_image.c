@@ -32,6 +32,7 @@ struct cursor_image {
     cursor_sprite *sprite;
     wm_cursor_shape core_shape;
     const char *client_shape;
+    const struct wl_client *shape_client;
     bool client_mode;
     bool drag_cursor_from_source;
     int32_t drag_action;
@@ -151,6 +152,14 @@ void cursor_image_use_core(cursor_image *image)
         image->client_mode = false;
         apply_core_shape(image);
     }
+}
+
+const char *cursor_image_shape_over(const cursor_image *image, struct wlr_surface *surface)
+{
+    if (!image->client_mode || image->shape_client != wl_resource_get_client(surface->resource)) {
+        return NULL;
+    }
+    return image->client_shape;
 }
 
 void cursor_image_use_client(cursor_image *image)
@@ -329,6 +338,7 @@ static void handle_request_set_shape(struct wl_listener *listener, void *data)
         image->drag_cursor_from_source = drag_active(image);
         image->client_mode = true;
         image->client_shape = wlr_cursor_shape_v1_name(event->shape);
+        image->shape_client = event->seat_client->client;
         apply_client(image);
     }
 }

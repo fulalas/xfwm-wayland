@@ -259,7 +259,7 @@ static void tap(touch_input *touch, const pointer_hit *hit, layout_point point,
         .pressed = true,
     };
     wm_pointer_button(desktop, &click);
-    click_focus(s, hit);
+    click_focus(s, hit, true);
     click.pressed = false;
     wm_pointer_button(desktop, &click);
 }

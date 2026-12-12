@@ -372,7 +372,7 @@ static void press(pointer_input *p, const button_input *input)
         return;
     }
     wm_dispatch result = dispatch_button(p, &hit, input);
-    click_focus(p->seat, &hit);
+    click_focus(p->seat, &hit, false);
     if (result != WM_FORWARD || hit.surface == NULL) {
         close_client_menus(p);
         return;

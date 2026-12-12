@@ -5,7 +5,6 @@
 #include "util/clock.h"
 #include "server/lock.h"
 #include "osd/osd.h"
-#include "shell/layer_mapping.h"
 #include "seat_private.h"
 
 enum {
@@ -56,24 +55,7 @@ view *seat_focused_view(const seat *s)
 void seat_focus_layer(seat *s, struct wlr_surface *surface)
 {
     s->focus.layer = surface;
-    s->focus.clicked_layer = NULL;
     seat_focus_refresh(s);
-}
-
-void seat_focus_clicked_layer(seat *s, struct wlr_surface *surface)
-{
-    if (s->focus.layer != surface) {
-        s->focus.layer = surface;
-        s->focus.clicked_layer = surface;
-    }
-    seat_focus_refresh(s);
-}
-
-void seat_focus_typed(seat *s)
-{
-    if (layer_mapping_typed_in_clicked(s->focus.current, s->focus.clicked_layer, s->focus.popup)) {
-        s->focus.clicked_layer = NULL;
-    }
 }
 
 void seat_note_intent(seat *s)
@@ -99,9 +81,6 @@ void seat_focus_popup_grab(seat *s, struct wlr_surface *root)
 
 void seat_focus_grab_ended(seat *s)
 {
-    if (layer_mapping_menu_drops_focus(s->focus.layer, s->focus.clicked_layer, s->focus.popup)) {
-        s->focus.layer = NULL;
-    }
     s->focus.popup = NULL;
     seat_focus_refresh(s);
 }
@@ -126,9 +105,6 @@ void seat_surface_gone(seat *s, struct wlr_surface *surface)
 {
     if (s->focus.layer == surface) {
         s->focus.layer = NULL;
-    }
-    if (s->focus.clicked_layer == surface) {
-        s->focus.clicked_layer = NULL;
     }
     if (s->focus.popup == surface) {
         s->focus.popup = NULL;

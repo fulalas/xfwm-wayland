@@ -51,7 +51,7 @@ void tablet_route_hold_target(tablet_tool *tool)
     if (hit.node == NULL) {
         return;
     }
-    click_focus(tool->owner->seat, &hit);
+    click_focus(tool->owner->seat, &hit, false);
     tablet_route_drop_grab(tool);
     tool->grab_node = hit.node;
     listener_connect(&tool->grab_node_destroy, &hit.node->events.destroy,
