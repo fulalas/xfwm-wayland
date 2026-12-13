@@ -276,7 +276,6 @@ static output *output_create(outputs *outs, struct wlr_output *wlr_output)
     }
     o->server = outs->server;
     o->wlr_output = wlr_output;
-    o->stats = paint_stats_init();
     output_brightness_init(o);
     if (!output_repaint_init(o)) {
         free(o);

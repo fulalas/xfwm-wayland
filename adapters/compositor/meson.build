@@ -277,7 +277,6 @@ compositor_sources = files(
   'src/output/primary_rule.c',
   'src/output/adaptive_sync_rule.c',
   'src/server/page_runs.c',
-  'src/render/paint_stats.c',
   'src/input/pointer.c',
   'src/input/pointer_prefs_compare.c',
   'src/input/pointer_target.c',
@@ -436,4 +435,6 @@ compositor_dep = declare_dependency(
   dependencies: compositor_public_deps,
 )
 
-subdir('tests')
+if get_option('tests')
+  subdir('tests')
+endif

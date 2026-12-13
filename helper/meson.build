@@ -17,12 +17,14 @@ executable(
   install_dir: get_option('libexecdir'),
 )
 
-test(
-  'helper_app_id_trim',
-  executable(
-    'test_helper_app_id_trim',
-    files('tests/test_app_id_trim.c'),
-    include_directories: include_directories('.'),
-    dependencies: [check_dep],
-  ),
-)
+if get_option('tests')
+  test(
+    'helper_app_id_trim',
+    executable(
+      'test_helper_app_id_trim',
+      files('tests/test_app_id_trim.c'),
+      include_directories: include_directories('.'),
+      dependencies: [check_dep],
+    ),
+  )
+endif

@@ -20,7 +20,7 @@ static session_record sample(const char *name)
 static session_record round_trip(const session_record *record, bool *parsed)
 {
     char *line = session_record_format(record);
-    session_record copy;
+    session_record copy = {0};
     *parsed = line != NULL && session_record_parse(line, &copy);
     free(line);
     return copy;

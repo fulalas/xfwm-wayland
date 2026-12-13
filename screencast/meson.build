@@ -36,17 +36,19 @@ install_data(
   rename: 'XFCE',
 )
 
-test(
-  'screencast_pick',
-  executable(
-    'test_screencast_pick',
-    'tests/test_pick.c',
-    include_directories: include_directories('.'),
-    c_args: [
-      '-DPORTAL_CONFIG="@0@"'.format(meson.current_build_dir() / screencast_portal_config_name),
-      '-DCHOOSER_PATH="@0@"'.format(screencast_chooser_path),
-    ],
-    link_with: screencast_pick_lib,
-    dependencies: [check_dep, glib_dep],
-  ),
-)
+if get_option('tests')
+  test(
+    'screencast_pick',
+    executable(
+      'test_screencast_pick',
+      'tests/test_pick.c',
+      include_directories: include_directories('.'),
+      c_args: [
+        '-DPORTAL_CONFIG="@0@"'.format(meson.current_build_dir() / screencast_portal_config_name),
+        '-DCHOOSER_PATH="@0@"'.format(screencast_chooser_path),
+      ],
+      link_with: screencast_pick_lib,
+      dependencies: [check_dep, glib_dep],
+    ),
+  )
+endif

@@ -107,52 +107,54 @@ xfce_dep = declare_dependency(
   dependencies: xfce_deps,
 )
 
-xfce_tests = ['accelerator', 'app_shortcuts', 'accessibility', 'config', 'display_off', 'displays', 'input', 'layout_sync', 'pointer_prefs', 'protocol', 'remote_desktop', 'session', 'shortcuts', 'window_rules', 'workspace_rows']
+if get_option('tests')
+  xfce_tests = ['accelerator', 'app_shortcuts', 'accessibility', 'config', 'display_off', 'displays', 'input', 'layout_sync', 'pointer_prefs', 'protocol', 'remote_desktop', 'session', 'shortcuts', 'window_rules', 'workspace_rows']
 
-foreach name : xfce_tests
+  foreach name : xfce_tests
+    test(
+      'xfce_' + name,
+      executable(
+        'test_xfce_' + name,
+        'tests/test_' + name + '.c',
+        include_directories: [xfce_inc, include_directories('src')],
+        link_with: xfce_logic,
+        dependencies: [check_dep, glib_dep, xfce_gobject_dep, xkbcommon_dep, cairo_dep],
+      ),
+    )
+  endforeach
+
   test(
-    'xfce_' + name,
+    'xfce_wire',
     executable(
-      'test_xfce_' + name,
-      'tests/test_' + name + '.c',
-      include_directories: [xfce_inc, include_directories('src')],
+      'test_xfce_wire',
+      'tests/test_wire.c',
+      include_directories: [xfce_inc, include_directories('src', '../../helper')],
       link_with: xfce_logic,
-      dependencies: [check_dep, glib_dep, xfce_gobject_dep, xkbcommon_dep, cairo_dep],
+      dependencies: [check_dep, glib_dep, cairo_dep],
     ),
   )
-endforeach
 
-test(
-  'xfce_wire',
-  executable(
-    'test_xfce_wire',
-    'tests/test_wire.c',
-    include_directories: [xfce_inc, include_directories('src', '../../helper')],
-    link_with: xfce_logic,
-    dependencies: [check_dep, glib_dep, cairo_dep],
-  ),
-)
+  test(
+    'xfce_remote_desktop_portal',
+    executable(
+      'test_xfce_remote_desktop_portal',
+      'tests/test_remote_desktop_portal.c',
+      objects: xfce_lib.extract_objects('src/remote_desktop_portal.c', 'src/name_watches.c',
+                                        'src/portal_session.c'),
+      include_directories: [xfce_inc, include_directories('src')],
+      link_with: xfce_logic,
+      dependencies: [check_dep, glib_dep, xfce_gio_dep],
+    ),
+  )
 
-test(
-  'xfce_remote_desktop_portal',
-  executable(
-    'test_xfce_remote_desktop_portal',
-    'tests/test_remote_desktop_portal.c',
-    objects: xfce_lib.extract_objects('src/remote_desktop_portal.c', 'src/name_watches.c',
-                                      'src/portal_session.c'),
-    include_directories: [xfce_inc, include_directories('src')],
-    link_with: xfce_logic,
-    dependencies: [check_dep, glib_dep, xfce_gio_dep],
-  ),
-)
-
-test(
-  'xfce_x11_settings',
-  executable(
-    'test_xfce_x11_settings',
-    'tests/test_x11_settings.c',
-    'src/x11_setting_values.c',
-    include_directories: [xfce_inc, include_directories('src')],
-    dependencies: [check_dep, glib_dep, xfce_gobject_dep],
-  ),
-)
+  test(
+    'xfce_x11_settings',
+    executable(
+      'test_xfce_x11_settings',
+      'tests/test_x11_settings.c',
+      'src/x11_setting_values.c',
+      include_directories: [xfce_inc, include_directories('src')],
+      dependencies: [check_dep, glib_dep, xfce_gobject_dep],
+    ),
+  )
+endif

@@ -56,4 +56,6 @@ appearance_dep = declare_dependency(
   dependencies: appearance_deps,
 )
 
-subdir('tests')
+if get_option('tests')
+  subdir('tests')
+endif

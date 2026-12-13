@@ -17,17 +17,19 @@ wm_core_dep = declare_dependency(
   dependencies: m_dep,
 )
 
-check_lib = static_library(
-  'check',
-  'tests/check.c',
-  include_directories: include_directories('tests'),
-  dependencies: m_dep,
-)
+if get_option('tests')
+  check_lib = static_library(
+    'check',
+    'tests/check.c',
+    include_directories: include_directories('tests'),
+    dependencies: m_dep,
+  )
 
-check_dep = declare_dependency(
-  link_with: check_lib,
-  include_directories: include_directories('tests'),
-)
+  check_dep = declare_dependency(
+    link_with: check_lib,
+    include_directories: include_directories('tests'),
+  )
 
-subdir('tests/model')
-subdir('tests/desktop')
+  subdir('tests/model')
+  subdir('tests/desktop')
+endif

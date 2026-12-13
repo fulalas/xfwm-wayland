@@ -73,7 +73,6 @@ bool output_commit_state(output *o, struct wlr_output_state *state)
         return false;
     }
     if (painted) {
-        paint_stats_note(&o->stats, o->wlr_output->name);
         memory_trim_note_frame(o->server->memory_trim);
     }
     if ((state->committed & WLR_OUTPUT_STATE_IMAGE_DESCRIPTION) != 0) {

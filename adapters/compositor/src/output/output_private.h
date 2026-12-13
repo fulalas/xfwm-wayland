@@ -7,7 +7,6 @@
 
 #include "output.h"
 #include "output_display.h"
-#include "render/paint_stats.h"
 #include "render/repaint_timing.h"
 
 struct wlr_buffer;
@@ -50,7 +49,6 @@ struct output {
     bool tearing_refused;
     int render_failures;
     wm_rect usable;
-    paint_stats stats;
     zoom_target zoom;
     output_repaint repaint;
     output_display display;
