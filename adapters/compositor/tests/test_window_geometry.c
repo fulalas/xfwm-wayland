@@ -13,6 +13,7 @@
 enum {
     PUMP_ROUNDS = 4,
     TIMER_WAIT_MS = 300,
+    HELD_FRAME_DEADLINE_MS = 50,
 };
 
 struct view {
@@ -60,10 +61,15 @@ static void pump(fixture *f)
     }
 }
 
+static void wait_ms(fixture *f, int ms)
+{
+    wl_event_loop_dispatch(f->loop, ms);
+    pump(f);
+}
+
 static void wait_for_timer(fixture *f)
 {
-    wl_event_loop_dispatch(f->loop, TIMER_WAIT_MS);
-    pump(f);
+    wait_ms(f, TIMER_WAIT_MS);
 }
 
 static void setup(fixture *f)
@@ -219,7 +225,7 @@ static void test_burst_sends_last_frame_later(void)
     move_to(&f, 51, 61);
     move_to(&f, 52, 62);
     CHECK_INT_EQ(2, events(&f)->geometry_count);
-    wait_for_timer(&f);
+    wait_ms(&f, HELD_FRAME_DEADLINE_MS);
     CHECK_INT_EQ(3, events(&f)->geometry_count);
     CHECK_INT_EQ(52, events(&f)->x);
     CHECK_INT_EQ(62, events(&f)->y);

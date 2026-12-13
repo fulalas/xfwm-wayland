@@ -4,12 +4,13 @@
 #include <wlr/types/wlr_foreign_toplevel_management_v1.h>
 #include <wlr/util/log.h>
 
+#include "util/clock.h"
 #include "util/resource.h"
 #include "xfwm-window-geometry-v1-protocol.h"
 
 enum {
     MANAGER_VERSION = 1,
-    THROTTLE_MS = 100,
+    THROTTLE_MS = CLOCK_MS_PER_SECOND / 30,
 };
 
 struct window_geometries {

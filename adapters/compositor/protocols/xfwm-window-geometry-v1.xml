@@ -31,7 +31,7 @@
         coordinates that xdg_output's logical_position uses. A toplevel that
         is minimized, or on a workspace that is not shown, keeps the
         geometry it will have when shown. While windows keep moving or
-        changing size, this event comes at most about ten times a second,
+        changing size, this event comes at most about 30 times a second,
         and the last value is always sent.
       </description>
       <arg name="x" type="int"/>
