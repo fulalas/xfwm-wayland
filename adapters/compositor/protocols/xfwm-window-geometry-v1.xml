@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="xfwm_window_geometry_v1">
+  <interface name="xfwm_window_geometry_manager_v1" version="1">
+    <description summary="position, size and stacking order of toplevels">
+      Lets a desktop client, such as the panel's workspace switcher, draw
+      miniatures of the windows on each workspace. The client names a
+      toplevel by its zwlr_foreign_toplevel_handle_v1, so this global is
+      only useful to clients that may already list toplevels.
+    </description>
+    <request name="destroy" type="destructor"/>
+    <request name="get_window_geometry">
+      <description summary="follow one toplevel">
+        If the toplevel handle is already closed, the new object gets no
+        events.
+      </description>
+      <arg name="id" type="new_id" interface="xfwm_window_geometry_v1"/>
+      <arg name="toplevel" type="object" interface="zwlr_foreign_toplevel_handle_v1"/>
+    </request>
+  </interface>
+
+  <interface name="xfwm_window_geometry_v1" version="1">
+    <description summary="position, size and stacking order of one toplevel">
+      Both events are sent right after this object is created, stacking
+      once the place is known, and again whenever their values change. They
+      stop once the toplevel is closed.
+    </description>
+    <request name="destroy" type="destructor"/>
+    <event name="geometry">
+      <description summary="the window frame">
+        The window's frame, decorations included, in the global logical
+        coordinates that xdg_output's logical_position uses. A toplevel that
+        is minimized, or on a workspace that is not shown, keeps the
+        geometry it will have when shown. While windows keep moving or
+        changing size, this event comes at most about ten times a second,
+        and the last value is always sent.
+      </description>
+      <arg name="x" type="int"/>
+      <arg name="y" type="int"/>
+      <arg name="width" type="uint"/>
+      <arg name="height" type="uint"/>
+    </event>
+    <event name="stacking">
+      <description summary="place in the stacking order">
+        The toplevel's place in the stacking order, lower being further
+        down. Places only order toplevels: they may have gaps and need not
+        start at 0. When the order changes, every toplevel whose place
+        changed gets this event.
+      </description>
+      <arg name="position" type="uint"/>
+    </event>
+  </interface>
+</protocol>

@@ -120,9 +120,10 @@ compositor_unit_tests += {
   },
 }
 
-window_menu_client_headers = []
-foreach protocol : ['appmenu', 'xfwm-window-menu-v1']
-  window_menu_client_headers += custom_target(
+toplevel_client_headers = []
+foreach protocol : ['appmenu', 'xfwm-window-menu-v1', 'wlr-foreign-toplevel-management-unstable-v1',
+                    'xfwm-window-geometry-v1']
+  toplevel_client_headers += custom_target(
     'test-' + protocol + '-client-protocol.h',
     input: '../protocols/' + protocol + '.xml',
     output: protocol + '-client-protocol.h',
@@ -133,8 +134,18 @@ compositor_unit_tests += {
   'window_menu': {
     'sources': ['../src/toplevel/window_menu.c', 'window_menu_test_client.c',
                 '../src/util/listener.c', '../src/util/resource.c',
-                toplevel_protocol_files, window_menu_client_headers],
+                toplevel_protocol_files, toplevel_client_headers],
     'deps': [check_dep, wlroots_dep, wayland_server_dep, wayland_client_dep, glib_dep, cairo_dep],
+    'c_args': compositor_c_args,
+  },
+}
+
+compositor_unit_tests += {
+  'window_geometry': {
+    'sources': ['../src/toplevel/window_geometry.c', 'geometry_test_client.c',
+                '../src/util/resource.c', toplevel_protocol_files, toplevel_client_headers],
+    'deps': [check_dep, wm_core_dep, wlroots_dep, wayland_server_dep, wayland_client_dep, glib_dep,
+             cairo_dep],
     'c_args': compositor_c_args,
   },
 }

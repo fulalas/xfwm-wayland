@@ -4,6 +4,7 @@
 
 #include "foreign_toplevel_private.h"
 #include "output/output.h"
+#include "window_geometry.h"
 #include "xfce_toplevel.h"
 
 typedef struct state_flag {
@@ -55,6 +56,7 @@ void toplevel_entry_sync(toplevel_entry *entry)
     enter_outputs(entry);
     sync_parent(entry);
     xfce_toplevels_publish(entry);
+    window_geometries_publish(entry);
     if (created) {
         sync_children_parent(entry);
     }
@@ -72,6 +74,7 @@ void toplevel_entry_hide(toplevel_entry *entry)
 static void hide_wlr(toplevel_entry *entry)
 {
     xfce_toplevels_detach(entry);
+    window_geometries_detach(entry);
     toplevel_requests_disconnect(entry);
     if (entry->wlr != NULL) {
         wlr_foreign_toplevel_handle_v1_destroy(entry->wlr);

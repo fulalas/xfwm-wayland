@@ -32,6 +32,7 @@ view *view_create(compositor *server, const view_impl *impl, void *self)
     v->server = server;
     v->impl = impl;
     v->self = self;
+    v->stack_place = UINT32_MAX;
     init_target(v);
     if (!view_build_scene(v)) {
         view_free_scene(v);

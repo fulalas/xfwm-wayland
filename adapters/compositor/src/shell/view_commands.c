@@ -31,7 +31,9 @@ void views_stack(void *const *windows, size_t count)
 {
     struct wlr_scene_node *lowest[SCENE_LAYER_COUNT] = {0};
     for (size_t i = count; i > 0; i--) {
-        place_below_lowest(windows[i - 1], lowest);
+        view *v = windows[i - 1];
+        place_below_lowest(v, lowest);
+        v->stack_place = (uint32_t) (i - 1);
     }
 }
 

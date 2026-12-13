@@ -52,6 +52,7 @@ struct view {
     view_handshake handshake;
     view_paint_mark paint_mark;
     scene_layer layer;
+    uint32_t stack_place;
     struct wl_list link;
 };
 

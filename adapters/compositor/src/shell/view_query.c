@@ -26,6 +26,11 @@ wm_rect view_shown_frame(const view *v)
     return v->shown_frame;
 }
 
+uint32_t view_stack_place(const view *v)
+{
+    return v->stack_place;
+}
+
 wm_window *view_window(const view *v)
 {
     return v->window;

@@ -57,6 +57,9 @@ static void present_stacking(void *self, void *const *windows, size_t count)
 {
     compositor *c = self;
     views_stack(windows, count);
+    if (c->foreign_toplevels != NULL) {
+        foreign_toplevels_restack(c->foreign_toplevels);
+    }
     idle_schedule_refresh(c->idle);
     seat_repick_pointer(c->seat);
 }

@@ -4,6 +4,7 @@
 #include <cairo.h>
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 #include <sys/types.h>
 
 #include "toplevel/icon_slot.h"
@@ -36,6 +37,7 @@ struct wlr_scene_tree *view_content_tree(const view *view);
 struct wlr_scene_tree *view_popup_tree(const view *view);
 struct wlr_scene_tree *view_menu_tree(const view *view);
 wm_rect view_shown_frame(const view *view);
+uint32_t view_stack_place(const view *view);
 wm_window *view_window(const view *view);
 struct wlr_surface *view_surface(const view *view);
 cairo_surface_t *view_icon(const view *view);
