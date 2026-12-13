@@ -154,7 +154,7 @@ static void handle_get_icon_pixels(struct wl_client *client, struct wl_resource 
     }
     const xfce_handle *handle = wl_resource_get_user_data(resource);
     const view *v = handle->entry != NULL ? handle->entry->view : NULL;
-    cairo_surface_t *pixels = v != NULL ? icon_slot_app_pixels(view_icon_slot(v)) : NULL;
+    cairo_surface_t *pixels = v != NULL ? icon_slot_panel_pixels(view_icon_slot(v)) : NULL;
     xfce_icon_pixels_answer(answer, pixels, (icon_size){size, scale});
 }
 

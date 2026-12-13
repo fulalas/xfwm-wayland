@@ -123,9 +123,9 @@ static void append_state(struct wl_array *array, uint32_t state)
 
 static void send_icon(xfce_handle *handle)
 {
-    const icon_slot *slot = view_icon_slot(handle->entry->view);
+    icon_slot *slot = view_icon_slot(handle->entry->view);
     const char *name = icon_slot_app_name(slot);
-    cairo_surface_t *pixels = icon_slot_app_pixels(slot);
+    cairo_surface_t *pixels = icon_slot_panel_pixels(slot);
     if (name != NULL) {
         xfce_foreign_toplevel_handle_v1_send_icon_name(handle->resource, name);
     }

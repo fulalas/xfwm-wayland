@@ -7,6 +7,7 @@
 
 enum {
     ICON_SLOT_SIZE = 64,
+    ICON_SLOT_PANEL_SIZE = 128,
 };
 
 typedef struct icon_slot icon_slot;
@@ -31,7 +32,7 @@ void icon_slot_reload(icon_slot *slot);
 cairo_surface_t *icon_slot_surface(const icon_slot *slot);
 cairo_surface_t *icon_slot_surface_at(icon_slot *slot, int pixels);
 const char *icon_slot_app_name(const icon_slot *slot);
-cairo_surface_t *icon_slot_app_pixels(const icon_slot *slot);
+cairo_surface_t *icon_slot_panel_pixels(icon_slot *slot);
 unsigned icon_slot_serial(const icon_slot *slot);
 
 #endif

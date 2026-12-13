@@ -11,6 +11,7 @@ typedef struct sized_icon {
     icon_slot *slot;
     int pixels;
     cairo_surface_t *surface;
+    bool done;
 } sized_icon;
 
 struct icon_slot {
@@ -18,6 +19,7 @@ struct icon_slot {
     icon_listener listener;
     cairo_surface_t *surface;
     bool app_pixels;
+    bool panel_wanted;
     char *app_name;
     unsigned serial;
     char *lookup_app_id;
@@ -33,7 +35,8 @@ static sized_icon *sized_entry(icon_slot *slot, int pixels);
 static void lookup(icon_slot *slot, icon_request request);
 static void handle_icon_found(void *context, cairo_surface_t *icon);
 static void handle_sized_found(void *context, cairo_surface_t *icon);
-static void store_found(icon_slot *slot, cairo_surface_t **target, cairo_surface_t *icon);
+static bool store_found(cairo_surface_t **target, cairo_surface_t *icon);
+static bool panel_gets_surface(const icon_slot *slot);
 static void forget_lookup(icon_slot *slot);
 static void forget_sized(icon_slot *slot);
 static void replace_surface(cairo_surface_t **target, cairo_surface_t *surface);
@@ -135,9 +138,20 @@ const char *icon_slot_app_name(const icon_slot *slot)
     return slot != NULL ? slot->app_name : NULL;
 }
 
-cairo_surface_t *icon_slot_app_pixels(const icon_slot *slot)
+cairo_surface_t *icon_slot_panel_pixels(icon_slot *slot)
 {
-    return slot != NULL && slot->app_pixels ? slot->surface : NULL;
+    if (slot == NULL || !panel_gets_surface(slot)) {
+        return NULL;
+    }
+    if (slot->lookup_name == NULL) {
+        return slot->surface;
+    }
+    slot->panel_wanted = true;
+    const sized_icon *entry = sized_entry(slot, ICON_SLOT_PANEL_SIZE);
+    if (!entry->done) {
+        return NULL;
+    }
+    return entry->surface != NULL ? entry->surface : slot->surface;
 }
 
 unsigned icon_slot_serial(const icon_slot *slot)
@@ -169,6 +183,7 @@ static void request_main(icon_slot *slot)
 
 static void request_sized(sized_icon *entry)
 {
+    entry->done = false;
     if (entry->pixels <= 0 || entry->slot->lookup_name == NULL) {
         return;
     }
@@ -183,8 +198,12 @@ static sized_icon *sized_entry(icon_slot *slot, int pixels)
             return &slot->sized[i];
         }
     }
-    sized_icon *entry = &slot->sized[slot->next_sized];
-    slot->next_sized = (slot->next_sized + 1) % SIZED_ICON_MAX;
+    size_t index = slot->next_sized;
+    if (slot->sized[index].pixels == ICON_SLOT_PANEL_SIZE) {
+        index = (index + 1) % SIZED_ICON_MAX;
+    }
+    slot->next_sized = (index + 1) % SIZED_ICON_MAX;
+    sized_icon *entry = &slot->sized[index];
     cancel_lookup(slot, entry);
     replace_surface(&entry->surface, NULL);
     entry->pixels = pixels;
@@ -203,21 +222,46 @@ static void lookup(icon_slot *slot, icon_request request)
 static void handle_icon_found(void *context, cairo_surface_t *icon)
 {
     icon_slot *slot = context;
-    store_found(slot, &slot->surface, icon);
+    if (!store_found(&slot->surface, icon)) {
+        return;
+    }
+    if (slot->panel_wanted && panel_gets_surface(slot)) {
+        const sized_icon *entry = sized_entry(slot, ICON_SLOT_PANEL_SIZE);
+        if (entry->done && entry->surface == NULL) {
+            slot->serial++;
+        }
+    }
+    notify(slot);
 }
 
 static void handle_sized_found(void *context, cairo_surface_t *icon)
 {
     sized_icon *entry = context;
-    store_found(entry->slot, &entry->surface, icon);
-}
-
-static void store_found(icon_slot *slot, cairo_surface_t **target, cairo_surface_t *icon)
-{
-    if (icon != NULL && icon != *target) {
-        replace_surface(target, icon);
+    icon_slot *slot = entry->slot;
+    entry->done = true;
+    bool stored = store_found(&entry->surface, icon);
+    bool for_panel = entry->pixels == ICON_SLOT_PANEL_SIZE && panel_gets_surface(slot) &&
+                     (stored || slot->surface != NULL);
+    if (for_panel) {
+        slot->serial++;
+    }
+    if (stored || for_panel) {
         notify(slot);
     }
+}
+
+static bool store_found(cairo_surface_t **target, cairo_surface_t *icon)
+{
+    if (icon == NULL || icon == *target) {
+        return false;
+    }
+    replace_surface(target, icon);
+    return true;
+}
+
+static bool panel_gets_surface(const icon_slot *slot)
+{
+    return slot->app_pixels || slot->app_name == NULL;
 }
 
 static void forget_lookup(icon_slot *slot)

@@ -52,7 +52,7 @@ cairo_surface_t *view_icon_for(view *v, const wm_rect *box, double scale)
     return icon_slot_surface_at(v->impl->icon(v->self), pixels);
 }
 
-const icon_slot *view_icon_slot(const view *v)
+icon_slot *view_icon_slot(const view *v)
 {
     return v->impl->icon(v->self);
 }

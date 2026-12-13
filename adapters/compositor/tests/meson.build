@@ -98,6 +98,10 @@ compositor_unit_tests = {
     'sources': ['../src/xwayland/xwayland_startup.c', '../src/util/clock.c'],
     'deps': [check_dep, wlroots_dep, wayland_server_dep, glib_dep],
   },
+  'icon_slot': {
+    'sources': ['../src/toplevel/icon_slot.c'],
+    'deps': [check_dep, wm_core_dep, wayland_server_dep, cairo_dep],
+  },
   'output_identity': {
     'sources': ['../src/output/output_identity.c'],
     'deps': [check_dep, display_hash_dep],

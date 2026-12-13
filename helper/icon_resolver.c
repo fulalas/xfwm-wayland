@@ -3,15 +3,19 @@
 #include <gio/gdesktopappinfo.h>
 #include <gtk/gtk.h>
 
+#include "app_id_trim.h"
+
 static const char default_icon_name[] = "xfwm4-default";
 
 static char *path_for_app(const char *app_id, int size);
 static GIcon *app_icon(const char *app_id);
+static char *path_for_trimmed(const char *app_id, int size);
 static GPtrArray *desktop_ids(const char *app_id);
 static GIcon *icon_of_desktop_id(const char *desktop_id);
 static GIcon *icon_of_search(const char *app_id);
 static void free_search_results(char ***results);
 static char *path_for_gicon(GIcon *icon, int size);
+static char *take_icon_path(GIcon *icon, int size);
 static char *path_for_name(const char *name, int size);
 static char *path_of_info(GtkIconInfo *info);
 
@@ -25,6 +29,9 @@ char *icon_resolve(const char *app_id, const char *icon_name, int size)
     if (!path && *app_id) {
         path = path_for_name(app_id, size);
     }
+    if (!path && *app_id) {
+        path = path_for_trimmed(app_id, size);
+    }
     if (!path && !*icon_name) {
         path = path_for_name(default_icon_name, size);
     }
@@ -33,11 +40,7 @@ char *icon_resolve(const char *app_id, const char *icon_name, int size)
 
 static char *path_for_app(const char *app_id, int size)
 {
-    GIcon *icon = app_icon(app_id);
-    char *path = icon ? path_for_gicon(icon, size) : NULL;
-
-    g_clear_object(&icon);
-    return path;
+    return take_icon_path(app_icon(app_id), size);
 }
 
 static GIcon *app_icon(const char *app_id)
@@ -50,6 +53,21 @@ static GIcon *app_icon(const char *app_id)
     }
     g_ptr_array_unref(ids);
     return icon ? icon : icon_of_search(app_id);
+}
+
+static char *path_for_trimmed(const char *app_id, int size)
+{
+    char *name = g_strdup(app_id);
+    char *path = NULL;
+
+    while (!path && app_id_trim(name)) {
+        char *desktop_id = g_strconcat(name, ".desktop", NULL);
+
+        path = take_icon_path(icon_of_desktop_id(desktop_id), size);
+        g_free(desktop_id);
+    }
+    g_free(name);
+    return path;
 }
 
 static GPtrArray *desktop_ids(const char *app_id)
@@ -100,6 +118,14 @@ static void free_search_results(char ***results)
         g_strfreev(results[i]);
     }
     g_free(results);
+}
+
+static char *take_icon_path(GIcon *icon, int size)
+{
+    char *path = icon ? path_for_gicon(icon, size) : NULL;
+
+    g_clear_object(&icon);
+    return path;
 }
 
 static char *path_for_gicon(GIcon *icon, int size)
