@@ -104,6 +104,41 @@ xcb_atom_t x11_link_atom(const x11_link *link, x11_atom_id id)
     return link->atoms.ids[id];
 }
 
+bool x11_link_selection_owner(const x11_link *link, xcb_atom_t selection, xcb_window_t *owner)
+{
+    xcb_connection_t *connection = x11_link_connection(link);
+    if (connection == NULL) {
+        return false;
+    }
+    xcb_get_selection_owner_reply_t *reply = xcb_get_selection_owner_reply(
+        connection, xcb_get_selection_owner(connection, selection), NULL);
+    if (reply == NULL) {
+        return false;
+    }
+    *owner = reply->owner;
+    free(reply);
+    return true;
+}
+
+xcb_window_t x11_link_claim_selection(const x11_link *link, xcb_atom_t selection,
+                                      const x11_property *note, x11_bytes bytes)
+{
+    xcb_window_t owner;
+    if (!x11_link_selection_owner(link, selection, &owner) || owner != XCB_WINDOW_NONE) {
+        return XCB_WINDOW_NONE;
+    }
+    xcb_connection_t *connection = x11_link_connection(link);
+    xcb_window_t window = xcb_generate_id(connection);
+    xcb_create_window(connection, XCB_COPY_FROM_PARENT, window, x11_link_root(connection), -1, -1,
+                      1, 1, 0, XCB_WINDOW_CLASS_INPUT_ONLY, XCB_COPY_FROM_PARENT, 0, NULL);
+    if (note != NULL) {
+        x11_property property = {window, note->atom, note->type};
+        x11_link_set_bytes(link, &property, bytes);
+    }
+    xcb_set_selection_owner(connection, window, selection, XCB_CURRENT_TIME);
+    return window;
+}
+
 void x11_link_set_bytes(const x11_link *link, const x11_property *property, x11_bytes bytes)
 {
     xcb_connection_t *connection = x11_link_connection(link);

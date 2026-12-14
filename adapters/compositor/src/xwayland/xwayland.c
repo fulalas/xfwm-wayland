@@ -22,6 +22,7 @@
 #include "xwayland_shell_private.h"
 #include "xwayland_startup.h"
 #include "xwayland_view.h"
+#include "xwayland_bus.h"
 #include "xwayland_xsettings.h"
 
 enum {
@@ -73,6 +74,9 @@ void xwayland_shell_destroy(xwayland_shell *shell)
         keyboard_grabs_destroy(shell->grabs);
     }
     xwayland_startup_destroy(shell->startup);
+    if (shell->bus != NULL) {
+        xwayland_bus_destroy(shell->bus);
+    }
     if (shell->xsettings != NULL) {
         xwayland_xsettings_destroy(shell->xsettings);
     }
@@ -264,11 +268,13 @@ static bool create_parts(xwayland_shell *shell)
 {
     shell->ewmh = xwayland_ewmh_create(shell->server, &shell->link);
     shell->xsettings = xwayland_xsettings_create(shell->server, &shell->link);
+    shell->bus = xwayland_bus_create(&shell->link);
     shell->grabs = keyboard_grabs_create(shell->server->display, shell);
     shell->scaled = scaled_surfaces_create((scaled_surface_sizer){surface_size, shell});
     shell->startup =
         xwayland_startup_create(shell->server->loop, XWAYLAND_STARTUP_DIR, STARTUP_HOLD_MS);
-    return shell->ewmh != NULL && shell->xsettings != NULL && shell->grabs != NULL &&
+    return shell->ewmh != NULL && shell->xsettings != NULL && shell->bus != NULL &&
+           shell->grabs != NULL &&
            shell->scaled != NULL && shell->startup != NULL && shell->restart.timer != NULL;
 }
 
@@ -334,6 +340,7 @@ static void handle_ready(struct wl_listener *listener, void *data)
     x11_link_attach(&shell->link, shell->wlr);
     xwayland_ewmh_link_ready(shell->ewmh);
     xwayland_xsettings_link_ready(shell->xsettings);
+    xwayland_bus_link_ready(shell->bus);
 }
 
 void xwayland_shell_note_startup_id(xwayland_shell *shell, pid_t pid, const char *id)

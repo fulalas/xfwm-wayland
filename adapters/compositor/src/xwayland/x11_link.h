@@ -26,6 +26,7 @@ void x11_link_detach(x11_link *link);
 xcb_connection_t *x11_link_connection(const x11_link *link);
 xcb_window_t x11_link_root(xcb_connection_t *connection);
 xcb_atom_t x11_link_atom(const x11_link *link, x11_atom_id id);
+bool x11_link_selection_owner(const x11_link *link, xcb_atom_t selection, xcb_window_t *owner);
 typedef struct x11_values {
     const uint32_t *data;
     uint32_t count;
@@ -42,6 +43,8 @@ typedef struct x11_bytes {
 } x11_bytes;
 
 void x11_link_set_bytes(const x11_link *link, const x11_property *property, x11_bytes bytes);
+xcb_window_t x11_link_claim_selection(const x11_link *link, xcb_atom_t selection,
+                                      const x11_property *note, x11_bytes bytes);
 void x11_link_delete(const x11_link *link, const x11_property *property);
 void x11_link_flush(const x11_link *link);
 typedef enum x11_read_kind {

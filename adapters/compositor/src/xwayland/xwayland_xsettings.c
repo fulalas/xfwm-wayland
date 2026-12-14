@@ -24,9 +24,7 @@ struct xwayland_xsettings {
 };
 
 static bool claim_selection(xwayland_xsettings *xsettings, xcb_connection_t *connection);
-static bool still_owner(xwayland_xsettings *xsettings, xcb_connection_t *connection);
-static bool read_selection_owner(const xwayland_xsettings *xsettings,
-                                 xcb_connection_t *connection, xcb_window_t *owner);
+static bool still_owner(xwayland_xsettings *xsettings);
 static void announce_manager(const xwayland_xsettings *xsettings, xcb_connection_t *connection);
 static void collect(xwayland_xsettings *xsettings);
 static void add_to_table(void *self, const x11_setting *setting);
@@ -78,44 +76,29 @@ void xwayland_xsettings_reload(xwayland_xsettings *xsettings)
 
 static bool claim_selection(xwayland_xsettings *xsettings, xcb_connection_t *connection)
 {
-    xcb_window_t owner;
-    if (!read_selection_owner(xsettings, connection, &owner) || owner != XCB_WINDOW_NONE) {
+    xsettings->window = x11_link_claim_selection(
+        xsettings->link, x11_link_atom(xsettings->link, ATOM_XSETTINGS_SELECTION), NULL,
+        (x11_bytes){0});
+    if (xsettings->window == XCB_WINDOW_NONE) {
         return false;
     }
-    xsettings->window = xcb_generate_id(connection);
-    xcb_create_window(connection, XCB_COPY_FROM_PARENT, xsettings->window,
-                      x11_link_root(connection), -1, -1, 1, 1, 0, XCB_WINDOW_CLASS_INPUT_ONLY,
-                      XCB_COPY_FROM_PARENT, 0, NULL);
-    xcb_atom_t selection = x11_link_atom(xsettings->link, ATOM_XSETTINGS_SELECTION);
-    xcb_set_selection_owner(connection, xsettings->window, selection, XCB_CURRENT_TIME);
     announce_manager(xsettings, connection);
     xsettings->owner = true;
     return true;
 }
 
-static bool still_owner(xwayland_xsettings *xsettings, xcb_connection_t *connection)
+static bool still_owner(xwayland_xsettings *xsettings)
 {
     xcb_window_t owner;
-    if (xsettings->owner && read_selection_owner(xsettings, connection, &owner) &&
+    if (xsettings->owner &&
+        x11_link_selection_owner(xsettings->link,
+                                 x11_link_atom(xsettings->link, ATOM_XSETTINGS_SELECTION),
+                                 &owner) &&
         owner != xsettings->window) {
         wlr_log(WLR_INFO, "another XSETTINGS manager took over on XWayland");
         xsettings->owner = false;
     }
     return xsettings->owner;
-}
-
-static bool read_selection_owner(const xwayland_xsettings *xsettings,
-                                 xcb_connection_t *connection, xcb_window_t *owner)
-{
-    xcb_atom_t selection = x11_link_atom(xsettings->link, ATOM_XSETTINGS_SELECTION);
-    xcb_get_selection_owner_reply_t *reply = xcb_get_selection_owner_reply(
-        connection, xcb_get_selection_owner(connection, selection), NULL);
-    if (reply == NULL) {
-        return false;
-    }
-    *owner = reply->owner;
-    free(reply);
-    return true;
 }
 
 static void announce_manager(const xwayland_xsettings *xsettings, xcb_connection_t *connection)
@@ -150,7 +133,7 @@ static void add_to_table(void *self, const x11_setting *setting)
 static void publish(xwayland_xsettings *xsettings)
 {
     xcb_connection_t *connection = x11_link_connection(xsettings->link);
-    if (connection == NULL || !still_owner(xsettings, connection)) {
+    if (connection == NULL || !still_owner(xsettings)) {
         return;
     }
     xsettings_bytes bytes = xsettings_wire_encode(xsettings->table, ++xsettings->serial);

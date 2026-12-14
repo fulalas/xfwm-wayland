@@ -386,6 +386,8 @@ compositor_sources = files(
   'src/xwayland/xwayland_view.c',
   'src/xwayland/xwayland_window_props.c',
   'src/xwayland/xwayland_xsettings.c',
+  'src/xwayland/xwayland_bus.c',
+  'src/xwayland/x11_bus_name.c',
   'src/output/zoom.c',
   'src/output/zoom_math.c',
   'src/output/zoom_render.c',

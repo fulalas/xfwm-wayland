@@ -16,6 +16,7 @@ enum {
 
 typedef struct xwayland_ewmh xwayland_ewmh;
 typedef struct xwayland_xsettings xwayland_xsettings;
+typedef struct xwayland_bus xwayland_bus;
 typedef struct keyboard_grabs keyboard_grabs;
 typedef struct xwayland_startup xwayland_startup;
 
@@ -49,6 +50,7 @@ struct xwayland_shell {
     x11_link link;
     xwayland_ewmh *ewmh;
     xwayland_xsettings *xsettings;
+    xwayland_bus *bus;
     keyboard_grabs *grabs;
     xwayland_startup *startup;
     bool holds_clients;
