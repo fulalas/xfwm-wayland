@@ -9,7 +9,7 @@
 #include "xfwm-window-geometry-v1-protocol.h"
 
 enum {
-    MANAGER_VERSION = 1,
+    MANAGER_VERSION = 2,
     THROTTLE_MS = CLOCK_MS_PER_SECOND / 30,
 };
 
@@ -33,6 +33,7 @@ static void handle_resource_destroy(struct wl_resource *resource);
 static void detach_handle(geometry_handle *handle);
 static int handle_timer(void *data);
 static bool send_moved(toplevel_entry *entry);
+static void send_process(geometry_handle *handle, const view *v);
 static void send_frame(geometry_handle *handle, const wm_rect *frame);
 static void send_place(geometry_handle *handle, const view *v);
 
@@ -129,6 +130,7 @@ static void handle_get_geometry(struct wl_client *client, struct wl_resource *ma
     }
     handle->sent_place = UINT32_MAX;
     wl_list_insert(entry->geometry_handles.prev, &handle->link);
+    send_process(handle, entry->view);
     send_frame(handle, &view_state(entry->view)->frame);
     send_place(handle, entry->view);
 }
@@ -174,6 +176,15 @@ static bool send_moved(toplevel_entry *entry)
         }
     }
     return sent;
+}
+
+static void send_process(geometry_handle *handle, const view *v)
+{
+    pid_t pid = view_pid(v);
+    int version = wl_resource_get_version(handle->resource);
+    if (pid > 0 && version >= XFWM_WINDOW_GEOMETRY_V1_PROCESS_SINCE_VERSION) {
+        xfwm_window_geometry_v1_send_process(handle->resource, (uint32_t) pid);
+    }
 }
 
 static void send_frame(geometry_handle *handle, const wm_rect *frame)

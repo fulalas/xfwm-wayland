@@ -14,9 +14,12 @@ typedef struct geometry_test_events {
     uint32_t width;
     uint32_t height;
     uint32_t place;
+    int process_count;
+    uint32_t pid;
+    bool process_first;
 } geometry_test_events;
 
-geometry_test_client *geometry_test_client_connect(int fd);
+geometry_test_client *geometry_test_client_connect(int fd, uint32_t version);
 void geometry_test_client_destroy(geometry_test_client *client);
 void geometry_test_client_flush(geometry_test_client *client);
 void geometry_test_client_read(geometry_test_client *client);

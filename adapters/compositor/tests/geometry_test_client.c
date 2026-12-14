@@ -19,6 +19,7 @@ struct geometry_test_client {
     struct xfwm_window_geometry_manager_v1 *manager;
     struct zwlr_foreign_toplevel_handle_v1 *toplevel;
     struct xfwm_window_geometry_v1 *geometry;
+    uint32_t version;
     geometry_test_events events;
 };
 
@@ -43,9 +44,19 @@ static void handle_stacking(void *data, struct xfwm_window_geometry_v1 *geometry
     client->events.place = position;
 }
 
+static void handle_process(void *data, struct xfwm_window_geometry_v1 *geometry, uint32_t pid)
+{
+    (void) geometry;
+    geometry_test_client *client = data;
+    client->events.process_count++;
+    client->events.pid = pid;
+    client->events.process_first = client->events.geometry_count == 0;
+}
+
 static const struct xfwm_window_geometry_v1_listener geometry_listener = {
     .geometry = handle_geometry,
     .stacking = handle_stacking,
+    .process = handle_process,
 };
 
 static void handle_toplevel(void *data, struct zwlr_foreign_toplevel_manager_v1 *manager,
@@ -80,7 +91,8 @@ static void handle_global(void *data, struct wl_registry *registry, uint32_t nam
                                                       client);
     } else if (strcmp(interface, xfwm_window_geometry_manager_v1_interface.name) == 0) {
         client->manager =
-            wl_registry_bind(registry, name, &xfwm_window_geometry_manager_v1_interface, 1);
+            wl_registry_bind(registry, name, &xfwm_window_geometry_manager_v1_interface,
+                             client->version);
     }
 }
 
@@ -96,12 +108,13 @@ static const struct wl_registry_listener registry_listener = {
     .global_remove = handle_global_remove,
 };
 
-geometry_test_client *geometry_test_client_connect(int fd)
+geometry_test_client *geometry_test_client_connect(int fd, uint32_t version)
 {
     geometry_test_client *client = calloc(1, sizeof(*client));
     if (client == NULL) {
         return NULL;
     }
+    client->version = version;
     client->display = wl_display_connect_to_fd(fd);
     if (client->display == NULL) {
         free(client);

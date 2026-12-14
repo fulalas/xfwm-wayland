@@ -19,6 +19,7 @@ enum {
 struct view {
     wm_window_view state;
     uint32_t place;
+    pid_t pid;
 };
 
 typedef struct fixture {
@@ -41,6 +42,11 @@ const wm_window_view *view_state(const view *v)
 uint32_t view_stack_place(const view *v)
 {
     return v->place;
+}
+
+pid_t view_pid(const view *v)
+{
+    return v->pid;
 }
 
 static void require(bool ok, const char *what)
@@ -72,7 +78,7 @@ static void wait_for_timer(fixture *f)
     wait_ms(f, TIMER_WAIT_MS);
 }
 
-static void setup(fixture *f)
+static void setup_version(fixture *f, uint32_t version)
 {
     memset(f, 0, sizeof(*f));
     f->display = wl_display_create();
@@ -92,7 +98,7 @@ static void setup(fixture *f)
     require(socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, fds) == 0, "socket pair");
     f->server_client = wl_client_create(f->display, fds[0]);
     require(f->server_client != NULL, "server client");
-    f->client = geometry_test_client_connect(fds[1]);
+    f->client = geometry_test_client_connect(fds[1], version);
     require(f->client != NULL, "client");
     pump(f);
     require(geometry_test_client_ready(f->client), "client globals");
@@ -108,6 +114,11 @@ static void setup(fixture *f)
     f->entry.wlr->data = &f->entry;
     pump(f);
     require(geometry_test_client_has_toplevel(f->client), "client toplevel");
+}
+
+static void setup(fixture *f)
+{
+    setup_version(f, 2);
 }
 
 static void close_toplevel(fixture *f)
@@ -320,6 +331,42 @@ static void test_destroyed_object_is_forgotten(void)
     teardown(&f);
 }
 
+static void test_follow_sends_process_first(void)
+{
+    fixture f;
+    setup(&f);
+    f.view.pid = 4321;
+    follow(&f);
+    CHECK_INT_EQ(1, events(&f)->process_count);
+    CHECK_INT_EQ(4321, (int) events(&f)->pid);
+    CHECK(events(&f)->process_first);
+    move_to(&f, 50, 60);
+    restack(&f);
+    CHECK_INT_EQ(1, events(&f)->process_count);
+    teardown(&f);
+}
+
+static void test_unknown_process_is_not_sent(void)
+{
+    fixture f;
+    setup(&f);
+    follow(&f);
+    CHECK_INT_EQ(0, events(&f)->process_count);
+    CHECK_INT_EQ(1, events(&f)->geometry_count);
+    teardown(&f);
+}
+
+static void test_version_1_client_gets_no_process(void)
+{
+    fixture f;
+    setup_version(&f, 1);
+    f.view.pid = 4321;
+    follow(&f);
+    CHECK_INT_EQ(0, events(&f)->process_count);
+    CHECK_INT_EQ(1, events(&f)->geometry_count);
+    teardown(&f);
+}
+
 int main(void)
 {
     static const check_case cases[] = {
@@ -334,6 +381,9 @@ int main(void)
         {"closed_toplevel_stops_events", test_closed_toplevel_stops_events},
         {"follow_after_close_gets_no_events", test_follow_after_close_gets_no_events},
         {"destroyed_object_is_forgotten", test_destroyed_object_is_forgotten},
+        {"follow_sends_process_first", test_follow_sends_process_first},
+        {"unknown_process_is_not_sent", test_unknown_process_is_not_sent},
+        {"version_1_client_gets_no_process", test_version_1_client_gets_no_process},
     };
     return check_run(cases, sizeof(cases) / sizeof(cases[0]));
 }

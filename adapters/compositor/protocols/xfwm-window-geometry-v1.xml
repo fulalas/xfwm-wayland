@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <protocol name="xfwm_window_geometry_v1">
-  <interface name="xfwm_window_geometry_manager_v1" version="1">
+  <interface name="xfwm_window_geometry_manager_v1" version="2">
     <description summary="position, size and stacking order of toplevels">
       Lets a desktop client, such as the panel's workspace switcher, draw
       miniatures of the windows on each workspace. The client names a
@@ -18,11 +18,11 @@
     </request>
   </interface>
 
-  <interface name="xfwm_window_geometry_v1" version="1">
+  <interface name="xfwm_window_geometry_v1" version="2">
     <description summary="position, size and stacking order of one toplevel">
-      Both events are sent right after this object is created, stacking
-      once the place is known, and again whenever their values change. They
-      stop once the toplevel is closed.
+      Geometry and stacking are sent right after this object is created,
+      stacking once the place is known, and again whenever their values
+      change. They stop once the toplevel is closed.
     </description>
     <request name="destroy" type="destructor"/>
     <event name="geometry">
@@ -47,6 +47,14 @@
         changed gets this event.
       </description>
       <arg name="position" type="uint"/>
+    </event>
+    <event name="process" since="2">
+      <description summary="the process that owns the toplevel">
+        Sent once, right after this object is created and before geometry,
+        if the process is known. For X11 clients it is the X client's
+        process, not Xwayland's.
+      </description>
+      <arg name="pid" type="uint"/>
     </event>
   </interface>
 </protocol>
