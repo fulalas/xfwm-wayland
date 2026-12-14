@@ -124,6 +124,31 @@ compositor_unit_tests += {
   },
 }
 
+capture_client_files = []
+foreach protocol : [
+  ['ext-foreign-toplevel-list', 'ext-foreign-toplevel-list-v1'],
+  ['ext-image-capture-source', 'ext-image-capture-source-v1'],
+  ['ext-image-copy-capture', 'ext-image-copy-capture-v1'],
+]
+  foreach kind : [['client-header', '-client-protocol.h'], ['private-code', '-client-protocol.c']]
+    capture_client_files += custom_target(
+      'test-' + protocol[1] + kind[1],
+      input: present_protocol_dir / protocol[0] / protocol[1] + '.xml',
+      output: protocol[1] + kind[1],
+      command: [wayland_scanner, kind[0], '@INPUT@', '@OUTPUT@'],
+    )
+  endforeach
+endforeach
+compositor_unit_tests += {
+  'window_capture_source': {
+    'sources': ['../src/toplevel/window_capture_source.c', '../src/util/listener.c',
+                capture_client_files],
+    'deps': [check_dep, wm_core_dep, wlroots_dep, wayland_server_dep, wayland_client_dep,
+             pixman_dep, glib_dep, cairo_dep],
+    'c_args': compositor_c_args,
+  },
+}
+
 toplevel_client_headers = []
 foreach protocol : ['appmenu', 'xfwm-window-menu-v1', 'wlr-foreign-toplevel-management-unstable-v1',
                     'xfwm-window-geometry-v1']

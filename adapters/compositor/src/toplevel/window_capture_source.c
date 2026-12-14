@@ -10,6 +10,7 @@
 #include <wlr/types/wlr_ext_image_copy_capture_v1.h>
 #include <wlr/types/wlr_output.h>
 #include <wlr/types/wlr_scene.h>
+#include <wlr/util/box.h>
 #include <wlr/util/log.h>
 
 #include "util/listener.h"
@@ -60,6 +61,8 @@ static void source_copy_frame(struct wlr_ext_image_capture_source_v1 *base,
                               struct wlr_ext_image_copy_capture_frame_v1 *frame,
                               struct wlr_ext_image_capture_source_v1_frame_event *base_event);
 static bool output_test(struct wlr_output *output, const struct wlr_output_state *state);
+static bool buffer_fills_output(const struct wlr_output *output,
+                                const struct wlr_output_state *state);
 static bool output_commit(struct wlr_output *output, const struct wlr_output_state *state);
 static bool apply_mode(window_capture_source *source, const struct wlr_output_state *state);
 static void emit_frame(window_capture_source *source, const struct wlr_output_state *state);
@@ -349,11 +352,32 @@ static void handle_output_frame(struct wl_listener *listener, void *data)
 
 static bool output_test(struct wlr_output *output, const struct wlr_output_state *state)
 {
-    (void) output;
     uint32_t supported = WLR_OUTPUT_STATE_BACKEND_OPTIONAL | WLR_OUTPUT_STATE_BUFFER |
                          WLR_OUTPUT_STATE_ENABLED | WLR_OUTPUT_STATE_MODE |
                          WLR_OUTPUT_STATE_SCALE | WLR_OUTPUT_STATE_DAMAGE;
-    return (state->committed & ~supported) == 0;
+    return (state->committed & ~supported) == 0 && buffer_fills_output(output, state);
+}
+
+static bool buffer_fills_output(const struct wlr_output *output,
+                                const struct wlr_output_state *state)
+{
+    if (!(state->committed & WLR_OUTPUT_STATE_BUFFER)) {
+        return true;
+    }
+    int width = output->width;
+    int height = output->height;
+    if ((state->committed & WLR_OUTPUT_STATE_MODE) &&
+        state->mode_type == WLR_OUTPUT_STATE_MODE_CUSTOM) {
+        width = state->custom_mode.width;
+        height = state->custom_mode.height;
+    } else if ((state->committed & WLR_OUTPUT_STATE_MODE) && state->mode != NULL) {
+        width = state->mode->width;
+        height = state->mode->height;
+    }
+    struct wlr_box full = {0, 0, width, height};
+    return state->buffer->width == width && state->buffer->height == height &&
+           wlr_fbox_empty(&state->buffer_src_box) &&
+           (wlr_box_empty(&state->buffer_dst_box) || wlr_box_equal(&state->buffer_dst_box, &full));
 }
 
 static bool output_commit(struct wlr_output *output, const struct wlr_output_state *state)
