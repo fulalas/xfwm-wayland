@@ -1,22 +1,31 @@
+#include <errno.h>
 #include <glib.h>
 #include <signal.h>
+#include <stdbool.h>
 #include <stdio.h>
-#include <sys/stat.h>
+#include <string.h>
+#include <sys/prctl.h>
+#include <sys/socket.h>
+#include <sys/un.h>
+#include <sys/wait.h>
+#include <unistd.h>
 
-#include "app.h"
+#include "session_bus.h"
 
-static bool use_existing_bus(void);
-static bool use_runtime_bus(void);
-static GPid spawn_private_bus(void);
+static bool runtime_bus_free(void);
+static bool socket_free(const char *path);
+static GPid spawn_bus(const char *listen_arg);
+static void die_with_parent(gpointer data);
 static bool export_address(int output_fd);
-static void reap_bus(GPid pid, gint status, gpointer data);
 
 GPid app_session_bus_start(void)
 {
-    if (use_existing_bus()) {
+    const char *current = g_getenv("DBUS_SESSION_BUS_ADDRESS");
+
+    if (current && *current) {
         return 0;
     }
-    return spawn_private_bus();
+    return spawn_bus(runtime_bus_free() ? "--address=unix:runtime=yes;unix:tmpdir=/tmp" : NULL);
 }
 
 void app_session_bus_stop(GPid bus)
@@ -27,49 +36,73 @@ void app_session_bus_stop(GPid bus)
     }
 }
 
-static bool use_existing_bus(void)
-{
-    const char *address = g_getenv("DBUS_SESSION_BUS_ADDRESS");
-
-    return (address && *address) || use_runtime_bus();
-}
-
-static bool use_runtime_bus(void)
+static bool runtime_bus_free(void)
 {
     const char *runtime = g_getenv("XDG_RUNTIME_DIR");
-    gchar *path = runtime ? g_build_filename(runtime, "bus", NULL) : NULL;
-    struct stat info;
-    bool present = path && stat(path, &info) == 0 && S_ISSOCK(info.st_mode);
 
-    if (present) {
-        gchar *address = g_strdup_printf("unix:path=%s", path);
-        g_setenv("DBUS_SESSION_BUS_ADDRESS", address, TRUE);
-        g_free(address);
+    if (!runtime || !*runtime) {
+        return false;
     }
+
+    gchar *path = g_build_filename(runtime, "bus", NULL);
+    bool unused = socket_free(path);
+
     g_free(path);
-    return present;
+    return unused;
 }
 
-static GPid spawn_private_bus(void)
+static bool socket_free(const char *path)
 {
-    char *argv[] = {"dbus-daemon", "--session", "--nofork", "--print-address=1", NULL};
+    struct sockaddr_un addr = {.sun_family = AF_UNIX};
+
+    if (strlen(path) >= sizeof(addr.sun_path)) {
+        return false;
+    }
+    strcpy(addr.sun_path, path);
+
+    int fd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC | SOCK_NONBLOCK, 0);
+
+    if (fd < 0) {
+        return false;
+    }
+
+    bool unused = connect(fd, (struct sockaddr *) &addr, sizeof(addr)) != 0 &&
+                (errno == ECONNREFUSED || errno == ENOENT);
+
+    close(fd);
+    return unused;
+}
+
+static GPid spawn_bus(const char *listen_arg)
+{
+    char *argv[] = {"dbus-daemon", "--session", "--nofork", "--print-address=1",
+                    (char *) listen_arg, NULL};
+    pid_t parent = getpid();
     GError *error = NULL;
     GPid pid = 0;
     int output_fd = -1;
 
     if (!g_spawn_async_with_pipes(NULL, argv, NULL, G_SPAWN_SEARCH_PATH | G_SPAWN_DO_NOT_REAP_CHILD,
-                                  NULL, NULL, &pid, NULL, &output_fd, NULL, &error)) {
+                                  die_with_parent, &parent, &pid, NULL, &output_fd, NULL, &error)) {
         g_warning("Cannot start a D-Bus session bus: %s", error->message);
         g_error_free(error);
         return 0;
     }
     if (!export_address(output_fd)) {
         g_warning("The D-Bus session bus did not report its address");
-        kill(pid, SIGTERM);
-        g_child_watch_add(pid, reap_bus, NULL);
+        kill(pid, SIGKILL);
+        waitpid(pid, NULL, 0);
         return 0;
     }
     return pid;
+}
+
+static void die_with_parent(gpointer parent)
+{
+    prctl(PR_SET_PDEATHSIG, SIGTERM);
+    if (getppid() != *(pid_t *) parent) {
+        _exit(1);
+    }
 }
 
 static bool export_address(int output_fd)
@@ -87,11 +120,4 @@ static bool export_address(int output_fd)
     }
     g_setenv("DBUS_SESSION_BUS_ADDRESS", line, TRUE);
     return true;
-}
-
-static void reap_bus(GPid pid, gint status, gpointer data)
-{
-    (void) status;
-    (void) data;
-    g_spawn_close_pid(pid);
 }

@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "app.h"
+#include "session_bus.h"
 
 static const char usage[] =
     "Usage: xfwm-wayland [-s|--startup COMMAND | -n|--no-session] [-c|--compositor on|off|auto]\n"

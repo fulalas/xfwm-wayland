@@ -64,7 +64,5 @@ void glib_bridge_dispatch(glib_bridge *bridge);
 void app_start_session(app *app);
 void app_export_x11_display(app *app);
 void app_realtime_start(void);
-GPid app_session_bus_start(void);
-void app_session_bus_stop(GPid bus);
 
 #endif

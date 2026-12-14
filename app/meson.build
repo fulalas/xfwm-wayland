@@ -23,3 +23,14 @@ executable(
   ],
   install: true,
 )
+
+if get_option('tests')
+  test(
+    'app_session_bus',
+    executable(
+      'test_app_session_bus',
+      files('session_bus.c', 'tests/test_session_bus.c'),
+      dependencies: [check_dep, glib_dep],
+    ),
+  )
+endif
