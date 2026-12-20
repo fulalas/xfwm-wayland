@@ -226,16 +226,18 @@ similar font DPI. That's expected.
 * Ctrl+Shift drag doesn't create symlinks (Wayland limitation).
 * Some things need patches to other projects:
   * [libxfce4windowing](https://github.com/porteux/porteux/tree/3.0/003-xfce/xfce/libxfce4windowing):
-    Xfce programs notice when no display is primary anymore, and no warning
-    at login.
+    Xfce programs notice when no display is primary anymore, no warning at
+    login, window miniatures in the Workspace Switcher, and "Launch New
+    Instance" in the tasklist.
   * [xfce4-settings](https://github.com/porteux/porteux/tree/3.0/003-xfce/xfce/xfce4-settings):
     no display dialog when a screen comes back after a VT switch, and no 8 s
     wait before autostart.
   * [xfce4-panel](https://github.com/porteux/porteux/tree/3.0/003-xfce/xfce/xfce4-panel):
     auto-hide clicks that get lost, an auto-hidden panel that never comes back
     after a fullscreen window covered it, an auto-hide strip with the wrong
-    size after a scale change, plugin menus at the click point, and menus
-    opened by shortcuts while the panel is hidden.
+    size after a scale change, plugin menus at the click point, menus
+    opened by shortcuts while the panel is hidden, and window miniatures in
+    the Workspace Switcher.
   * [xfce4-session](https://github.com/porteux/porteux/tree/3.0/003-xfce/xfce/xfce4-session):
     fade behind the logout dialog, and global shortcuts sent to xfwm-wayland.
   * [thunar](https://github.com/porteux/porteux/tree/3.0/003-xfce/xfce/thunar)
