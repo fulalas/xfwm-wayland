@@ -8,7 +8,6 @@ const session_variable session_vars_defaults[] = {
     { "DESKTOP_SESSION", "xfce" },
     { "XDG_MENU_PREFIX", "xfce-" },
     { "QT_QPA_PLATFORM", "wayland;xcb" },
-    { "MOZ_GTK_TITLEBAR_DECORATION", "none" },
     { NULL, NULL },
 };
 

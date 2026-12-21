@@ -224,6 +224,8 @@ similar font DPI. That's expected.
 * Window positions come back only for Wayland programs that support
   `xdg-session-management`; X11 programs never get them back.
 * Ctrl+Shift drag doesn't create symlinks (Wayland limitation).
+* Firefox hides the title bar by default and puts its tabs there. To show it,
+  right-click the tab bar, choose Customize Toolbar and check "Title Bar".
 * Some things need patches to other projects:
   * [libxfce4windowing](https://github.com/porteux/porteux/tree/3.0/003-xfce/xfce/libxfce4windowing):
     Xfce programs notice when no display is primary anymore, no warning at
