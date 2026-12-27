@@ -27,7 +27,7 @@ static void adopt_children(const xwayland_view *view);
 static void refresh_children(const xwayland_view *view);
 static void schedule_children_refresh(xwayland_view *view);
 static void handle_children_refresh(void *data);
-static void unmap_any(xwayland_view *view);
+static bool unmap_any(xwayland_view *view);
 static wm_size drawn_size(const xwayland_view *view);
 static struct wlr_surface *impl_surface(void *self);
 static void impl_configure(void *self, const wm_rect *client);
@@ -125,6 +125,12 @@ double xwayland_view_scale(const xwayland_view *xv)
     return xwayland_shell_scale(xv->server->xwayland);
 }
 
+x11_window_target xwayland_view_x11_target(const xwayland_view *xv)
+{
+    return (x11_window_target){xwayland_shell_link(xv->server->xwayland),
+                               xv->xsurface->window_id, xwayland_view_scale(xv)};
+}
+
 static wm_size drawn_size(const xwayland_view *xv)
 {
     const struct wlr_surface_state *current = &xv->xsurface->surface->current;
@@ -220,7 +226,10 @@ static void handle_unmap(struct wl_listener *listener, void *data)
 {
     (void) data;
     xwayland_view *xv = wl_container_of(listener, xv, unmap);
-    unmap_any(xv);
+    if (unmap_any(xv)) {
+        x11_window_target target = xwayland_view_x11_target(xv);
+        x11_window_props_withdraw(&xv->published, &target);
+    }
 }
 
 static void handle_commit(struct wl_listener *listener, void *data)
@@ -318,7 +327,7 @@ static void refresh_children(const xwayland_view *xv)
     }
 }
 
-static void unmap_any(xwayland_view *xv)
+static bool unmap_any(xwayland_view *xv)
 {
     schedule_children_refresh(xv);
     if (xv->unmanaged != NULL) {
@@ -326,7 +335,7 @@ static void unmap_any(xwayland_view *xv)
         xv->unmanaged = NULL;
     }
     if (xv->view == NULL) {
-        return;
+        return false;
     }
     view *v = xv->view;
     xv->view = NULL;
@@ -335,6 +344,7 @@ static void unmap_any(xwayland_view *xv)
     if (xwayland_view_has_strut(xv)) {
         outputs_schedule_arrange(xv->server->outputs);
     }
+    return true;
 }
 
 static struct wlr_surface *impl_surface(void *self)

@@ -9,7 +9,7 @@
 enum {
     BYTE_FORMAT = 8,
     CARDINAL_FORMAT = 32,
-    X11_READS_MAX = 8,
+    X11_READS_MAX = 16,
     XFIXES_DISCONNECT_MODE_MAJOR = 6,
 };
 

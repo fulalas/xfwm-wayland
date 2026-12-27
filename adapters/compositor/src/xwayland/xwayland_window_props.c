@@ -5,6 +5,7 @@
 #include "x11_scale.h"
 
 static x11_window_props props_of(const x11_window_target *target, const wm_window_view *state);
+static x11_property desktop_property(const x11_window_target *target);
 static void publish_desktop(const x11_window_target *target, uint32_t desktop);
 static void publish_actions(const x11_window_target *target, uint32_t actions);
 static void set_extents(const x11_window_target *target, const ewmh_frame_extents *extents);
@@ -27,6 +28,14 @@ void x11_window_props_publish(x11_window_props *last, const x11_window_target *t
     }
     x11_link_flush(target->link);
     *last = next;
+}
+
+void x11_window_props_withdraw(x11_window_props *last, const x11_window_target *target)
+{
+    x11_property property = desktop_property(target);
+    x11_link_delete(target->link, &property);
+    x11_link_flush(target->link);
+    last->published = false;
 }
 
 void x11_window_props_publish_extents(x11_window_props *last, const x11_window_target *target,
@@ -66,10 +75,15 @@ static x11_window_props props_of(const x11_window_target *target, const wm_windo
     return props;
 }
 
+static x11_property desktop_property(const x11_window_target *target)
+{
+    return (x11_property){target->window, x11_link_atom(target->link, ATOM_NET_WM_DESKTOP),
+                          XCB_ATOM_CARDINAL};
+}
+
 static void publish_desktop(const x11_window_target *target, uint32_t desktop)
 {
-    xcb_atom_t atom = x11_link_atom(target->link, ATOM_NET_WM_DESKTOP);
-    x11_property property = {target->window, atom, XCB_ATOM_CARDINAL};
+    x11_property property = desktop_property(target);
     x11_link_set_cardinals(target->link, &property, (x11_values){&desktop, 1});
 }
 

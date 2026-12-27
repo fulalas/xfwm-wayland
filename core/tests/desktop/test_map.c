@@ -211,6 +211,23 @@ static void test_launched_window_opens_on_launch_workspace(void)
     wm_desktop_destroy(desktop);
 }
 
+static void test_requested_workspace_beats_launch_workspace(void)
+{
+    fake_world world;
+    fake_world_init(&world);
+    wm_config config = fake_config();
+    wm_desktop *desktop = fake_desktop_create(&world, &config);
+    wm_launch_started(desktop, "token-a");
+    fake_advance(&world, desktop, 200);
+    wm_desktop_switch_workspace(desktop, 2);
+    wm_window_desc desc = fake_desc(1, (wm_rect) {0, 0, 400, 300});
+    desc.launch_id = "token-a";
+    desc.has_workspace = true;
+    desc.workspace = 1;
+    CHECK_INT_EQ(1, wm_window_current_view(wm_window_map(desktop, &desc)).workspace);
+    wm_desktop_destroy(desktop);
+}
+
 static void test_finished_launch_forgotten_soon(void)
 {
     fake_world world;
@@ -306,6 +323,8 @@ static const check_case CASES[] = {
     {"finished_launch_still_places_window", test_finished_launch_still_places_window},
     {"launch_follows_removed_workspace", test_launch_follows_removed_workspace},
     {"late_launch_id_moves_new_window", test_late_launch_id_moves_new_window},
+    {"requested_workspace_beats_launch_workspace",
+     test_requested_workspace_beats_launch_workspace},
     {"old_window_keeps_its_workspace", test_old_window_keeps_its_workspace},
     {"size_commit_keeps_right_edge_on_left_resize",
      test_size_commit_keeps_right_edge_on_left_resize},

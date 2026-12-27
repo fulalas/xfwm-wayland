@@ -103,15 +103,15 @@ static void switch_desktop(xwayland_shell *shell, const xcb_client_message_event
 static void move_to_desktop(xwayland_shell *shell, const xcb_client_message_event_t *message)
 {
     wm_window *window = find_window(shell, message->window);
-    uint32_t desktop = message->data.data32[0];
+    ewmh_desktop desktop = ewmh_parse_desktop(message->data.data32[0]);
     if (window == NULL || message->format != MESSAGE_FORMAT) {
         return;
     }
-    if (desktop == EWMH_ALL_DESKTOPS) {
+    if (desktop.kind == EWMH_DESKTOP_ALL) {
         wm_state_change sticky = {WM_STATE_STICKY, 0};
         wm_request_state(shell->server->desktop, window, &sticky);
-    } else if (desktop < WM_WORKSPACE_MAX) {
-        wm_request_workspace(shell->server->desktop, window, (int) desktop);
+    } else if (desktop.kind == EWMH_DESKTOP_ONE) {
+        wm_request_workspace(shell->server->desktop, window, desktop.workspace);
     }
 }
 

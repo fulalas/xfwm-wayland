@@ -54,7 +54,7 @@ wm_window_desc xwayland_view_describe(const xwayland_view *xv)
         offset = xwayland_view_gravity_offset(xv);
         position = (wm_point){requested.x + offset.x, requested.y + offset.y};
     }
-    return (wm_window_desc){
+    wm_window_desc desc = {
         .type = xwayland_view_type(xv),
         .capabilities = xv->motif_capabilities,
         .states = current_states(xv),
@@ -72,6 +72,13 @@ wm_window_desc xwayland_view_describe(const xwayland_view *xv)
         .user_time = xv->user_time,
         .opacity_locked = xv->opacity_locked,
     };
+    if (xv->requested_desktop.kind == EWMH_DESKTOP_ALL) {
+        desc.states |= WM_STATE_STICKY;
+    } else if (xv->requested_desktop.kind == EWMH_DESKTOP_ONE) {
+        desc.has_workspace = true;
+        desc.workspace = xv->requested_desktop.workspace;
+    }
+    return desc;
 }
 
 wm_window_type xwayland_view_type(const xwayland_view *xv)
@@ -270,8 +277,7 @@ void xwayland_view_send_states(void *self, const wm_window_view *state)
     }
     set_layer_states(xs, state);
     scaled_surfaces_refit(xv->surface_tree);
-    x11_window_target target = {xwayland_shell_link(xv->server->xwayland), xs->window_id,
-                                xwayland_view_scale(xv)};
+    x11_window_target target = xwayland_view_x11_target(xv);
     x11_window_props_publish(&xv->published, &target, state);
 }
 

@@ -15,6 +15,23 @@ static void test_window_desktop_is_its_workspace(void)
     CHECK_INT_EQ(2, ewmh_window_desktop(&view));
 }
 
+static void test_parse_desktop_picks_workspace(void)
+{
+    ewmh_desktop desktop = ewmh_parse_desktop(3);
+    CHECK_INT_EQ(EWMH_DESKTOP_ONE, desktop.kind);
+    CHECK_INT_EQ(3, desktop.workspace);
+}
+
+static void test_parse_all_desktops(void)
+{
+    CHECK_INT_EQ(EWMH_DESKTOP_ALL, ewmh_parse_desktop(EWMH_ALL_DESKTOPS).kind);
+}
+
+static void test_parse_desktop_ignores_huge(void)
+{
+    CHECK_INT_EQ(EWMH_DESKTOP_NONE, ewmh_parse_desktop(WM_WORKSPACE_MAX).kind);
+}
+
 static void test_frame_extents_order_and_clamp(void)
 {
     wm_extents extents = {4, 5, 24, -1};
@@ -84,6 +101,9 @@ int main(void)
         {"names_split_on_nul", test_names_split_on_nul},
         {"sticky_window_is_on_all_desktops", test_sticky_window_is_on_all_desktops},
         {"window_desktop_is_its_workspace", test_window_desktop_is_its_workspace},
+        {"parse_desktop_picks_workspace", test_parse_desktop_picks_workspace},
+        {"parse_all_desktops", test_parse_all_desktops},
+        {"parse_desktop_ignores_huge", test_parse_desktop_ignores_huge},
         {"frame_extents_order_and_clamp", test_frame_extents_order_and_clamp},
         {"maximize_gives_both_directions", test_maximize_gives_both_directions},
         {"names_are_nul_separated", test_names_are_nul_separated},

@@ -31,6 +31,17 @@ uint32_t ewmh_window_desktop(const wm_window_view *view)
     return view->sticky ? EWMH_ALL_DESKTOPS : (uint32_t) view->workspace;
 }
 
+ewmh_desktop ewmh_parse_desktop(uint32_t desktop)
+{
+    if (desktop == EWMH_ALL_DESKTOPS) {
+        return (ewmh_desktop){EWMH_DESKTOP_ALL, 0};
+    }
+    if (desktop < WM_WORKSPACE_MAX) {
+        return (ewmh_desktop){EWMH_DESKTOP_ONE, (int) desktop};
+    }
+    return (ewmh_desktop){EWMH_DESKTOP_NONE, 0};
+}
+
 ewmh_frame_extents ewmh_frame_extents_from(const wm_extents *extents)
 {
     int sides[EWMH_EXTENT_COUNT] = {extents->left, extents->right, extents->top, extents->bottom};

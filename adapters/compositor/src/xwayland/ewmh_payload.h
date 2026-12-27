@@ -15,6 +15,17 @@ enum {
     EWMH_NAMES_MAX = WM_WORKSPACE_MAX * WM_WORKSPACE_NAME_MAX,
 };
 
+typedef enum ewmh_desktop_kind {
+    EWMH_DESKTOP_NONE,
+    EWMH_DESKTOP_ALL,
+    EWMH_DESKTOP_ONE,
+} ewmh_desktop_kind;
+
+typedef struct ewmh_desktop {
+    ewmh_desktop_kind kind;
+    int workspace;
+} ewmh_desktop;
+
 typedef struct ewmh_frame_extents {
     uint32_t values[EWMH_EXTENT_COUNT];
 } ewmh_frame_extents;
@@ -41,6 +52,7 @@ typedef struct ewmh_screen {
 } ewmh_screen;
 
 uint32_t ewmh_window_desktop(const wm_window_view *view);
+ewmh_desktop ewmh_parse_desktop(uint32_t desktop);
 ewmh_frame_extents ewmh_frame_extents_from(const wm_extents *extents);
 ewmh_action_list ewmh_actions(uint32_t allowed_actions);
 ewmh_desktop_names ewmh_names(const wm_workspaces_view *view);

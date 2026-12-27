@@ -74,6 +74,7 @@ struct xwayland_view {
     bool has_user_time;
     uint32_t user_time;
     bool opacity_locked;
+    ewmh_desktop requested_desktop;
     bool transient_for_group;
     bool skip_taskbar_sent;
     bool has_old_strut;
@@ -87,6 +88,7 @@ void xwayland_properties_connect(xwayland_view *view);
 void xwayland_properties_disconnect(xwayland_view *view);
 wm_window *xwayland_view_window(const xwayland_view *view);
 double xwayland_view_scale(const xwayland_view *view);
+x11_window_target xwayland_view_x11_target(const xwayland_view *view);
 wm_window_desc xwayland_view_describe(const xwayland_view *view);
 void xwayland_view_read_properties(xwayland_view *view);
 void xwayland_view_refresh_motif(xwayland_view *view);

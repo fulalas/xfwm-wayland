@@ -20,6 +20,7 @@ enum {
     READ_OPACITY_LOCK,
     READ_TRANSIENT_FOR,
     READ_EMULATED,
+    READ_DESKTOP,
     READ_COUNT,
 };
 
@@ -34,6 +35,7 @@ typedef struct window_properties {
     uint32_t locked;
     uint32_t transient_for;
     uint32_t emulated[X11_EMULATED_MODE_WORDS];
+    uint32_t desktop;
     char machine[REMOTE_HOST_MAX];
     x11_read reads[READ_COUNT];
 } window_properties;
@@ -64,6 +66,8 @@ void xwayland_view_read_properties(xwayland_view *xv)
     apply_remote_host(xv, properties.machine);
     apply_user_time(xv, link, reads);
     xv->opacity_locked = reads[READ_OPACITY_LOCK].count == 1;
+    xv->requested_desktop = reads[READ_DESKTOP].count == 1 ? ewmh_parse_desktop(properties.desktop)
+                                                           : (ewmh_desktop){EWMH_DESKTOP_NONE, 0};
     xv->transient_for_group = is_group_transient(link, xv, &reads[READ_TRANSIENT_FOR]);
     xv->emulated_x =
         xwayland_view_pick_emulated_mode(xv, properties.emulated, reads[READ_EMULATED].count);
@@ -170,6 +174,8 @@ static void prepare_reads(window_properties *p, const x11_link *link)
     reads[READ_EMULATED] = cardinals(
         property_of(window, x11_link_atom(link, ATOM_XWAYLAND_RANDR_EMU_MONITOR_RECTS)),
         p->emulated, X11_EMULATED_MODE_WORDS);
+    reads[READ_DESKTOP] =
+        cardinals(property_of(window, x11_link_atom(link, ATOM_NET_WM_DESKTOP)), &p->desktop, 1);
 }
 
 static x11_property property_of(xcb_window_t window, xcb_atom_t atom)
